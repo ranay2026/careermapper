@@ -263,6 +263,13 @@
           "source": "example",
           "quote": "Balanced my drawer at close every shift; the manager stopped recounting it",
           "rejected": false
+        },
+        {
+          "example_id": "ex2",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Wrote a one-page opening checklist so nothing gets missed",
+          "rejected": false
         }
       ]
     },
@@ -300,6 +307,13 @@
           "job_id": "job2",
           "source": "example",
           "quote": "Found a member's duplicate charge and got it flagged",
+          "rejected": false
+        },
+        {
+          "example_id": "ex4",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Picked up the closing shift and covered the express lane when two coworkers called out",
           "rejected": false
         }
       ]

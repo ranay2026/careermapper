@@ -53,6 +53,15 @@
           "my_part": "Rebuilt my units for video lessons in a week.",
           "tools": [],
           "result": ""
+        },
+        {
+          "id": "ex6",
+          "problem": "A first-year teacher in the department was struggling with lesson planning and test data.",
+          "my_part": "Mentored her on lesson planning and on reading test results.",
+          "result": "She ran her own review sessions by spring.",
+          "tools": [
+            "Excel"
+          ]
         }
       ],
       "joy": "Finding patterns in test results.",
@@ -209,6 +218,13 @@
           "source": "example",
           "quote": "Led the department's move to a new gradebook system; all math teachers switched by the next semester",
           "rejected": false
+        },
+        {
+          "example_id": "ex6",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Mentored a first-year teacher; she ran her own review sessions by spring",
+          "rejected": false
         }
       ]
     },
@@ -228,6 +244,13 @@
           "source": "example",
           "quote": "Sorted test results by question to plan review sessions; students did better on those topics on the retest",
           "rejected": false
+        },
+        {
+          "example_id": "ex1",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Picked the new gradebook with the vice principal after comparing the options",
+          "rejected": false
         }
       ]
     },
@@ -246,6 +269,13 @@
           "job_id": "job1",
           "source": "example",
           "quote": "Taught math to about 150 students a year",
+          "rejected": false
+        },
+        {
+          "example_id": "ex4",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Built practice sets for tutoring math",
           "rejected": false
         }
       ]
@@ -336,6 +366,13 @@
           "job_id": "job2",
           "source": "example",
           "quote": "Designed a review unit with practice sets and a progress sheet",
+          "rejected": false
+        },
+        {
+          "example_id": "ex3",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Rebuilt my units for video lessons in a week",
           "rejected": false
         }
       ]

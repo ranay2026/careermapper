@@ -227,6 +227,13 @@
           "source": "example",
           "quote": "Built the monthly turnover report myself; managers now review it monthly",
           "rejected": false
+        },
+        {
+          "example_id": "ex2",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Found why records did not match payroll and fixed them",
+          "rejected": false
         }
       ]
     },
@@ -310,6 +317,13 @@
           "source": "example",
           "quote": "Walked each new hire through the first-week steps",
           "rejected": false
+        },
+        {
+          "example_id": "ex5",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Trained three new representatives and shadowed their first calls",
+          "rejected": false
         }
       ]
     },
@@ -347,6 +361,13 @@
           "job_id": "job1",
           "source": "example",
           "quote": "Found why records didn't match payroll and fixed them",
+          "rejected": false
+        },
+        {
+          "example_id": "ex4",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Took the escalated calls myself and documented the fixes",
           "rejected": false
         }
       ]
