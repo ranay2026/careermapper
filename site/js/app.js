@@ -282,6 +282,16 @@
           h("a", { class: "small", href: "#/" + tab, text: "See details", "aria-label": "See details: " + title })),
         body);
     }
+    function sourcesToggle(texts) {
+      var box = h("div", { id: "dash-src", hidden: "" }, texts.map(function (t) { return note(t); }));
+      var b = h("button", { type: "button", class: "ghost sm", "aria-expanded": "false", "aria-controls": "dash-src", text: "Sources and notes" });
+      b.addEventListener("click", function () {
+        var open = b.getAttribute("aria-expanded") === "true";
+        b.setAttribute("aria-expanded", open ? "false" : "true");
+        if (open) box.setAttribute("hidden", ""); else box.removeAttribute("hidden");
+      });
+      return h("div", { class: "dash-src" }, b, box);
+    }
     function empty(text, label, tab) { return [h("p", { class: "muted", text: text }), btn(label, "ghost sm", function () { go(tab); })]; }
     var grid = h("div", { class: "dash" });
 
@@ -300,7 +310,7 @@
       var counts = [0, 0, 0, 0];
       skills.forEach(function (s) { if (s.level >= 0 && s.level <= 3) counts[s.level]++; });
       var ex = function (s) { return CM.calc.countExamples(s); };
-      var top = skills.slice().sort(function (a, b) { return ex(b) - ex(a) || (a.name < b.name ? -1 : 1); }).slice(0, 5);
+      var top = skills.slice().sort(function (a, b) { return ex(b) - ex(a) || (a.name < b.name ? -1 : 1); }).slice(0, 3);
       var max = Math.max.apply(null, top.map(ex).concat([1]));
       sb = h("div", {}, h("p", {}, h("strong", { text: String(skills.length) }), " skills on the map"),
         h("div", {}, LEVELS.map(function (l, i) { return tag(l + ": " + counts[i]); })),
@@ -329,9 +339,11 @@
           h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? tag(lab.label) : na())),
         h("div", { class: "small muted", text: "Match to top 3 BLS skills" }),
         h("div", {}, tag(c.shown + " Shown", "shown"), tag(c.partly + " Partly shown", "partly"), tag(c.gap + " Gap", "gap"), tag(c.not_asked + " Not asked")),
-        note(CM.NOTES.BLS_EXPOSURE), note(CM.NOTES.AI_LABEL), note(CM.NOTES.LOCAL_PRICES));
+        sourcesToggle([CM.NOTES.BLS_EXPOSURE, CM.NOTES.AI_LABEL, CM.NOTES.LOCAL_PRICES]));
     }
-    grid.appendChild(panel("Chosen path", "paths", pb));
+    var chosenCard = panel("Chosen path", "paths", pb);
+    if (chosen && o) chosenCard.className += " dash-tall";
+    grid.appendChild(chosenCard);
 
     /* 4 Paths */
     var yes = (rec.paths || []).filter(function (p) { return p.user_response === "yes"; });
