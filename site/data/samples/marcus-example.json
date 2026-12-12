@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "profile": {
+    "id": "p-sample03",
+    "name": "Marcus Example",
+    "created": "2026-12-12",
+    "sample": true
+  },
+  "updated": "2026-12-12",
+  "reason_for_visit": "Wants higher pay.",
+  "resume_text": "Marcus Example\nHR Coordinator, Sample Logistics Co., 2020-04 to present\n- Coordinates onboarding for new hires\n- Maintains employee records in the HR system\n- Prepares a monthly turnover report\nCustomer Service Lead, Example Telecom, 2016-09 to 2020-03\nSkills: HRIS, Excel, scheduling, negotiation",
+  "jobs": [
+    {
+      "id": "job1",
+      "employer": "Sample Logistics Co.",
+      "title": "HR Coordinator",
+      "title_changes": "",
+      "start": "2020-04",
+      "end": "present",
+      "found_how": "",
+      "why_taken": "",
+      "duties": [
+        "Coordinates onboarding for new hires",
+        "Maintains employee records in the HR system",
+        "Prepares a monthly turnover report"
+      ],
+      "accomplishments": [
+        {
+          "id": "ex1",
+          "problem": "",
+          "my_part": "Built the monthly turnover report himself",
+          "tools": [],
+          "result": "Managers now review it monthly (no number given for the effect)"
+        }
+      ],
+      "joy": "Building reports",
+      "drain": "Paperwork chasing",
+      "would_repeat": "",
+      "how_ended": "",
+      "earnings_start": {
+        "amount": 48000,
+        "unit": "yearly"
+      },
+      "negotiated": null,
+      "earnings_end": {
+        "amount": 52000,
+        "unit": "yearly"
+      },
+      "reader_view": {
+        "points_toward": "",
+        "provable": "",
+        "attention": "",
+        "possible_confusion": ""
+      },
+      "mode": "full",
+      "skipped": [],
+      "confirmed": true
+    },
+    {
+      "id": "job2",
+      "employer": "Example Telecom",
+      "title": "Customer Service Lead",
+      "title_changes": "",
+      "start": "2016-09",
+      "end": "2020-03",
+      "found_how": "",
+      "why_taken": "",
+      "duties": [],
+      "accomplishments": [],
+      "joy": "",
+      "drain": "",
+      "would_repeat": "",
+      "how_ended": "",
+      "earnings_start": null,
+      "negotiated": null,
+      "earnings_end": null,
+      "reader_view": {
+        "points_toward": "",
+        "provable": "",
+        "attention": "",
+        "possible_confusion": ""
+      },
+      "mode": "quick",
+      "skipped": [],
+      "confirmed": true
+    }
+  ],
+  "skills": [
+    {
+      "name": "Critical and analytical thinking",
+      "type": "skill",
+      "level": 3,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "energizes",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex1",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Built the monthly turnover report himself; managers now review it monthly",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Detail oriented",
+      "type": "skill",
+      "level": 1,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "job1",
+          "source": "self",
+          "quote": "Maintains employee records in the HR system",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Negotiation",
+      "type": "skill",
+      "level": 0,
+      "context": "workplace",
+      "independence": "",
+      "last_used": null,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "",
+          "source": "resume",
+          "quote": "negotiation",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "HRIS",
+      "type": "tool",
+      "level": 0,
+      "context": "workplace",
+      "independence": "",
+      "last_used": null,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "",
+          "source": "resume",
+          "quote": "HRIS",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Excel",
+      "type": "tool",
+      "level": 0,
+      "context": "workplace",
+      "independence": "",
+      "last_used": null,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "",
+          "source": "resume",
+          "quote": "Excel",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Scheduling",
+      "type": "skill",
+      "level": 0,
+      "context": "workplace",
+      "independence": "",
+      "last_used": null,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "",
+          "source": "resume",
+          "quote": "scheduling",
+          "rejected": false
+        }
+      ]
+    }
+  ],
+  "training": [],
+  "goals": {
+    "two_years": "Higher pay within two years",
+    "priorities": [
+      "pay"
+    ],
+    "limits": [],
+    "metros": [
+      "33100"
+    ]
+  },
+  "parking_lot": [],
+  "paths": [
+    {
+      "soc": "13-1141",
+      "title": "Compensation, Benefits, and Job Analysis Specialists",
+      "why": "Higher pay within two years (goal, ranked first).",
+      "trade_offs": "",
+      "user_response": "yes",
+      "chosen": true
+    }
+  ],
+  "skill_checks": [],
+  "activity": [
+    {
+      "date": "2026-12-12",
+      "action": "Path chosen: Compensation, Benefits, and Job Analysis Specialists"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Confirmed job: Customer Service Lead"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Confirmed job: HR Coordinator"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Profile created"
+    }
+  ]
+}

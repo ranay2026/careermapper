@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "profile": {
+    "id": "p-sample01",
+    "name": "Jordan Sample",
+    "created": "2026-12-12",
+    "sample": true
+  },
+  "updated": "2026-12-12",
+  "reason_for_visit": "Wants steadier work with room to move up.",
+  "resume_text": "",
+  "jobs": [
+    {
+      "id": "job2",
+      "employer": "Example Fitness",
+      "title": "Front desk associate",
+      "title_changes": "",
+      "start": "2023-03",
+      "end": "present",
+      "found_how": "",
+      "why_taken": "",
+      "duties": [
+        "Handles member questions and billing mix-ups",
+        "thin: I just help people"
+      ],
+      "accomplishments": [
+        {
+          "id": "ex2",
+          "problem": "",
+          "my_part": "Made a one-page opening checklist",
+          "tools": [],
+          "result": "Coworkers now use it"
+        }
+      ],
+      "joy": "Solving problems",
+      "drain": "Repeating the same fix",
+      "would_repeat": "",
+      "how_ended": "",
+      "earnings_start": {
+        "amount": 16,
+        "unit": "hourly"
+      },
+      "negotiated": "no",
+      "earnings_end": {
+        "amount": 17.5,
+        "unit": "hourly"
+      },
+      "reader_view": {
+        "points_toward": "",
+        "provable": "",
+        "attention": "",
+        "possible_confusion": ""
+      },
+      "mode": "full",
+      "skipped": [],
+      "confirmed": true
+    },
+    {
+      "id": "job1",
+      "employer": "Example Grocery",
+      "title": "Cashier",
+      "title_changes": "",
+      "start": "2021-06",
+      "end": "2023-02",
+      "found_how": "Through a store sign",
+      "why_taken": "",
+      "duties": [],
+      "accomplishments": [
+        {
+          "id": "ex1",
+          "problem": "",
+          "my_part": "Trained four new cashiers",
+          "tools": [],
+          "result": ""
+        }
+      ],
+      "joy": "Regular customers",
+      "drain": "Last-minute schedules",
+      "would_repeat": "",
+      "how_ended": "Left for more hours",
+      "earnings_start": null,
+      "negotiated": null,
+      "earnings_end": null,
+      "reader_view": {
+        "points_toward": "",
+        "provable": "",
+        "attention": "",
+        "possible_confusion": ""
+      },
+      "mode": "full",
+      "skipped": [
+        "earnings"
+      ],
+      "confirmed": true
+    }
+  ],
+  "skills": [
+    {
+      "name": "Writing and reading",
+      "type": "skill",
+      "level": 3,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex2",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Made a one-page opening checklist; coworkers now use it",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Leadership",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "led or taught others",
+      "last_used": 2023,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "ex1",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Trained four new cashiers",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Problem solving and decision making",
+      "type": "skill",
+      "level": 1,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "energizes",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "job2",
+          "source": "self",
+          "quote": "Handles member questions and billing mix-ups; joy: solving problems",
+          "rejected": false
+        }
+      ]
+    }
+  ],
+  "training": [],
+  "goals": {
+    "two_years": "Office role within two years",
+    "priorities": [
+      "stability",
+      "schedule",
+      "pay"
+    ],
+    "limits": [
+      "Classes evenings only"
+    ],
+    "metros": [
+      "33100"
+    ]
+  },
+  "parking_lot": [],
+  "paths": [
+    {
+      "soc": "43-6014",
+      "title": "Secretaries and Administrative Assistants, Except Legal, Medical, and Executive",
+      "why": "Office role within two years (goal).",
+      "trade_offs": "",
+      "user_response": "yes",
+      "chosen": true
+    }
+  ],
+  "skill_checks": [],
+  "activity": [
+    {
+      "date": "2026-12-12",
+      "action": "Path chosen: Secretaries and Administrative Assistants, Except Legal, Medical, and Executive"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Confirmed job: Front desk associate"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Confirmed job: Cashier"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Profile created"
+    }
+  ]
+}

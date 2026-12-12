@@ -1,0 +1,263 @@
+soc,onet_code,task_id,task_type,task,share_of_ai_conversations,mode
+11-3111,11-3111.00,3272,Core,"Design, evaluate and modify benefits policies to ensure that programs are current, competitive and in compliance with legal requirements.",0.0031,"Seen, too few conversations to classify"
+11-3111,11-3111.00,3273,Core,"Analyze compensation policies, government regulations, and prevailing wage rates to develop competitive compensation plan.",0.0063,Mostly augmentation
+11-3111,11-3111.00,3276,Core,"Fulfill all reporting requirements of all relevant government rules and regulations, including the Employee Retirement Income Security Act (ERISA).",0,Not seen in AI use
+11-3111,11-3111.00,3267,Core,"Direct preparation and distribution of written and verbal information to inform employees of benefits, compensation, and personnel policies.",0.0034,Mostly augmentation
+11-3111,11-3111.00,3268,Core,"Administer, direct, and review employee benefit programs, including the integration of benefit programs following mergers and acquisitions.",0,Not seen in AI use
+11-3111,11-3111.00,3270,Core,"Plan, direct, supervise, and coordinate work activities of subordinates and staff relating to employment, compensation, labor relations, and employee relations.",0,Not seen in AI use
+11-3111,11-3111.00,3271,Core,"Identify and implement benefits to increase the quality of life for employees, by working with brokers and researching benefits issues.",0.0015,"Seen, too few conversations to classify"
+11-3111,11-3111.00,3285,Core,"Manage the design and development of tools to assist employees in benefits selection, and to guide managers through compensation decisions.",0,Not seen in AI use
+11-3111,11-3111.00,3283,Core,"Prepare detailed job descriptions and classification systems and define job levels and families, in partnership with other managers.",0.0026,"Seen, too few conversations to classify"
+11-3111,11-3111.00,3287,Core,Prepare budgets for personnel operations.,0,Not seen in AI use
+11-3111,11-3111.00,3274,Core,"Formulate policies, procedures and programs for recruitment, testing, placement, classification, orientation, benefits and compensation, and labor and industrial relations.",0,Not seen in AI use
+11-3111,11-3111.00,3275,Core,"Mediate between benefits providers and employees, such as by assisting in handling employees' benefits-related questions or taking suggestions.",0.0029,"Seen, too few conversations to classify"
+11-3111,11-3111.00,3279,Core,"Develop methods to improve employment policies, processes, and practices, and recommend changes to management.",0.0077,Mostly augmentation
+11-3111,11-3111.00,3290,Core,"Study legislation, arbitration decisions, and collective bargaining contracts to assess industry trends.",0,Not seen in AI use
+11-3111,11-3111.00,3277,Core,"Maintain records and compile statistical reports concerning personnel-related data such as hires, transfers, performance appraisals, and absenteeism rates.",0,Not seen in AI use
+11-3111,11-3111.00,3280,Supplemental,Negotiate bargaining agreements.,0,Not seen in AI use
+11-3111,11-3111.00,3286,Supplemental,Conduct exit interviews to identify reasons for employee termination.,0,Not seen in AI use
+11-3111,11-3111.00,3269,Supplemental,Plan and conduct new employee orientations to foster positive attitude toward organizational objectives.,0,Not seen in AI use
+11-3111,11-3111.00,3266,Supplemental,"Advise management on such matters as equal employment opportunity, sexual harassment and discrimination.",0.0029,"Seen, too few conversations to classify"
+11-3111,11-3111.00,3281,Supplemental,Investigate and report on industrial accidents for insurance carriers.,0,Not seen in AI use
+11-3111,11-3111.00,3288,Supplemental,Prepare personnel forecasts to project employment needs.,0,Not seen in AI use
+11-3111,11-3111.00,3278,Supplemental,Analyze statistical data and reports to identify and determine causes of personnel problems and develop recommendations for improvement of organization's personnel policies and practices.,0.0069,Mostly augmentation
+11-3111,11-3111.00,3282,Supplemental,Represent organization at personnel-related hearings and investigations.,0,Not seen in AI use
+11-3111,11-3111.00,3289,Supplemental,"Contract with vendors to provide employee services, such as food services, transportation, or relocation service.",0,Not seen in AI use
+11-3121,11-3121.00,990,Core,"Serve as a link between management and employees by handling questions, interpreting and administering contracts and helping resolve work-related problems.",0,Not seen in AI use
+11-3121,11-3121.00,988,Core,Analyze and modify compensation and benefits policies to establish competitive programs and ensure compliance with legal requirements.,0.0072,Mostly augmentation
+11-3121,11-3121.00,987,Core,"Advise managers on organizational policy matters such as equal employment opportunity and sexual harassment, and recommend needed changes.",0.0059,Mostly augmentation
+11-3121,11-3121.00,986,Core,"Perform difficult staffing duties, including dealing with understaffing, refereeing disputes, firing employees, and administering disciplinary procedures.",0,Not seen in AI use
+11-3121,11-3121.00,989,Core,Plan and conduct new employee orientation to foster positive attitude toward organizational objectives.,0,Not seen in AI use
+11-3121,11-3121.00,983,Core,"Identify staff vacancies and recruit, interview and select applicants.",0.0017,"Seen, too few conversations to classify"
+11-3121,11-3121.00,991,Core,"Plan, direct, supervise, and coordinate work activities of subordinates and staff relating to employment, compensation, labor relations, and employee relations.",0,Not seen in AI use
+11-3121,11-3121.00,995,Core,"Plan, organize, direct, control or coordinate the personnel, training, or labor relations activities of an organization.",0.0020,"Seen, too few conversations to classify"
+11-3121,11-3121.00,998,Core,Represent organization at personnel-related hearings and investigations.,0,Not seen in AI use
+11-3121,11-3121.00,982,Core,"Administer compensation, benefits and performance management systems, and safety and recreation programs.",0,Not seen in AI use
+11-3121,11-3121.00,985,Core,"Provide current and prospective employees with information about policies, job duties, working conditions, wages, opportunities for promotion and employee benefits.",0.0088,Mostly augmentation
+11-3121,11-3121.00,994,Core,Analyze statistical data and reports to identify and determine causes of personnel problems and develop recommendations for improvement of organization's personnel policies and practices.,0.0069,Mostly augmentation
+11-3121,11-3121.00,1001,Core,Prepare and follow budgets for personnel operations.,0,Not seen in AI use
+11-3121,11-3121.00,993,Core,"Maintain records and compile statistical reports concerning personnel-related data such as hires, transfers, performance appraisals, and absenteeism rates.",0,Not seen in AI use
+11-3121,11-3121.00,992,Core,"Analyze training needs to design employee development, language training and health and safety programs.",0.0038,Mostly augmentation
+11-3121,11-3121.00,996,Core,Conduct exit interviews to identify reasons for employee termination.,0,Not seen in AI use
+11-3121,11-3121.00,1003,Core,"Oversee the evaluation, classification and rating of occupations and job positions.",0,Not seen in AI use
+11-3121,11-3121.00,1000,Core,Prepare personnel forecast to project employment needs.,0.0023,"Seen, too few conversations to classify"
+11-3121,11-3121.00,1004,Core,"Study legislation, arbitration decisions, and collective bargaining contracts to assess industry trends.",0,Not seen in AI use
+11-3121,11-3121.00,984,Core,"Allocate human resources, ensuring appropriate matches between personnel.",0,Not seen in AI use
+11-3121,11-3121.00,1005,Core,"Develop or administer special projects in areas such as pay equity, savings bond programs, day-care, and employee awards.",0,Not seen in AI use
+11-3121,11-3121.00,999,Supplemental,Negotiate bargaining agreements and help interpret labor contracts.,0,Not seen in AI use
+11-3121,11-3121.00,997,Supplemental,Investigate and report on industrial accidents for insurance carriers.,0,Not seen in AI use
+11-3121,11-3121.00,1002,Supplemental,"Develop, administer and evaluate applicant tests.",0.0026,"Seen, too few conversations to classify"
+11-3121,11-3121.00,1006,Supplemental,Provide terminated employees with outplacement or relocation assistance.,0,Not seen in AI use
+11-3121,11-3121.00,1007,Supplemental,"Contract with vendors to provide employee services, such as food service, transportation, or relocation service.",0,Not seen in AI use
+13-1071,13-1071.00,18866,Core,"Prepare or maintain employment records related to events such as hiring, termination, leaves, transfers, or promotions, using human resources management system software.",0.0025,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18861,Core,"Interpret and explain human resources policies, procedures, laws, standards, or regulations.",0.0104,Mostly augmentation
+13-1071,13-1071.00,18859,Core,Hire employees and process hiring-related paperwork.,0,Not seen in AI use
+13-1071,13-1071.00,18860,Core,"Inform job applicants of details such as duties and responsibilities, compensation, benefits, schedules, working conditions, or promotion opportunities.",0.0015,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18852,Core,"Address employee relations issues, such as harassment allegations, work complaints, or other employee concerns.",0.0017,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18864,Core,"Maintain current knowledge of Equal Employment Opportunity (EEO) and affirmative action guidelines and laws, such as the Americans with Disabilities Act (ADA).",0.0035,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18870,Core,Schedule or conduct new employee orientations.,0,Not seen in AI use
+13-1071,13-1071.00,18863,Core,"Maintain and update human resources documents, such as organizational charts, employee handbooks or directories, or performance evaluation forms.",0.0029,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18856,Core,Confer with management to develop or implement personnel policies or procedures.,0,Not seen in AI use
+13-1071,13-1071.00,18871,Core,"Select qualified job applicants or refer them to managers, making hiring recommendations when appropriate.",0.0023,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18868,Core,Review employment applications and job orders to match applicants with job requirements.,0.0077,Mostly automation
+13-1071,13-1071.00,18855,Core,Conduct reference or background checks on job applicants.,0.0018,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18854,Core,Conduct exit interviews and ensure that necessary employment termination paperwork is completed.,0,Not seen in AI use
+13-1071,13-1071.00,18865,Core,"Perform searches for qualified job candidates, using sources such as computer databases, networking, Internet recruiting resources, media advertisements, job fairs, recruiting firms, or employee referrals.",0.0084,Mostly augmentation
+13-1071,13-1071.00,18867,Core,"Provide management with information or training related to interviewing, performance appraisals, counseling techniques, or documentation of performance issues.",0.0016,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18857,Core,Contact job applicants to inform them of the status of their applications.,0.0180,Mostly automation
+13-1071,13-1071.00,18862,Core,"Interview job applicants to obtain information on work history, training, education, or job skills.",0.0046,Mostly automation
+13-1071,13-1071.00,18858,Core,Develop or implement recruiting strategies to meet current or anticipated staffing needs.,0,Not seen in AI use
+13-1071,13-1071.00,18853,Core,Analyze employment-related data and prepare required reports.,0.0015,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18872,Core,"Advise management on organizing, preparing, or implementing recruiting or retention programs.",0.0020,"Seen, too few conversations to classify"
+13-1071,13-1071.00,18869,Supplemental,"Schedule or administer skill, intelligence, psychological, or drug tests for current or prospective employees.",0,Not seen in AI use
+13-1071,13-1071.00,18874,Supplemental,"Evaluate recruitment or selection criteria to ensure conformance to professional, statistical, or testing standards, recommending revisions, as needed.",0.0090,Mostly augmentation
+13-1071,13-1071.00,18876,Supplemental,"Review and evaluate applicant qualifications or eligibility for specified licensing, according to established guidelines and designated licensing codes.",0,Not seen in AI use
+13-1071,13-1071.00,18875,Supplemental,Evaluate selection or testing techniques by conducting research or follow-up activities and conferring with management or supervisory personnel.,0,Not seen in AI use
+13-1071,13-1071.00,18873,Supplemental,"Coordinate with outside staffing agencies to secure temporary employees, based on departmental needs.",0,Not seen in AI use
+13-1141,13-1141.00,3352,Core,"Ensure company compliance with federal and state laws, including reporting requirements.",0,Not seen in AI use
+13-1141,13-1141.00,3351,Core,"Evaluate job positions, determining classification, exempt or non-exempt status, and salary.",0,Not seen in AI use
+13-1141,13-1141.00,3354,Core,"Plan, develop, evaluate, improve, and communicate methods and techniques for selecting, promoting, compensating, evaluating, and training workers.",0.0047,Mostly augmentation
+13-1141,13-1141.00,3356,Core,"Prepare occupational classifications, job descriptions and salary scales.",0.0022,"Seen, too few conversations to classify"
+13-1141,13-1141.00,3355,Core,Provide advice on the resolution of classification and salary complaints.,0.0017,"Seen, too few conversations to classify"
+13-1141,13-1141.00,3353,Core,"Advise managers and employees on state and federal employment regulations, collective agreements, benefit and compensation policies, personnel procedures and classification programs.",0.0036,Mostly augmentation
+13-1141,13-1141.00,3358,Core,"Prepare reports, such as organization and flow charts, and career path reports, to summarize job analysis and evaluation and compensation analysis information.",0.0085,Mostly augmentation
+13-1141,13-1141.00,3362,Core,Perform multifactor data and cost analyses that may be used in areas such as support of collective bargaining agreements.,0,Not seen in AI use
+13-1141,13-1141.00,3366,Core,Assess need for and develop job analysis instruments and materials.,0,Not seen in AI use
+13-1141,13-1141.00,3370,Core,"Observe, interview, and survey employees and conduct focus group meetings to collect job, organizational, and occupational information.",0,Not seen in AI use
+13-1141,13-1141.00,3357,Core,Assist in preparing and maintaining personnel records and handbooks.,0,Not seen in AI use
+13-1141,13-1141.00,3368,Core,"Research job and worker requirements, structural and functional relationships among jobs and occupations, and occupational trends.",0,Not seen in AI use
+13-1141,13-1141.00,3359,Supplemental,"Administer employee insurance, pension and savings plans, working with insurance brokers and plan carriers.",0,Not seen in AI use
+13-1141,13-1141.00,3360,Supplemental,"Negotiate collective agreements on behalf of employers or workers, and mediate labor disputes and grievances.",0,Not seen in AI use
+13-1141,13-1141.00,3363,Supplemental,Research employee benefit and health and safety practices and recommend changes or modifications to existing policies.,0,Not seen in AI use
+13-1141,13-1141.00,3364,Supplemental,"Analyze organizational, occupational, and industrial data to facilitate organizational functions and provide technical information to business, industry, and government.",0.2418,Mostly augmentation
+13-1141,13-1141.00,3365,Supplemental,Advise staff of individuals' qualifications.,0,Not seen in AI use
+13-1141,13-1141.00,3361,Supplemental,"Develop, implement, administer and evaluate personnel and labor relations programs, including performance appraisal, affirmative action and employment equity programs.",0,Not seen in AI use
+13-1141,13-1141.00,3369,Supplemental,Plan and develop curricula and materials for training programs and conduct training.,0.0280,Mostly augmentation
+13-1141,13-1141.00,3371,Supplemental,"Consult with or serve as a technical liaison between business, industry, government, and union officials.",0,Not seen in AI use
+13-1141,13-1141.00,3373,Supplemental,Work with the Department of Labor and promote its use with employers.,0,Not seen in AI use
+13-1141,13-1141.00,3372,Supplemental,"Prepare research results for publication in form of journals, books, manuals, and film.",0.0046,Mostly automation
+13-1141,13-1141.00,3367,Supplemental,"Review occupational data on Alien Employment Certification Applications to determine the appropriate occupational title and code, and provide local offices with information about immigration and occupations.",0,Not seen in AI use
+13-1141,13-1141.00,3374,Supplemental,Speak at conferences and events to promote apprenticeships and related training programs.,0,Not seen in AI use
+13-1151,13-1151.00,103,Core,"Assess training needs through surveys, interviews with employees, focus groups, or consultation with managers, instructors, or customer representatives.",0,Not seen in AI use
+13-1151,13-1151.00,20474,Core,"Design, plan, organize, or direct orientation and training programs for employees or customers.",0.0118,Mostly augmentation
+13-1151,13-1151.00,97,Core,Offer specific training programs to help workers maintain or improve job skills.,0,Not seen in AI use
+13-1151,13-1151.00,94,Core,"Present information using a variety of instructional techniques or formats, such as role playing, simulations, team exercises, group discussions, videos, or lectures.",0.0036,Mostly augmentation
+13-1151,13-1151.00,20475,Core,"Obtain, organize, or develop training procedure manuals, guides, or course materials, such as handouts or visual materials.",0,Not seen in AI use
+13-1151,13-1151.00,98,Core,"Monitor, evaluate, or record training activities or program effectiveness.",0.0015,"Seen, too few conversations to classify"
+13-1151,13-1151.00,102,Core,Develop alternative training methods if expected improvements are not seen.,0,Not seen in AI use
+13-1151,13-1151.00,101,Core,"Evaluate training materials prepared by instructors, such as outlines, text, or handouts.",0.0099,Mostly augmentation
+13-1151,13-1151.00,19559,Core,"Evaluate modes of training delivery, such as in-person or virtual to optimize training effectiveness, training costs, or environmental impacts.",0,Not seen in AI use
+13-1151,13-1151.00,93,Core,"Keep up with developments in area of expertise by reading current journals, books, or magazine articles.",0,Not seen in AI use
+13-1151,13-1151.00,108,Core,"Negotiate contracts with clients including desired training outcomes, fees, or expenses.",0,Not seen in AI use
+13-1151,13-1151.00,99,Core,Attend meetings or seminars to obtain information for use in training programs or to inform management of training program status.,0,Not seen in AI use
+13-1151,13-1151.00,20476,Core,Monitor training costs and prepare budget reports to justify expenditures.,0,Not seen in AI use
+13-1151,13-1151.00,105,Core,Select and assign instructors to conduct training.,0,Not seen in AI use
+13-1151,13-1151.00,95,Core,"Schedule classes based on availability of classrooms, equipment, or instructors.",0,Not seen in AI use
+13-1151,13-1151.00,20477,Core,"Supervise, evaluate, or refer instructors to skill development classes.",0,Not seen in AI use
+13-1151,13-1151.00,106,Core,Devise programs to develop executive potential among employees in lower-level positions.,0,Not seen in AI use
+13-1151,13-1151.00,100,Supplemental,Coordinate recruitment and placement of training program participants.,0,Not seen in AI use
+13-1151,13-1151.00,19558,Supplemental,"Develop or implement training programs related to efficiency, recycling, or other issues with environmental impacts.",0,Not seen in AI use
+13-1151,13-1151.00,111,Supplemental,"Refer trainees to employer relations representatives, to locations offering job placement assistance, or to appropriate social services agencies if warranted.",0,Not seen in AI use
+13-1111,13-1111.00,7276,Core,Gather and organize information on problems or procedures.,0.0027,"Seen, too few conversations to classify"
+13-1111,13-1111.00,7277,Core,Analyze data gathered and develop solutions or alternative methods of proceeding.,0,Not seen in AI use
+13-1111,13-1111.00,7278,Core,Confer with personnel concerned to ensure successful functioning of newly implemented systems or procedures.,0,Not seen in AI use
+13-1111,13-1111.00,7279,Core,"Develop and implement records management program for filing, protection, and retrieval of records, and assure compliance with program.",0,Not seen in AI use
+13-1111,13-1111.00,7280,Core,"Review forms and reports and confer with management and users about format, distribution, and purpose, and to identify problems and improvements.",0,Not seen in AI use
+13-1111,13-1111.00,7281,Core,"Interview personnel and conduct on-site observation to ascertain unit functions, work performed, and methods, equipment, and personnel used.",0,Not seen in AI use
+13-1111,13-1111.00,7282,Core,"Document findings of study and prepare recommendations for implementation of new systems, procedures, or organizational changes.",0.0245,Mostly augmentation
+13-1111,13-1111.00,7283,Core,"Prepare manuals and train workers in use of new forms, reports, procedures or equipment, according to organizational policy.",0.0024,"Seen, too few conversations to classify"
+13-1111,13-1111.00,7284,Core,"Design, evaluate, recommend, and approve changes of forms and reports.",0.0015,"Seen, too few conversations to classify"
+13-1111,13-1111.00,7285,Core,"Plan study of work problems and procedures, such as organizational change, communications, information flow, integrated production methods, inventory control, or cost analysis.",0,Not seen in AI use
+13-1111,13-1111.00,7286,Supplemental,Recommend purchase of storage equipment and design area layout to locate equipment in space available.,0.0054,Mostly augmentation
+13-1161,13-1161.00,5434,Core,"Prepare reports of findings, illustrating data graphically and translating complex findings into written text.",0.0964,Mostly augmentation
+13-1161,13-1161.00,5437,Core,Seek and provide information to help companies determine their position in the marketplace.,0.0860,Mostly augmentation
+13-1161,13-1161.00,5441,Core,"Gather data on competitors and analyze their prices, sales, and method of marketing and distribution.",0.0087,Mostly augmentation
+13-1161,13-1161.00,5433,Core,"Collect and analyze data on customer demographics, preferences, needs, and buying habits to identify potential markets and factors affecting product demand.",0.0526,Mostly augmentation
+13-1161,13-1161.00,5443,Core,"Devise and evaluate methods and procedures for collecting data, such as surveys, opinion polls, or questionnaires, or arrange to obtain existing data.",0.0114,Mostly automation
+13-1161,13-1161.00,5442,Core,Monitor industry statistics and follow trends in trade literature.,0,Not seen in AI use
+13-1161,13-1161.00,5435,Core,Measure and assess customer and employee satisfaction.,0,Not seen in AI use
+13-1161,13-1161.00,5438,Core,"Measure the effectiveness of marketing, advertising, and communications programs and strategies.",0.0231,Mostly augmentation
+13-1161,13-1161.00,5436,Core,"Forecast and track marketing and sales trends, analyzing collected data.",0.0058,Mostly automation
+13-1161,13-1161.00,5440,Core,"Attend staff conferences to provide management with information and proposals concerning the promotion, distribution, design, and pricing of company products or services.",0,Not seen in AI use
+13-1161,13-1161.00,5439,Core,"Conduct research on consumer opinions and marketing strategies, collaborating with marketing professionals, statisticians, pollsters, and other professionals.",0.0060,Mostly augmentation
+13-1161,13-1161.00,5444,Core,Develop and implement procedures for identifying advertising needs.,0,Not seen in AI use
+13-1161,13-1161.00,5445,Core,Direct trained survey interviewers.,0,Not seen in AI use
+15-2031,15-2031.00,7377,Core,"Formulate mathematical or simulation models of problems, relating constants and variables, restrictions, alternatives, conflicting objectives, and their numerical parameters.",0.0194,Mostly augmentation
+15-2031,15-2031.00,7381,Core,Collaborate with senior managers and decision makers to identify and solve a variety of problems and to clarify management objectives.,0.0093,Mostly augmentation
+15-2031,15-2031.00,7378,Core,Collaborate with others in the organization to ensure successful implementation of chosen problem solutions.,0.0080,Mostly augmentation
+15-2031,15-2031.00,7384,Core,Prepare management reports defining and evaluating problems and recommending solutions.,0.0535,Mostly augmentation
+15-2031,15-2031.00,7383,Core,Study and analyze information about alternative courses of action to determine which plan will offer the best outcomes.,0.0121,Mostly augmentation
+15-2031,15-2031.00,7386,Core,Specify manipulative or computational methods to be applied to models.,0,Not seen in AI use
+15-2031,15-2031.00,7380,Core,Perform validation and testing of models to ensure adequacy and reformulate models as necessary.,0,Not seen in AI use
+15-2031,15-2031.00,7382,Core,"Define data requirements and gather and validate information, applying judgment and statistical tests.",0.0110,Mostly augmentation
+15-2031,15-2031.00,7379,Core,Analyze information obtained from management to conceptualize and define operational problems.,0.0229,Mostly augmentation
+15-2031,15-2031.00,7387,Core,"Observe the current system in operation and gather and analyze information about each of the parts of component problems, using a variety of sources.",0,Not seen in AI use
+15-2031,15-2031.00,7388,Core,"Design, conduct, and evaluate experimental operational models in cases where models cannot be developed from existing data.",0,Not seen in AI use
+15-2031,15-2031.00,7385,Core,"Break systems into their component parts, assign numerical values to each component, and examine the mathematical relationships between them.",0.0993,Mostly augmentation
+15-2031,15-2031.00,7389,Supplemental,"Develop and apply time and cost networks to plan, control, and review large projects.",0,Not seen in AI use
+15-2031,15-2031.00,7390,Supplemental,"Develop business methods and procedures, including accounting systems, file systems, office systems, logistics systems, and production schedules.",0.0043,Mostly augmentation
+15-1232,15-1151.00,1285,Core,Oversee the daily performance of computer systems.,0,Not seen in AI use
+15-1232,15-1151.00,1282,Core,Answer user inquiries regarding computer software or hardware operation to resolve problems.,0.0149,Mostly augmentation
+15-1232,15-1151.00,1283,Core,Enter commands and observe system functioning to verify correct operations and detect errors.,0,Not seen in AI use
+15-1232,15-1151.00,1286,Core,"Set up equipment for employee use, performing or ensuring proper installation of cables, operating systems, or appropriate software.",0.0248,Mostly augmentation
+15-1232,15-1151.00,1284,Core,"Install and perform minor repairs to hardware, software, or peripheral equipment, following design or installation specifications.",0.0295,Mostly automation
+15-1232,15-1151.00,1287,Core,"Maintain records of daily data communication transactions, problems and remedial actions taken, or installation activities.",0,Not seen in AI use
+15-1232,15-1151.00,1288,Core,"Read technical manuals, confer with users, or conduct computer diagnostics to investigate and resolve problems or to provide technical assistance and support.",0.0096,Mostly automation
+15-1232,15-1151.00,1291,Core,Refer major hardware or software problems or defective products to vendors or technicians for service.,0,Not seen in AI use
+15-1232,15-1151.00,1290,Core,"Develop training materials and procedures, or train users in the proper use of hardware or software.",0.0034,Mostly augmentation
+15-1232,15-1151.00,1289,Core,"Confer with staff, users, and management to establish requirements for new systems or modifications.",0,Not seen in AI use
+15-1232,15-1151.00,1292,Core,"Prepare evaluations of software or hardware, and recommend improvements or upgrades.",0.0129,Mostly augmentation
+15-1232,15-1151.00,1293,Core,"Read trade magazines and technical manuals, or attend conferences and seminars to maintain knowledge of hardware and software.",0,Not seen in AI use
+15-1232,15-1151.00,15204,Supplemental,"Hire, supervise, and direct workers engaged in special project work, problem solving, monitoring, and installing data communication equipment and software.",0,Not seen in AI use
+15-1232,15-1151.00,1295,Supplemental,Inspect equipment and read order sheets to prepare for delivery to users.,0,Not seen in AI use
+15-1232,15-1151.00,1296,Supplemental,Modify and customize commercial programs for internal needs.,0.0263,Mostly augmentation
+15-1232,15-1151.00,1297,Supplemental,"Conduct office automation feasibility studies, including workflow analysis, space design, or cost comparison analysis.",0.0016,"Seen, too few conversations to classify"
+43-1011,43-1011.00,9704,Core,"Supervise the work of office, administrative, or customer service employees to ensure adherence to quality standards, deadlines, and proper procedures, correcting errors or problems.",0,Not seen in AI use
+43-1011,43-1011.00,9703,Core,Resolve customer complaints or answer customers' questions regarding policies and procedures.,0.0226,Mostly augmentation
+43-1011,43-1011.00,9705,Core,Provide employees with guidance in handling difficult or complex problems or in resolving escalated complaints or disputes.,0.0029,"Seen, too few conversations to classify"
+43-1011,43-1011.00,9710,Core,"Review records or reports pertaining to activities such as production, payroll, or shipping to verify details, monitor work activities, or evaluate performance.",0,Not seen in AI use
+43-1011,43-1011.00,9707,Core,Discuss job performance problems with employees to identify causes and issues and to work on resolving problems.,0,Not seen in AI use
+43-1011,43-1011.00,9713,Core,"Prepare and issue work schedules, deadlines, and duty assignments for office or administrative staff.",0.0040,Mostly augmentation
+43-1011,43-1011.00,9711,Core,"Recruit, interview, and select employees.",0,Not seen in AI use
+43-1011,43-1011.00,9712,Core,Interpret and communicate work procedures and company policies to staff.,0.0020,"Seen, too few conversations to classify"
+43-1011,43-1011.00,9709,Core,Evaluate employees' job performance and conformance to regulations and recommend appropriate personnel action.,0,Not seen in AI use
+43-1011,43-1011.00,9708,Core,Train or instruct employees in job duties or company policies or arrange for training to be provided.,0,Not seen in AI use
+43-1011,43-1011.00,9716,Core,"Research, compile, and prepare reports, manuals, correspondence, or other information required by management or governmental agencies.",0.0173,Mostly augmentation
+43-1011,43-1011.00,9706,Core,"Implement corporate or departmental policies, procedures, and service standards in conjunction with management.",0,Not seen in AI use
+43-1011,43-1011.00,9715,Core,"Compute figures such as balances, totals, or commissions.",0.0236,Mostly automation
+43-1011,43-1011.00,9717,Core,Coordinate activities with other supervisory personnel or with other work units or departments.,0,Not seen in AI use
+43-1011,43-1011.00,9722,Core,Participate in the work of subordinates to facilitate productivity or to overcome difficult aspects of work.,0.0441,Mostly automation
+43-1011,43-1011.00,9720,Core,Make recommendations to management concerning such issues as staffing decisions or procedural changes.,0,Not seen in AI use
+43-1011,43-1011.00,9719,Core,"Develop or update procedures, policies, or standards.",0.0026,"Seen, too few conversations to classify"
+43-1011,43-1011.00,9714,Core,"Maintain records pertaining to inventory, personnel, orders, supplies, or machine maintenance.",0,Not seen in AI use
+43-1011,43-1011.00,9721,Core,"Consult with managers or other personnel to resolve problems in areas such as equipment performance, output quality, or work schedules.",0,Not seen in AI use
+43-1011,43-1011.00,9724,Supplemental,Develop work schedules according to budgets and workloads.,0,Not seen in AI use
+43-1011,43-1011.00,9718,Supplemental,Analyze financial activities of establishments or departments and provide input into budget planning and preparation processes.,0.0226,Mostly augmentation
+43-1011,43-1011.00,9723,Supplemental,"Design, implement, or evaluate staff training and development programs, customer service initiatives, or performance measurement criteria.",0,Not seen in AI use
+43-1011,43-1011.00,9729,Supplemental,Keep informed of provisions of labor-management agreements and their effects on departmental operations.,0,Not seen in AI use
+43-1011,43-1011.00,9726,Supplemental,Discuss work problems or grievances with union representatives.,0,Not seen in AI use
+43-1011,43-1011.00,9730,Supplemental,"Coordinate or perform activities associated with shipping, receiving, distribution, or transportation.",0.0016,"Seen, too few conversations to classify"
+43-1011,43-1011.00,9725,Supplemental,Monitor inventory levels and requisition or purchase supplies as needed.,0,Not seen in AI use
+43-1011,43-1011.00,9727,Supplemental,"Plan for or coordinate office services, such as equipment or supply acquisition or organization, disposal of assets, relocation, parking, maintenance, or security services.",0,Not seen in AI use
+43-1011,43-1011.00,9728,Supplemental,Arrange for necessary maintenance or repair work.,0,Not seen in AI use
+43-1011,43-1011.00,9731,Supplemental,"Plan layouts of stockrooms, warehouses, or other storage areas, considering turnover, size, weight, or related factors pertaining to items stored.",0,Not seen in AI use
+43-4051,43-4051.00,18565,Core,"Confer with customers by telephone or in person to provide information about products or services, take or enter orders, cancel accounts, or obtain details of complaints.",0.0313,Mostly augmentation
+43-4051,43-4051.00,2580,Core,Check to ensure that appropriate changes were made to resolve customers' problems.,0,Not seen in AI use
+43-4051,43-4051.00,2578,Core,"Keep records of customer interactions or transactions, recording details of inquiries, complaints, or comments, as well as actions taken.",0,Not seen in AI use
+43-4051,43-4051.00,2579,Core,"Resolve customers' service or billing complaints by performing activities such as exchanging merchandise, refunding money, or adjusting bills.",0.0114,Mostly augmentation
+43-4051,43-4051.00,2584,Core,"Complete contract forms, prepare change of address records, or issue service discontinuance orders, using computers.",0,Not seen in AI use
+43-4051,43-4051.00,2582,Supplemental,Refer unresolved customer grievances to designated departments for further investigation.,0.0017,"Seen, too few conversations to classify"
+43-4051,43-4051.00,2583,Supplemental,"Determine charges for services requested, collect deposits or payments, or arrange for billing.",0,Not seen in AI use
+43-4051,43-4051.00,2581,Supplemental,Contact customers to respond to inquiries or to notify them of claim investigation results or any planned adjustments.,0.0020,"Seen, too few conversations to classify"
+43-4051,43-4051.00,2586,Supplemental,Solicit sales of new or additional services or products.,0,Not seen in AI use
+43-4051,43-4051.00,2590,Supplemental,Order tests that could determine the causes of product malfunctions.,0,Not seen in AI use
+43-4051,43-4051.00,2585,Supplemental,"Obtain and examine all relevant information to assess validity of complaints and to determine possible causes, such as extreme weather conditions that could increase utility bills.",0,Not seen in AI use
+43-4051,43-4051.00,2588,Supplemental,"Review claims adjustments with dealers, examining parts claimed to be defective, and approving or disapproving dealers' claims.",0,Not seen in AI use
+43-4051,43-4051.00,2587,Supplemental,Review insurance policy terms to determine whether a particular loss is covered by insurance.,0.0190,Mostly augmentation
+43-4051,43-4051.00,2589,Supplemental,Compare disputed merchandise with original requisitions and information from invoices and prepare invoices for returned goods.,0,Not seen in AI use
+43-4051,43-4051.00,2591,Supplemental,"Recommend improvements in products, packaging, shipping, service, or billing methods and procedures to prevent future problems.",0,Not seen in AI use
+43-4051,43-4051.03,17668,Core,"Coordinate communication between patients, family members, medical staff, administrative staff, or regulatory agencies.",0.0065,Mostly augmentation
+43-4051,43-4051.03,17670,Core,Interview patients or their representatives to identify problems relating to care.,0,Not seen in AI use
+43-4051,43-4051.03,17678,Core,Maintain knowledge of community services and resources available to patients.,0,Not seen in AI use
+43-4051,43-4051.03,17671,Core,Refer patients to appropriate health care services or resources.,0.0052,Mostly augmentation
+43-4051,43-4051.03,17669,Core,Investigate and direct patient inquiries or complaints to appropriate medical staff members and follow up to ensure satisfactory resolution.,0,Not seen in AI use
+43-4051,43-4051.03,17667,Core,"Explain policies, procedures, or services to patients using medical or administrative knowledge.",0.0142,Mostly augmentation
+43-4051,43-4051.03,17679,Core,"Provide consultation or training to volunteers or staff on topics such as guest relations, patients' rights, and medical issues.",0.0046,Mostly augmentation
+43-4051,43-4051.03,17673,Core,"Collect and report data on topics such as patient encounters and inter-institutional problems, making recommendations for change when appropriate.",0,Not seen in AI use
+43-4051,43-4051.03,17677,Core,"Read current literature, talk with colleagues, continue education, or participate in professional organizations or conferences to keep abreast of developments in the field.",0.0018,"Seen, too few conversations to classify"
+43-4051,43-4051.03,17676,Core,"Identify and share research, recommendations, or other information regarding legal liabilities, risk management, or quality of care.",0.0063,Mostly augmentation
+43-4051,43-4051.03,17674,Core,"Develop and distribute newsletters, brochures, or other printed materials to share information with patients or medical staff.",0.0390,Mostly augmentation
+43-4051,43-4051.03,17672,Supplemental,Analyze patients' abilities to pay to determine charges on a sliding scale.,0,Not seen in AI use
+43-4051,43-4051.03,17675,Supplemental,Teach patients to use home health care equipment.,0,Not seen in AI use
+43-6014,43-6014.00,20280,Core,"Use computers for various applications, such as database management or word processing.",0.1084,Mostly augmentation
+43-6014,43-6014.00,2790,Core,"Answer telephones and give information to callers, take messages, or transfer calls to appropriate individuals.",0.0129,Mostly augmentation
+43-6014,43-6014.00,20281,Core,"Create, maintain, and enter information into databases.",0.1362,Mostly automation
+43-6014,43-6014.00,20282,Core,"Set up and manage paper or electronic filing systems, recording information, updating paperwork, or maintaining documents, such as attendance records, correspondence, or other material.",0,Not seen in AI use
+43-6014,43-6014.00,20283,Core,"Operate office equipment, such as fax machines, copiers, or phone systems and arrange for repairs when equipment malfunctions.",0,Not seen in AI use
+43-6014,43-6014.00,2791,Core,Greet visitors or callers and handle their inquiries or direct them to the appropriate persons according to their needs.,0.0270,Mostly augmentation
+43-6014,43-6014.00,2800,Core,Maintain scheduling and event calendars.,0,Not seen in AI use
+43-6014,43-6014.00,2795,Core,Complete forms in accordance with company procedures.,0,Not seen in AI use
+43-6014,43-6014.00,2801,Core,"Schedule and confirm appointments for clients, customers, or supervisors.",0.0026,"Seen, too few conversations to classify"
+43-6014,43-6014.00,2796,Core,Make copies of correspondence or other printed material.,0,Not seen in AI use
+43-6014,43-6014.00,2793,Core,Locate and attach appropriate files to incoming correspondence requiring replies.,0,Not seen in AI use
+43-6014,43-6014.00,2813,Core,"Operate electronic mail systems and coordinate the flow of information, internally or with other organizations.",0,Not seen in AI use
+43-6014,43-6014.00,20284,Core,"Compose, type, and distribute meeting notes, routine correspondence, or reports, such as presentations or expense, statistical, or monthly reports.",0.0173,Mostly augmentation
+43-6014,43-6014.00,2794,Core,"Open, read, route, and distribute incoming mail or other materials and answer routine letters.",0,Not seen in AI use
+43-6014,43-6014.00,2806,Core,"Provide services to customers, such as order placement or account information.",0.0084,Mostly augmentation
+43-6014,43-6014.00,2797,Core,"Review work done by others to check for correct spelling and grammar, ensure that company format policies are followed, and recommend revisions.",0.0069,Mostly augmentation
+43-6014,43-6014.00,2805,Core,"Conduct searches to find needed information, using such sources as the Internet.",0.1411,Mostly augmentation
+43-6014,43-6014.00,2802,Core,Manage projects or contribute to committee or team work.,0,Not seen in AI use
+43-6014,43-6014.00,2803,Core,"Mail newsletters, promotional material, or other information.",0,Not seen in AI use
+43-6014,43-6014.00,2804,Core,Order and dispense supplies.,0,Not seen in AI use
+43-6014,43-6014.00,2799,Core,Learn to operate new office technologies as they are developed and implemented.,0,Not seen in AI use
+43-6014,43-6014.00,20285,Supplemental,"Perform payroll functions, such as maintaining timekeeping information and processing and submitting payroll.",0,Not seen in AI use
+43-6014,43-6014.00,20286,Supplemental,"Collect and deposit money into accounts, disburse funds from cash accounts to pay bills or invoices, keep records of collections and disbursements, and ensure accounts are balanced.",0.0040,Mostly automation
+43-6014,43-6014.00,20287,Supplemental,"Coordinate conferences, meetings, or special events, such as luncheons or graduation ceremonies.",0.0024,"Seen, too few conversations to classify"
+43-6014,43-6014.00,2812,Supplemental,"Arrange conference, meeting, or travel reservations for office personnel.",0.0016,"Seen, too few conversations to classify"
+43-6014,43-6014.00,2809,Supplemental,Establish work procedures or schedules and keep track of the daily work of clerical staff.,0,Not seen in AI use
+43-6014,43-6014.00,20288,Supplemental,Develop or maintain internal or external company Web sites.,0.0880,Mostly automation
+43-6014,43-6014.00,2808,Supplemental,Prepare and mail checks.,0,Not seen in AI use
+43-6014,43-6014.00,2814,Supplemental,Supervise other clerical staff and provide training and orientation to new staff.,0,Not seen in AI use
+43-6014,43-6014.00,20289,Supplemental,Train and assist staff with computer usage.,0,Not seen in AI use
+43-6014,43-6014.00,20290,Supplemental,"Prepare conference or event materials, such as flyers or invitations.",0.0059,Mostly augmentation
+43-6014,43-6014.00,2811,Supplemental,Take dictation in shorthand or by machine and transcribe information.,0,Not seen in AI use

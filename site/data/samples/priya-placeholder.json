@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "profile": {
+    "id": "p-sample02",
+    "name": "Priya Placeholder",
+    "created": "2026-12-12",
+    "sample": true
+  },
+  "updated": "2026-12-12",
+  "reason_for_visit": "Career change.",
+  "resume_text": "Priya Placeholder\nHigh School Teacher, Sample County Schools, 2017-08 to present\n- Taught math to about 150 students a year\n- Led the department's move to a new gradebook system\n- Analyzed test results to plan review sessions\nTutor, Example Learning Center, 2015-01 to 2017-06\nSkills: Excel, public speaking, curriculum design",
+  "jobs": [
+    {
+      "id": "job1",
+      "employer": "Sample County Schools",
+      "title": "High School Teacher",
+      "title_changes": "",
+      "start": "2017-08",
+      "end": "present",
+      "found_how": "",
+      "why_taken": "",
+      "duties": [
+        "Taught math to about 150 students a year"
+      ],
+      "accomplishments": [
+        {
+          "id": "ex1",
+          "problem": "",
+          "my_part": "Led the department's move to a new gradebook system",
+          "tools": [],
+          "result": ""
+        },
+        {
+          "id": "ex2",
+          "problem": "",
+          "my_part": "Analyzed test results to plan review sessions",
+          "tools": [],
+          "result": ""
+        }
+      ],
+      "joy": "Finding patterns in test results",
+      "drain": "Grading volume",
+      "would_repeat": "",
+      "how_ended": "",
+      "earnings_start": null,
+      "negotiated": null,
+      "earnings_end": null,
+      "reader_view": {
+        "points_toward": "",
+        "provable": "",
+        "attention": "",
+        "possible_confusion": ""
+      },
+      "mode": "full",
+      "skipped": [
+        "earnings"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "job2",
+      "employer": "Example Learning Center",
+      "title": "Tutor",
+      "title_changes": "",
+      "start": "2015-01",
+      "end": "2017-06",
+      "found_how": "",
+      "why_taken": "",
+      "duties": [],
+      "accomplishments": [],
+      "joy": "",
+      "drain": "",
+      "would_repeat": "",
+      "how_ended": "",
+      "earnings_start": null,
+      "negotiated": null,
+      "earnings_end": null,
+      "reader_view": {
+        "points_toward": "",
+        "provable": "",
+        "attention": "",
+        "possible_confusion": ""
+      },
+      "mode": "quick",
+      "skipped": [
+        "earnings"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "job3",
+      "employer": "",
+      "title": "Event registration (two summers)",
+      "title_changes": "",
+      "start": null,
+      "end": null,
+      "found_how": "",
+      "why_taken": "",
+      "duties": [],
+      "accomplishments": [],
+      "joy": "",
+      "drain": "",
+      "would_repeat": "",
+      "how_ended": "",
+      "earnings_start": null,
+      "negotiated": null,
+      "earnings_end": null,
+      "reader_view": {
+        "points_toward": "",
+        "provable": "",
+        "attention": "",
+        "possible_confusion": ""
+      },
+      "mode": "quick",
+      "skipped": [
+        "earnings"
+      ],
+      "confirmed": true
+    }
+  ],
+  "skills": [
+    {
+      "name": "Leadership",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "led or taught others",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex1",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Led the department's move to a new gradebook system",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Critical and analytical thinking",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "energizes",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex2",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Analyzed test results to plan review sessions",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Mathematics",
+      "type": "skill",
+      "level": 1,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "job1",
+          "source": "self",
+          "quote": "Taught math to about 150 students a year",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Speaking and listening",
+      "type": "skill",
+      "level": 0,
+      "context": "workplace",
+      "independence": "",
+      "last_used": null,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "",
+          "source": "resume",
+          "quote": "public speaking",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Excel",
+      "type": "tool",
+      "level": 0,
+      "context": "workplace",
+      "independence": "",
+      "last_used": null,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "",
+          "source": "resume",
+          "quote": "Excel",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Curriculum design",
+      "type": "knowledge",
+      "level": 0,
+      "context": "workplace",
+      "independence": "",
+      "last_used": null,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "",
+          "source": "resume",
+          "quote": "curriculum design",
+          "rejected": false
+        }
+      ]
+    }
+  ],
+  "training": [],
+  "goals": {
+    "two_years": "Analyst or training role",
+    "priorities": [
+      "growth",
+      "meaning",
+      "pay"
+    ],
+    "limits": [
+      "Cannot take a large pay cut"
+    ],
+    "metros": [
+      "33100"
+    ]
+  },
+  "parking_lot": [],
+  "paths": [
+    {
+      "soc": "13-1151",
+      "title": "Training and Development Specialists",
+      "why": "Analyst or training role (goal).",
+      "trade_offs": "",
+      "user_response": "yes",
+      "chosen": true
+    }
+  ],
+  "skill_checks": [],
+  "activity": [
+    {
+      "date": "2026-12-12",
+      "action": "Path chosen: Training and Development Specialists"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Confirmed job: Event registration (two summers)"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Confirmed job: Tutor"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Confirmed job: High School Teacher"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Profile created"
+    }
+  ]
+}
