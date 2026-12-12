@@ -267,46 +267,116 @@
   }
 
   /* ---------- 2.2 Home ---------- */
-  var showAllActivity = false;
   function interviewState() {
     var p = CM.record.progress(App.rec);
     var done = p.jobs > 0 && p.confirmed === p.jobs;
     return { jobs: p.jobs, confirmed: p.confirmed, started: p.jobs > 0 || !!App.rec.reason_for_visit, complete: done };
   }
   function home(app) {
-    var rec = App.rec, st = interviewState();
+    var rec = App.rec, data = App.data, st = interviewState();
     app.appendChild(h("h1", { text: "Welcome, " + rec.profile.name }));
-    app.appendChild(h("p", { class: "sub", text: "Career Mapper turns what you tell us into a map of your skills, with the evidence behind each one, and compares career paths using government data." }));
-    var pct = st.jobs ? Math.round(100 * st.confirmed / st.jobs) : 0;
-    var line = !st.started ? "Not started" : st.complete ? "Complete. You can add to it any time." : "Step " + st.confirmed + " of " + Math.max(st.jobs, 1) + " done";
-    var c1 = h("div", { class: "card" }, h("h2", { text: "Your interview" }),
-      h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct), "aria-valuetext": line }, h("div", { style: "width:" + pct + "%" })),
-      h("p", { text: line }),
-      btn(!st.started ? "Start the interview" : st.complete ? "Review the interview" : "Continue the interview", "", function () { go("interview"); }));
-    var chosen = (rec.paths || []).filter(function (p) { return p.chosen; })[0];
-    var c2 = h("div", { class: "card" }, h("h2", { text: "Chosen path" }),
-      chosen ? [h("p", {}, h("strong", { text: chosen.title }), h("br"), "You chose this on Paths. The decision is yours."), btn("Change", "ghost", function () { go("paths"); })]
-        : [h("p", { text: "No path chosen yet." }), btn("Compare paths", "ghost", function () { go("paths"); })]);
-    app.appendChild(h("div", { class: "grid2" }, c1, c2));
-
-    var acts = rec.activity || [];
-    var shown = showAllActivity ? acts : acts.slice(0, 6);
-    var c3 = h("div", { class: "card" }, h("h2", { text: "Recent activity" }));
-    if (!acts.length) c3.appendChild(h("p", { text: "Nothing yet." }));
-    else {
-      var ul = h("ul", { style: "margin:0;padding-left:18px" });
-      shown.forEach(function (a) { ul.appendChild(h("li", {}, h("span", { class: "muted small", text: a.date + " " }), a.action)); });
-      c3.appendChild(ul);
-      if (acts.length > 6) c3.appendChild(btn(showAllActivity ? "Show fewer" : "Show all", "quiet sm", function () { showAllActivity = !showAllActivity; render(); }));
+    app.appendChild(h("p", { class: "sub", text: "A snapshot of this profile. Open a tab for the details." }));
+    function panel(title, tab, body) {
+      return h("section", { class: "card dash-card" },
+        h("div", { class: "dash-head" }, h("h2", { text: title }),
+          h("a", { class: "small", href: "#/" + tab, text: "See details", "aria-label": "See details: " + title })),
+        body);
     }
-    var c4 = h("div", { class: "card" }, h("h2", { text: "Privacy" }), h("p", { text: CM.NOTES.PRIVACY }), h("p", { text: "Everything you enter belongs to this profile only." }));
-    app.appendChild(h("div", { class: "grid2" }, c3, c4));
+    function empty(text, label, tab) { return [h("p", { class: "muted", text: text }), btn(label, "ghost sm", function () { go(tab); })]; }
+    var grid = h("div", { class: "dash" });
 
-    var c5 = h("div", { class: "card" }, h("h2", { text: "Your profile" }), h("div", { class: "row" },
+    /* 1 Interview */
+    var pct = st.jobs ? Math.round(100 * st.confirmed / st.jobs) : 0;
+    var line = !st.started ? "Not started" : st.complete ? "Complete. You can add to it any time." : st.confirmed + " of " + Math.max(st.jobs, 1) + " jobs confirmed";
+    grid.appendChild(panel("Interview", "interview", h("div", {},
+      h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct), "aria-valuetext": line }, h("div", { style: "width:" + pct + "%" })),
+      h("p", { text: st.jobs ? st.confirmed + " of " + st.jobs + " jobs confirmed. " + (st.complete ? "Complete." : "") : "Not started. Your jobs and answers fill the record." }),
+      btn(!st.started ? "Start the interview" : st.complete ? "Review the interview" : "Continue the interview", "", function () { go("interview"); }))));
+
+    /* 2 Skills snapshot */
+    var skills = CM.calc.skillsOnMap(rec), sb;
+    if (!skills.length) sb = empty("Skills appear here once an example or resume line sits behind them. The interview and My Record fill this.", "Open My Record", "record");
+    else {
+      var counts = [0, 0, 0, 0];
+      skills.forEach(function (s) { if (s.level >= 0 && s.level <= 3) counts[s.level]++; });
+      var ex = function (s) { return CM.calc.countExamples(s); };
+      var top = skills.slice().sort(function (a, b) { return ex(b) - ex(a) || (a.name < b.name ? -1 : 1); }).slice(0, 5);
+      var max = Math.max.apply(null, top.map(ex).concat([1]));
+      sb = h("div", {}, h("p", {}, h("strong", { text: String(skills.length) }), " skills on the map"),
+        h("div", {}, LEVELS.map(function (l, i) { return tag(l + ": " + counts[i]); })),
+        h("h3", { class: "dash-sub", text: "Most separate examples" }),
+        h("ul", { class: "bars" }, top.map(function (s) {
+          var n = ex(s);
+          return h("li", {}, h("span", { class: "bar-name", text: s.name }),
+            h("span", { class: "bar-track", "aria-hidden": "true" }, h("span", { style: "width:" + Math.round(100 * n / max) + "%" })),
+            h("span", { class: "small muted", text: n ? n + (n === 1 ? " example" : " examples") : "resume only" }));
+        })));
+    }
+    grid.appendChild(panel("Skills snapshot", "map", sb));
+
+    /* 3 Chosen path */
+    var chosen = (rec.paths || []).filter(function (p) { return p.chosen; })[0];
+    var o = chosen && data.bySoc[chosen.soc], pb;
+    if (!chosen || !o) pb = empty("No path chosen yet. Mark paths Yes or No on Paths, then choose one. The decision is yours.", "Compare paths", "paths");
+    else {
+      var m = CM.calc.matchTop3(rec, o.top3), c = m.counts, lab = CM.labels.aiLabel(data, o.soc);
+      pb = h("div", {}, h("p", {}, h("strong", { text: o.title })),
+        h("dl", { class: "kv" },
+          h("dt", { text: "National median pay (BLS 2025)" }), h("dd", { text: money(o.medianPay) }),
+          h("dt", { text: "Same pay at South Florida prices" }), h("dd", { text: money(o.adjustedPay) }),
+          h("dt", { text: "US growth 2025-35" }), h("dd", {}, o.growthPct === null ? na() : [o.growthPct + "% ", o.growing ? tag("Growing", "grow") : null]),
+          h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
+          h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? tag(lab.label) : na())),
+        h("div", { class: "small muted", text: "Match to top 3 BLS skills" }),
+        h("div", {}, tag(c.shown + " Shown", "shown"), tag(c.partly + " Partly shown", "partly"), tag(c.gap + " Gap", "gap"), tag(c.not_asked + " Not asked")),
+        note(CM.NOTES.BLS_EXPOSURE), note(CM.NOTES.AI_LABEL), note(CM.NOTES.LOCAL_PRICES));
+    }
+    grid.appendChild(panel("Chosen path", "paths", pb));
+
+    /* 4 Paths */
+    var yes = (rec.paths || []).filter(function (p) { return p.user_response === "yes"; });
+    var nos = (rec.paths || []).filter(function (p) { return p.user_response === "no"; });
+    var pt = (!yes.length && !nos.length) ? empty("Your Yes and No answers on Paths show here.", "Compare paths", "paths")
+      : h("div", {}, h("p", { text: yes.length + " marked Yes, " + nos.length + " marked No" }),
+        yes.length ? h("ul", { class: "plain" }, yes.map(function (p) { return h("li", { text: p.title || (data.bySoc[p.soc] || {}).title || p.soc }); })) : null);
+    grid.appendChild(panel("Paths", "paths", pt));
+
+    /* 5 Goals */
+    var g = rec.goals || {};
+    var np = function () { return h("span", { class: "muted", text: "Not provided" }); };
+    var listOrNP = function (a) { return a && a.length ? h("ul", { class: "plain" }, a.map(function (x) { return h("li", { text: x }); })) : np(); };
+    grid.appendChild(panel("Goals and priorities", "record", h("dl", { class: "kv" },
+      h("dt", { text: "In two years" }), h("dd", {}, g.two_years ? g.two_years : np()),
+      h("dt", { text: "What matters most" }), h("dd", {}, listOrNP(g.priorities)),
+      h("dt", { text: "Limits" }), h("dd", {}, listOrNP(g.limits)))));
+
+    /* 6 Next steps */
+    var nb;
+    if (!chosen || !o) nb = empty("Once you choose a path, skills to add more about appear here.", "Compare paths", "paths");
+    else {
+      var items = CM.calc.matchTop3(rec, o.top3).items.filter(function (i) { return i.label === "Gap" || i.label === "Not asked"; });
+      nb = items.length ? h("div", {}, h("p", {}, "Skills from the top 3 for " + o.title + " with no evidence yet: "),
+        h("div", {}, items.map(function (i) { return tag(i.skill + " (" + i.label + ")", i.label === "Gap" ? "gap" : "na wrap"); })),
+        h("p", {}, h("a", { href: "#/record", text: "Add more in My Record" })))
+        : h("p", { text: "All three top skills for this path have some evidence recorded." });
+    }
+    grid.appendChild(panel("Next steps", "record", nb));
+
+    /* 7 Recent activity */
+    var acts = (rec.activity || []).slice(0, 5);
+    grid.appendChild(panel("Recent activity", "record", acts.length
+      ? h("ul", { class: "plain" }, acts.map(function (a) { return h("li", {}, h("span", { class: "muted small", text: a.date + " " }), a.action); }))
+      : empty("Each save adds a line here.", "Open My Record", "record")));
+
+    /* 8 Privacy */
+    grid.appendChild(panel("Privacy", "resources", h("div", {}, h("p", { class: "small", text: "Everything you enter belongs to this profile only. Profiles stay in this browser." }),
+      h("p", { class: "small muted", text: CM.NOTES.PRIVACY }))));
+    app.appendChild(grid);
+
+    app.appendChild(h("div", { class: "card" }, h("h2", { text: "Your profile" }), h("div", { class: "row" },
       btn("Rename", "ghost", renameDialog),
       btn("Download", "ghost", function () { download(CM.storage.exportJSON(App.rec)); }),
-      btn("Delete", "quiet", deleteDialog)));
-    app.appendChild(c5);
+      btn("Delete", "quiet", deleteDialog))));
   }
   function renameDialog() {
     var inp = h("input", { type: "text", id: "rn", maxlength: "60", value: App.rec.profile.name });
