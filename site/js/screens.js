@@ -1,0 +1,435 @@
+/* Career Mapper screens: My Record, Skills Map, Paths. Calls CM for all logic. */
+(function () {
+  "use strict";
+  var A = window.App, h = A.h, tag = A.tag, na = A.na, btn = A.btn, note = A.note, S = A.screens;
+  var LEVELS = A.LEVELS;
+
+  function thinText(t) { return typeof t === "string" && /^thin:\s*/i.test(t) ? { text: t.replace(/^thin:\s*/i, ""), thin: true } : { text: t || "", thin: false }; }
+  function jobTitle(rec, id) { var j = (rec.jobs || []).filter(function (x) { return x.id === id; })[0]; return j ? j.title : ""; }
+  function kindOf(e) { return e.source === "resume" ? "resume line" : e.source === "self" ? "self-reported" : "example"; }
+  function jobDates(j) { return (j.start || "Not provided") + " to " + (j.end || "Not provided"); }
+  function levelText(n) { return "Level " + n + ": " + LEVELS[n]; }
+
+  /* ===================== My Record ===================== */
+  var showAddJob = false;
+  S.record = function (app) {
+    var rec = A.rec, jobs = rec.jobs || [];
+    if (S.openAddJob) { showAddJob = true; S.openAddJob = false; }
+    app.appendChild(h("h1", { text: "My Record" }));
+    app.appendChild(h("p", { class: "sub", text: "Everything you told us, in your words. Come back any time to expand an answer, add a job, or add a project." }));
+    app.appendChild(h("div", { class: "row", style: "margin-bottom:14px" },
+      btn("Add a job or project", "ghost", function () { showAddJob = !showAddJob; A.render(); }),
+      btn("Download record (JSON)", "quiet", function () { A.download(CM.storage.exportJSON(A.rec)); }),
+      A.fileButton("Load record from file", "quiet", function (f) {
+        A.loadFile(f, function (r) { if (!r.ok) return A.toast(r.error); CM.storage.setActive(r.id || r.record.profile.id); A.rec = CM.storage.get(r.id || r.record.profile.id); A.toast("File loaded."); A.render(); });
+      })));
+    if (showAddJob) {
+      var c = h("div", { class: "card" }, h("h2", { text: "Add a job or project" }),
+        h("p", { class: "small muted", text: "The Coach then asks parts A and C, and any examples. Skills only enter the record from your answers." }));
+      A.iv.mode = "quick";
+      A.jobForm(c, function () { showAddJob = false; A.iv.stage = null; A.go("interview"); }, function () { showAddJob = false; A.render(); });
+      app.appendChild(c);
+    }
+    if (!jobs.length && !(rec.skills || []).length) {
+      app.appendChild(h("div", { class: "card" }, h("p", { text: "Nothing here yet. Your record fills in as you answer the interview." }), btn("Go to the interview", "", function () { A.go("interview"); })));
+    }
+    jobs.forEach(function (j) { app.appendChild(jobCard(j)); });
+    app.appendChild(skillsCard());
+    app.appendChild(goalsCard());
+    var acts = rec.activity || [];
+    app.appendChild(h("div", { class: "card" }, h("h2", { text: "Activity" }),
+      acts.length ? h("ul", { style: "margin:0;padding-left:18px" }, acts.map(function (a) { return h("li", {}, h("span", { class: "muted small", text: a.date + " " }), a.action); })) : h("p", { text: "Nothing yet." })));
+  };
+
+  function jobCard(j) {
+    var rec = A.rec, card = h("div", { class: "card" });
+    var tt = thinText(j.title);
+    card.appendChild(h("div", { class: "row between" },
+      h("div", {}, h("h2", {}, tt.text || "Untitled", " ", tt.thin ? tag("thin", "thin") : null, " ", j.confirmed ? tag("Confirmed", "shown") : null),
+        h("div", { class: "muted small", text: (j.employer || "Not provided") + " · " + jobDates(j) + " · " + (j.mode === "quick" ? "Quick" : "Full") })),
+      h("div", { class: "row" }, btn("Add more", "ghost sm", function () { S.openAddMore = S.openAddMore === j.id ? null : j.id; A.render(); }),
+        btn("Edit", "quiet sm", function () { editJob(j); }))));
+    var any = false;
+    function item(kind, text) {
+      var t = thinText(text); if (!t.text) return; any = true;
+      card.appendChild(h("div", { class: "quote" }, tag(kind), " ", t.text, t.thin ? [" ", tag("thin", "thin")] : null));
+    }
+    (j.duties || []).forEach(function (d) { item("in your words", d); });
+    (j.accomplishments || []).forEach(function (a) { item("example", [a.problem, a.my_part, a.result].filter(Boolean).join(" ")); });
+    if (j.joy || j.drain) { any = true; card.appendChild(h("p", { class: "small", text: (j.joy ? "Joy: " + thinText(j.joy).text + "  " : "") + (j.drain ? "Drain: " + thinText(j.drain).text : "") })); }
+    (j.skipped || []).forEach(function () { });
+    if ((j.skipped || []).length) card.appendChild(h("p", { class: "small muted" }, "Skipped: " + j.skipped.join(", ") + " ", tag("thin", "thin")));
+    if (!any) card.appendChild(h("p", { class: "muted", text: "Listed on the resume. Not expanded yet." }));
+    if (S.openAddMore === j.id) card.appendChild(addMore(j));
+    return card;
+  }
+
+  function addMore(j) {
+    var box = h("div", { class: "note" });
+    box.appendChild(h("p", { text: "Add more to this job. Describe a specific time and your own part." }));
+    var ta = h("textarea", { id: "am" + j.id }), out = h("div");
+    box.appendChild(h("label", { for: "am" + j.id, text: "What did you do, and what changed?" }));
+    box.appendChild(ta);
+    box.appendChild(h("div", { class: "row", style: "margin-top:8px" },
+      btn("Suggest skill tags", "", function () { suggest(); }), btn("Cancel", "quiet", function () { S.openAddMore = null; A.render(); })));
+    box.appendChild(out);
+    function suggest() {
+      out.textContent = "";
+      var text = ta.value.trim(); if (!text) { ta.focus(); return; }
+      var rejected = [];
+      (A.rec.skills || []).forEach(function (s) { if ((s.evidence || []).some(function (e) { return e.rejected; })) rejected.push(s.name); });
+      var sg = CM.suggestSkills(text, { rejected: rejected });
+      if (!sg.length) { out.appendChild(h("p", { text: "No keyword matches. Nothing is added." })); return; }
+      out.appendChild(h("p", { text: "Suggested by keyword. You decide." }));
+      var rows = sg.map(function (s, i) {
+        var cb = h("input", { type: "checkbox", id: "amc" + i }), sel = h("select", { "aria-label": "Level for " + s.skill },
+          h("option", { value: "1", text: "Level 1: I did this" }), h("option", { value: "2", text: "Level 2: I can describe a specific time", selected: true }));
+        out.appendChild(h("div", { class: "row" }, cb, h("label", { class: "inline", for: "amc" + i, text: s.skill }), sel));
+        return { s: s, cb: cb, sel: sel };
+      });
+      out.appendChild(h("div", { class: "row", style: "margin-top:8px" }, btn("Save to my record", "", function () {
+        var ticked = rows.filter(function (r) { return r.cb.checked; });
+        if (!ticked.length) return A.toast("Nothing ticked, so nothing was added.");
+        var ex = CM.record.addExample(A.rec, j.id, { problem: "", my_part: text, tools: [], result: "" });
+        if (!A.apply(ex)) return;
+        ticked.forEach(function (r) {
+          A.apply(CM.record.addSkillEvidence(A.rec, { name: r.s.skill, type: "skill", source: "example", jobId: j.id, exampleId: ex.id, quote: text, context: "workplace", level: Number(r.sel.value), confirmed: true }));
+        });
+        A.toast("Saved. The Skills Map and Paths match counts have updated.");
+        S.gapAfterAddMore = true; A.render();
+      })));
+    }
+    if (S.gapAfterAddMore) {
+      var g = h("div", { class: "card" });
+      A.gapPanel(g, function (what) {
+        if (what === "again") return A.render();
+        S.gapAfterAddMore = false; if (what === "describe") S.openAddMore = j.id; A.render();
+      }, j.id);
+      if (g.childNodes.length) box.appendChild(g); else S.gapAfterAddMore = false;
+    }
+    return box;
+  }
+
+  function editJob(j) {
+    var f = {};
+    function fld(k, lab, val, multi) { f[k] = h(multi ? "textarea" : "input", multi ? { id: "ej" + k } : { type: "text", id: "ej" + k }); f[k].value = val || ""; return h("div", {}, h("label", { for: "ej" + k, text: lab }), f[k]); }
+    var body = h("div", {}, fld("title", "Title", j.title), fld("employer", "Organization", j.employer), fld("start", "Start (YYYY-MM)", j.start), fld("end", "End (YYYY-MM or present)", j.end));
+    (j.accomplishments || []).forEach(function (a, i) {
+      body.appendChild(fld("p" + i, "Example " + (i + 1) + ": the problem", a.problem, true));
+      body.appendChild(fld("m" + i, "Example " + (i + 1) + ": what you did", a.my_part, true));
+      body.appendChild(fld("r" + i, "Example " + (i + 1) + ": what changed", a.result, true));
+    });
+    body.appendChild(fld("joy", "Joy", j.joy, true)); body.appendChild(fld("drain", "Drain", j.drain, true));
+    A.dialog("Edit job", body, [{ label: "Save", fn: function () {
+      A.editRec(function (r) {
+        var x = r.jobs.filter(function (q) { return q.id === j.id; })[0];
+        x.title = f.title.value.trim() || x.title; x.employer = f.employer.value.trim();
+        x.start = f.start.value.trim() || null; x.end = f.end.value.trim() || null;
+        x.joy = f.joy.value; x.drain = f.drain.value;
+        (x.accomplishments || []).forEach(function (a, i) { a.problem = f["p" + i].value; a.my_part = f["m" + i].value; a.result = f["r" + i].value; });
+      });
+      setTimeout(A.render, 0);
+    } }, { label: "Cancel", cls: "quiet" }]);
+  }
+
+  function skillsCard() {
+    var rec = A.rec, skills = CM.calc.skillsOnMap(rec);
+    var card = h("div", { class: "card" }, h("h2", { text: "Skills (BLS skill list)" }));
+    if (!skills.length) card.appendChild(h("p", { text: "No skills yet. A skill appears only when you have described an example, or listed it on your resume." }));
+    else {
+      var t = h("table", {}, h("caption", { class: "sr", text: "Skills with evidence in your record" }),
+        h("thead", {}, h("tr", {}, ["Skill", "Evidence level", "Context", "Independence", "Energy", "Examples (separate)"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
+      var tb = h("tbody");
+      skills.forEach(function (s) {
+        var sel = h("select", { "aria-label": "Evidence level for " + s.name, onchange: function () { A.apply(CM.record.setSkillLevel(A.rec, s.name, Number(sel.value))); A.render(); } });
+        [0, 1, 2, 3].forEach(function (l) { sel.appendChild(h("option", { value: String(l), text: levelText(l), selected: s.level === l })); });
+        tb.appendChild(h("tr", {}, h("th", { scope: "row", text: s.name }), h("td", {}, sel), h("td", { text: s.context || "Not provided" }),
+          h("td", { text: s.independence || "Not provided" }), h("td", { text: s.energy || "not asked" }), h("td", { text: String(CM.calc.countExamples(s)) })));
+      });
+      t.appendChild(tb); card.appendChild(h("div", { class: "scroll" }, t));
+    }
+    var gaps = (rec.skill_checks || []).filter(function (c) { return c.answer === "does not have"; });
+    if (gaps.length) {
+      card.appendChild(h("h3", { style: "margin-top:12px", text: "Skills you said you do not have" }));
+      gaps.forEach(function (g) {
+        card.appendChild(h("div", { class: "row" }, tag("Gap", "gap"), g.skill, btn("Undo gap", "quiet sm", function () { A.apply(CM.record.undoGap(A.rec, g.skill)); A.render(); })));
+      });
+    }
+    card.appendChild(note("Each skill needs at least one example or resume line behind it. Training alone never counts as workplace evidence."));
+    return card;
+  }
+
+  function goalsCard() {
+    var rec = A.rec, g = rec.goals || {};
+    var two = h("textarea", { id: "g2" }); two.value = g.two_years || "";
+    var pri = h("input", { type: "text", id: "gp" }); pri.value = (g.priorities || []).join(", ");
+    var lim = h("input", { type: "text", id: "gl" }); lim.value = (g.limits || []).join(", ");
+    var paid = (rec.jobs || []).some(function (j) { return j.earnings_start || j.earnings_end; });
+    return h("div", { class: "card" }, h("h2", { text: "Goals" }),
+      h("label", { for: "g2", text: "Where do you want to be in two years?" }), two,
+      h("label", { for: "gp", text: "What matters most, in order (separate with commas)" }), pri,
+      h("label", { for: "gl", text: "What limits your choices (separate with commas)" }), lim,
+      h("p", {}, "Pay history: ", paid ? "given in the jobs above" : tag("Not provided", "thin")),
+      h("div", { class: "row" }, btn("Save goals", "", function () {
+        var split = function (s) { return s.split(",").map(function (x) { return x.trim(); }).filter(Boolean); };
+        if (A.editRec(function (r) { r.goals = r.goals || {}; r.goals.two_years = two.value.trim(); r.goals.priorities = split(pri.value); r.goals.limits = split(lim.value); })) A.toast("Saved.");
+      })));
+  }
+
+  /* ===================== Skills Map ===================== */
+  var view = null;
+  S.map = function (app) {
+    var rec = A.rec, data = A.data;
+    if (!view) view = window.matchMedia("(max-width:600px)").matches ? "table" : "map";
+    var skills = CM.calc.skillsOnMap(rec);
+    app.appendChild(h("h1", { text: "Skills Map" }));
+    app.appendChild(h("p", { class: "sub", text: "Built only from what you said or listed. Bubble size is the number of separate examples; shade is the evidence level. Click a bubble for your own words." }));
+    if (!skills.length && !rejectedSkills().length) {
+      app.appendChild(h("div", { class: "card" }, h("p", { text: "No skills yet. A skill appears only when you have described an example, or listed it on your resume." }), btn("Go to the interview", "", function () { A.go("interview"); })));
+      return;
+    }
+    var sel = S.mapSel && skills.some(function (s) { return s.name === S.mapSel; }) ? S.mapSel : (rejectedSkills().some(function (s) { return s.name === S.mapSel; }) ? S.mapSel : null);
+    app.appendChild(h("div", { class: "row", style: "margin-bottom:12px" },
+      btn("Map", "chip", function () { view = "map"; A.render(); }, { "aria-pressed": String(view === "map") }),
+      btn("Table", "chip", function () { view = "table"; A.render(); }, { "aria-pressed": String(view === "table") })));
+    var left = h("div", { class: "card" });
+    if (view === "map") left.appendChild(bubbleMap(skills, sel)); else left.appendChild(skillTable(skills, sel));
+    var missing = CM.calc.notOnMap(rec, data);
+    left.appendChild(h("details", {}, h("summary", { text: "Not on the map (no example or listing yet): " + missing.length + " of " + data.skillNames.length + " BLS skills" }),
+      h("p", { text: missing.join(", ") }), h("p", { class: "small muted", text: "These show as Not asked in Paths." })));
+    var rej = rejectedSkills();
+    if (rej.length) left.appendChild(h("details", {}, h("summary", { text: "Rejected tags (" + rej.length + ")" }),
+      rej.map(function (s) { return h("div", { class: "row" }, s.name, btn("Open", "quiet sm", function () { S.mapSel = s.name; A.render(); })); })));
+    var panel = h("aside", { class: "card panel" + (sel ? " has-sel" : ""), "aria-live": "polite" });
+    skillPanel(panel, sel);
+    app.appendChild(h("div", { class: "gridmap" }, left, panel));
+    if (sel) document.addEventListener("keydown", escClose);
+  };
+  function escClose(e) { if (e.key === "Escape" && S.mapSel) { document.removeEventListener("keydown", escClose); S.mapSel = null; A.render(); } }
+  function rejectedSkills() {
+    return (A.rec.skills || []).filter(function (s) { return (s.evidence || []).length && !CM.calc.activeEvidence(s).length; });
+  }
+
+  function bubbleMap(skills, sel) {
+    var W = 700, pad = 12, rows = [], cur = [], x = pad;
+    var info = skills.map(function (s) {
+      var n = CM.calc.countExamples(s);
+      return { s: s, n: n, r: s.level === 0 ? 16 : 20 + 9 * Math.sqrt(Math.max(n, 1)) };
+    }).sort(function (a, b) { return b.r - a.r; });
+    info.forEach(function (b) {
+      if (x + 2 * b.r + pad > W && cur.length) { rows.push(cur); cur = []; x = pad; }
+      b.cx = x + b.r; x += 2 * b.r + 24; cur.push(b);
+    });
+    if (cur.length) rows.push(cur);
+    var y = pad, H;
+    rows.forEach(function (row) {
+      var mr = Math.max.apply(null, row.map(function (b) { return b.r; }));
+      row.forEach(function (b) { b.cy = y + mr; });
+      y += 2 * mr + 30;
+    });
+    H = y + pad;
+    var NS = "http://www.w3.org/2000/svg";
+    function s(name, attrs, kids) { var e = document.createElementNS(NS, name); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); (kids || []).forEach(function (c) { e.appendChild(c); }); return e; }
+    var svg = s("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", role: "img", "aria-label": "Bubble map of skills. A table with the same information is under the Table button." });
+    var byName = {}; info.forEach(function (b) { byName[b.s.name] = b; });
+    var related = sel ? CM.calc.relatedSkills(A.rec, sel) : [];
+    info.forEach(function (b) {
+      CM.calc.relatedSkills(A.rec, b.s.name).forEach(function (o) {
+        if (o > b.s.name && byName[o]) {
+          var on = sel && (b.s.name === sel || o === sel);
+          svg.appendChild(s("line", { x1: b.cx, y1: b.cy, x2: byName[o].cx, y2: byName[o].cy, stroke: "#9aa6b8", "stroke-width": on ? 3 : 1, opacity: sel && !on ? .15 : .7 }));
+        }
+      });
+    });
+    var fills = ["#fff", "#b9d4f5", "#6aa6ec", "#1f5fb8"];
+    info.forEach(function (b) {
+      var dim = sel && b.s.name !== sel && related.indexOf(b.s.name) < 0;
+      var open = function () { S.mapSel = b.s.name; A.render(); setTimeout(function () { var q = document.querySelector("[data-skill=\"" + b.s.name.replace(/"/g, "") + "\"]"); if (q) q.focus(); }, 0); };
+      var g = s("g", { class: "bub", tabindex: "0", role: "button", "data-skill": b.s.name, "aria-label": b.s.name + ", level " + b.s.level + ", " + b.n + " example" + (b.n === 1 ? "" : "s"), opacity: dim ? .3 : 1 }, [
+        s("circle", { cx: b.cx, cy: b.cy, r: b.r, fill: fills[b.s.level], stroke: b.s.level === 0 ? "#1f5fb8" : (b.s.name === sel ? "#0f2a4d" : "#fff"), "stroke-width": b.s.name === sel ? 4 : 2, "stroke-dasharray": b.s.level === 0 ? "5 4" : "none" }),
+        (function () { var t = s("text", { x: b.cx, y: b.cy + 5, "text-anchor": "middle", "font-size": 14, fill: b.s.level === 3 || b.s.level === 2 ? "#fff" : "#1a1d23", "font-weight": 700 }); t.textContent = String(b.n); return t; })(),
+        (function () { var t = s("text", { x: b.cx, y: b.cy + b.r + 15, "text-anchor": "middle", "font-size": 12, fill: "#1a1d23" }); t.textContent = b.s.name.length > 24 ? b.s.name.slice(0, 22) + "…" : b.s.name; return t; })()
+      ]);
+      g.addEventListener("click", open);
+      g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+      svg.appendChild(g);
+    });
+    return h("div", {}, svg,
+      h("div", { class: "legend", style: "margin-top:8px" },
+        h("span", {}, h("span", { class: "sw d" }), "Listed only (no example)"),
+        h("span", {}, h("span", { class: "sw", style: "background:#b9d4f5" }), "Self-reported"),
+        h("span", {}, h("span", { class: "sw", style: "background:#6aa6ec" }), "Example"),
+        h("span", {}, h("span", { class: "sw", style: "background:#1f5fb8" }), "Example with result")),
+      h("p", { class: "small muted", text: "Size is not strength. No single score is calculated. Lines join skills that share an example." }));
+  }
+
+  function skillTable(skills, sel) {
+    var t = h("table", {}, h("caption", { text: "Skills with evidence in your record" }),
+      h("thead", {}, h("tr", {}, ["Skill", "Examples", "Evidence level", "Related skills"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
+    var tb = h("tbody");
+    skills.forEach(function (s) {
+      var rel = CM.calc.relatedSkills(A.rec, s.name);
+      tb.appendChild(h("tr", { class: s.name === sel ? "chosen" : "" },
+        h("th", { scope: "row" }, h("button", { type: "button", class: "linkbtn", text: s.name, onclick: function () { S.mapSel = s.name; A.render(); } })),
+        h("td", { text: String(CM.calc.countExamples(s)) }), h("td", { text: s.level + " " + LEVELS[s.level] }), h("td", { text: rel.length ? rel.join(", ") : "none" })));
+    });
+    t.appendChild(tb);
+    return h("div", { class: "scroll" }, t);
+  }
+
+  var STRENGTHEN = ["Can you give a specific time you used this? What was your part?", "Can you describe one specific time, and what you did personally?", "What changed because of your work, and is there a number?", "Is this still current?"];
+  function skillPanel(p, name) {
+    var rec = A.rec, data = A.data;
+    if (!name) {
+      p.appendChild(h("h2", { text: "Pick a skill" }));
+      p.appendChild(h("p", { text: "Click or tap a bubble to see where it came from, which skills share its examples, and where it is used across the 15 occupations." }));
+      return;
+    }
+    var s = (rec.skills || []).filter(function (x) { return x.name === name; })[0];
+    if (!s) { S.mapSel = null; return skillPanel(p, null); }
+    p.appendChild(h("div", { class: "row between" }, h("h2", { text: s.name }), btn("Close", "quiet only-phone", function () { S.mapSel = null; A.render(); })));
+    p.appendChild(h("div", {}, tag(levelText(s.level)), tag("energy: " + (s.energy || "not asked"))));
+    p.appendChild(h("h3", { style: "margin-top:12px", text: "Your words" }));
+    (s.evidence || []).forEach(function (e, i) {
+      p.appendChild(h("div", { class: "quote" + (e.rejected ? " rej" : "") },
+        h("div", {}, tag(kindOf(e)), " ", e.job_id ? jobTitle(rec, e.job_id) : "", e.rejected ? [" ", tag("Rejected", "gap")] : null),
+        h("div", { class: "qt", text: "“" + e.quote + "”" }),
+        e.rejected ? btn("Undo", "quiet sm", function () { A.apply(CM.record.restoreEvidence(A.rec, s.name, i)); A.render(); })
+          : btn("That's not right", "quiet sm", function () {
+            var res = CM.record.rejectEvidence(A.rec, s.name, i);
+            if (!A.apply(res)) return;
+            var still = (A.rec.skills.filter(function (x) { return x.name === s.name; })[0] || { evidence: [] }).evidence.some(function (x) { return !x.rejected; });
+            if (!still) A.toast("Removed from the map. Undo is in the skill's panel under Rejected.");
+            A.render();
+          })));
+    });
+    var rel = CM.calc.relatedSkills(rec, s.name);
+    p.appendChild(h("h3", { text: "Related skills" }));
+    p.appendChild(h("p", {}, rel.length ? rel.map(function (r) { return h("button", { type: "button", class: "linkbtn", style: "margin-right:10px", text: r, onclick: function () { S.mapSel = r; A.render(); } }); }) : "none"));
+    p.appendChild(h("h3", { text: "To strengthen" }));
+    p.appendChild(h("p", { text: STRENGTHEN[s.level] }));
+    var w = CM.calc.whereUsed(s.name, data);
+    p.appendChild(h("h3", { text: "Where this skill is used" }));
+    if (!w.count) p.appendChild(h("p", { text: "Not in the top 3 of any of the " + data.occupations.length + " occupations." }));
+    else {
+      var lc = Object.keys(w.labelCounts).map(function (k) { return w.labelCounts[k] + " " + k; }).join(", ");
+      p.appendChild(h("p", { text: "Listed among the top 3 BLS skills of " + w.count + " of the " + data.occupations.length + " occupations; " + w.growingCount + " are Growing (above the " + data.baseline + "% all-occupations rate). AI use labels: " + lc + "." }));
+      p.appendChild(h("ul", {}, w.socs.map(function (soc, i) {
+        return h("li", {}, h("button", { type: "button", class: "linkbtn", text: w.titles[i], onclick: function () { occPanel(soc); } }));
+      })));
+    }
+    p.appendChild(h("p", {}, "BLS AI exposure: ", w.exposure === CM.NA ? na() : w.exposure));
+    p.appendChild(note(CM.NOTES.BLS_EXPOSURE));
+    p.appendChild(note(CM.NOTES.AI_LABEL));
+  }
+
+  /* ===================== Paths ===================== */
+  var sortBy = "default";
+  S.paths = function (app) {
+    var rec = A.rec, data = A.data, match = CM.calc.matchAll(rec, data);
+    app.appendChild(h("h1", { text: "Paths" }));
+    app.appendChild(h("p", { class: "sub", text: "Fifteen occupations side by side. Mark each path yes or no, then choose one. The app shows trade-offs and never recommends." }));
+    var diff = data.rpp === null ? null : Math.round((data.rpp - 100) * 10) / 10;
+    var bar = h("div", { class: "card" }, h("div", { class: "row" },
+      h("strong", { text: "Area: " + CM.METRO.name + " (" + CM.METRO.full.replace(", FL", "") + " metro)" }),
+      diff === null ? na() : tag("Prices " + Math.abs(diff) + "% " + (diff >= 0 ? "above" : "below") + " the US average (BEA 2025 price parity " + data.rpp + ", whole metro)", "wrap")));
+    var sel = h("select", { id: "sort", onchange: function () { sortBy = sel.value; A.render(); } },
+      [["default", "Default"], ["pay", "Median pay"], ["growth", "Growth"]].map(function (o) { return h("option", { value: o[0], text: o[1], selected: sortBy === o[0] }); }));
+    bar.appendChild(h("div", { style: "max-width:220px;margin-top:8px" }, h("label", { for: "sort", text: "Sort" }), sel));
+    app.appendChild(bar);
+    var occ = data.occupations.slice();
+    if (sortBy === "pay") occ.sort(function (a, b) { return (b.medianPay === null) - (a.medianPay === null) || b.medianPay - a.medianPay; });
+    if (sortBy === "growth") occ.sort(function (a, b) { return (b.growthPct === null) - (a.growthPct === null) || b.growthPct - a.growthPct; });
+    function pathOf(soc) { return (rec.paths || []).filter(function (p) { return p.soc === soc; })[0] || {}; }
+    function matchTags(o) {
+      var m = match[o.soc];
+      if (!m || !m.hasSkills) return h("span", { class: "muted", text: "No skills yet" });
+      var c = m.counts, out = [h("div", { text: c.shown + " Shown" }), h("div", { text: c.partly + " Partly" })];
+      if (c.gap > 0) out.push(h("div", { text: c.gap + " Gap" }));
+      out.push(h("div", { text: c.not_asked + " Not asked" }));
+      return out;
+    }
+    function callCell(o) {
+      var p = pathOf(o.soc), yes = p.user_response === "yes", no = p.user_response === "no";
+      return h("div", { class: "row" },
+        btn("Yes", "chip", function () { A.apply(CM.record.setPathResponse(A.rec, o.soc, o.title, yes ? "none" : "yes")); A.render(); }, { "aria-pressed": String(yes), "aria-label": "Yes, " + o.title }),
+        btn("No", "chip", function () { A.apply(CM.record.setPathResponse(A.rec, o.soc, o.title, no ? "none" : "no")); A.render(); }, { "aria-pressed": String(no), "aria-label": "No, " + o.title }),
+        yes && !p.chosen ? btn("Choose", "ghost sm", function () { A.apply(CM.record.choosePath(A.rec, o.soc)); A.render(); }, { "aria-label": "Choose " + o.title }) : null,
+        p.chosen ? tag("Chosen", "shown") : null);
+    }
+    function growth(o) {
+      return o.growthPct === null ? na() : h("span", {}, o.growthPct + "%", " ", o.growing ? tag("Growing", "grow") : null);
+    }
+    function aiLabel(o) {
+      var l = CM.labels.aiLabel(data, o.soc);
+      return l.available ? h("button", { type: "button", class: "linkbtn", text: l.label, onclick: function () { occPanel(o.soc); } }) : na();
+    }
+    var t = h("table", { class: "tbl-wide" }, h("caption", { class: "sr", text: "Fifteen occupations, BLS 2025 national figures, US growth 2025 to 2035" }),
+      h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "Same pay at South Florida prices", "US growth 2025-35", "AI exposure (BLS)", "AI use label", "Match to top 3 BLS skills", "Your call"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
+    var tb = h("tbody");
+    occ.forEach(function (o) {
+      tb.appendChild(h("tr", { class: pathOf(o.soc).chosen ? "chosen" : "" },
+        h("th", { scope: "row" }, h("button", { type: "button", class: "linkbtn", text: o.title, onclick: function () { occPanel(o.soc); } }), h("div", { class: "small muted", text: o.group + " · " + o.soc })),
+        h("td", { text: A.money(o.medianPay) }), h("td", { text: A.money(o.adjustedPay) }), h("td", {}, growth(o)), h("td", {}, na()), h("td", {}, aiLabel(o)), h("td", {}, matchTags(o)), h("td", {}, callCell(o))));
+    });
+    t.appendChild(tb);
+    app.appendChild(h("div", { class: "card scroll tbl-wide" }, t));
+    var list = h("div", { class: "cards-list" });
+    occ.forEach(function (o) {
+      list.appendChild(h("div", { class: "card" }, h("h3", {}, h("button", { type: "button", class: "linkbtn", text: o.title, onclick: function () { occPanel(o.soc); } })),
+        h("dl", { class: "kv" }, h("dt", { text: "National median pay" }), h("dd", { text: A.money(o.medianPay) }),
+          h("dt", { text: "At South Florida prices" }), h("dd", { text: A.money(o.adjustedPay) }),
+          h("dt", { text: "US growth 2025-35" }), h("dd", {}, growth(o)),
+          h("dt", { text: "AI exposure (BLS)" }), h("dd", {}, na()),
+          h("dt", { text: "AI use label" }), h("dd", {}, aiLabel(o)),
+          h("dt", { text: "Match" }), h("dd", {}, matchTags(o))),
+        h("div", { style: "margin-top:10px" }, callCell(o))));
+    });
+    app.appendChild(list);
+    app.appendChild(h("div", { class: "note warn" }, h("strong", { text: "Read this column carefully. " }), CM.NOTES.LOCAL_PRICES));
+    app.appendChild(note(CM.NOTES.BLS_EXPOSURE));
+    app.appendChild(note(CM.NOTES.STATE_OUTLOOK));
+    app.appendChild(h("p", { class: "small muted", text: "Growing = US 2025-35 growth above the " + data.baseline + "% all-occupations rate (BLS). Match counts use each occupation's top 3 BLS skills against your confirmed record. They describe recorded evidence and do not predict hiring. Click an occupation or its AI label for details." }));
+  };
+
+  /* Occupation panel (drawer) */
+  function occPanel(soc) {
+    var data = A.data, o = data.bySoc[soc];
+    if (!o) return;
+    var m = CM.calc.matchTop3(A.rec, o.top3), lab = CM.labels.aiLabel(data, soc), tasks = CM.labels.taskList(data, soc), aei = CM.labels.aeiContext(data, soc);
+    var b = h("div", {});
+    b.appendChild(h("p", { class: "muted", text: o.soc + " · " + o.group + " · Typical entry education: " + (o.education || CM.NA) }));
+    b.appendChild(h("dl", { class: "kv" },
+      h("dt", { text: "National median pay (2025)" }), h("dd", { text: A.money(o.medianPay) }),
+      h("dt", { text: "At South Florida prices (median divided by " + (data.rpp / 100) + ")" }), h("dd", { text: A.money(o.adjustedPay) }),
+      h("dt", { text: "US growth 2025-35" }), h("dd", {}, o.growthPct === null ? na() : h("span", {}, o.growthPct + "% ", o.growing ? tag("Growing", "grow") : "(not above " + data.baseline + "%)")),
+      h("dt", { text: "Employment 2025" }), h("dd", {}, o.employment2025 === null ? na() : (o.employment2025 * 1000).toLocaleString("en-US") + " jobs"),
+      h("dt", { text: "Openings per year" }), h("dd", {}, o.openings === null ? na() : (o.openings * 1000).toLocaleString("en-US"))));
+    b.appendChild(h("h3", { style: "margin-top:14px", text: "Top 3 BLS skills vs. your record" }));
+    m.items.forEach(function (i) { b.appendChild(h("div", {}, i.skill + " ", tag(i.label, i.label === "Shown" ? "shown" : i.label === "Partly shown" ? "partly" : i.label === "Gap" ? "gap" : "na"))); });
+    b.appendChild(h("p", {}, "BLS AI exposure: ", na()));
+    b.appendChild(note(CM.NOTES.BLS_EXPOSURE));
+    b.appendChild(h("h3", { text: "How AI is used in this work" }));
+    b.appendChild(h("p", {}, lab.available ? tag(lab.label) : na(), " ", lab.reason || ""));
+    ["Mostly automation", "Mostly augmentation", "Seen but unclassified", "Not seen"].forEach(function (k) {
+      var l = tasks[k] || [];
+      b.appendChild(h("details", {}, h("summary", { text: k + " (" + l.length + ")" }), h("ul", {}, l.map(function (t) { return h("li", { text: t }); }))));
+    });
+    b.appendChild(note(CM.NOTES.AI_LABEL + (lab.release ? " Release " + lab.release + "." : "")));
+    b.appendChild(h("h3", { text: "Newer data, shown for context (global)" }));
+    if (!aei) b.appendChild(h("p", {}, na()));
+    else {
+      var v = function (x, suf) { return x === null || x === undefined ? na() : String(x) + (suf || ""); };
+      b.appendChild(h("dl", { class: "kv" },
+        h("dt", { text: "Share of conversations" }), h("dd", {}, v(aei.sharePct, "%")),
+        h("dt", { text: "Used for work" }), h("dd", {}, v(aei.workUsePct, "%")),
+        h("dt", { text: "Time alone (estimated)" }), h("dd", {}, v(aei.humanOnlyHours, " hours")),
+        h("dt", { text: "Time with AI (estimated)" }), h("dd", {}, v(aei.withAiMinutes, " minutes")),
+        h("dt", { text: "AI autonomy (1 to 5, estimated)" }), h("dd", {}, v(aei.autonomy)),
+        h("dt", { text: "Automation / augmentation split" }), h("dd", {}, v(aei.automationPct, "%"), " / ", v(aei.augmentationPct, "%"))));
+    }
+    b.appendChild(note(CM.NOTES.AEI_2026));
+    A.drawer(o.title, b);
+  }
+  S.occPanel = occPanel;
+})();

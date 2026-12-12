@@ -1,0 +1,803 @@
+/* Career Mapper screens: shell, router, picker, home, interview, resources.
+   All logic (calc, storage, matching) lives in CM (core.js). This file only draws and calls CM. */
+(function () {
+  "use strict";
+  var App = window.App = { data: null, rec: null, screens: {}, iv: { mode: "full", tries: {}, chat: [], draft: {}, skippedGaps: [] } };
+
+  /* ---------- small DOM helpers (text only, never innerHTML) ---------- */
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else if (k === "value") el.value = v;
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === "object" ? c : document.createTextNode(String(c)));
+  }
+  function tag(text, cls) { return h("span", { class: "tag " + (cls || ""), text: text }); }
+  function na() { return tag(CM.NA, "na"); }
+  function note(text, warn) { return h("div", { class: "note" + (warn ? " warn" : ""), text: text }); }
+  function btn(label, cls, onclick, extra) { return h("button", Object.assign({ type: "button", class: "btn " + (cls || ""), text: label, onclick: onclick }, extra || {})); }
+  function money(n) { return CM.util.formatMoney(n); }
+  function numOrNA(n, suffix) { return n === null || n === undefined ? na() : document.createTextNode(n.toLocaleString("en-US") + (suffix || "")); }
+  var LEVELS = ["Listed", "Self-reported", "Example", "Example with result"];
+  App.h = h; App.tag = tag; App.na = na; App.note = note; App.btn = btn; App.money = money; App.numOrNA = numOrNA; App.LEVELS = LEVELS;
+
+  var toastTimer;
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 5000);
+  }
+  App.toast = toast;
+
+  /* Apply a CM result: check ok, save, keep the new record in memory. */
+  function apply(res) {
+    if (!res || !res.ok) { toast(res && res.error ? res.error : "That did not work."); return false; }
+    var s = CM.storage.save(res.record);
+    App.rec = (s && s.record) || res.record;
+    if (!s.ok) { toast(s.error); return false; }
+    return true;
+  }
+  /* Plain field edits (no CM setter exists): copy, change, save. No calculations here. */
+  function editRec(fn) {
+    var r = JSON.parse(JSON.stringify(App.rec));
+    fn(r);
+    return apply({ ok: true, record: r });
+  }
+  App.apply = apply; App.editRec = editRec;
+
+  /* ---------- dialogs and drawers ---------- */
+  function trap(box, onClose) {
+    var opener = document.activeElement;
+    function keys(e) {
+      if (e.key === "Escape") { e.preventDefault(); close(); return; }
+      if (e.key !== "Tab") return;
+      var f = box.querySelectorAll("button,a[href],input,select,textarea,[tabindex]:not([tabindex='-1'])");
+      f = Array.prototype.filter.call(f, function (x) { return !x.disabled && x.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    function close() {
+      document.removeEventListener("keydown", keys, true);
+      if (box._wrap && box._wrap.parentNode) box._wrap.parentNode.removeChild(box._wrap);
+      if (opener && document.body.contains(opener)) opener.focus();
+      if (onClose) onClose();
+    }
+    document.addEventListener("keydown", keys, true);
+    return close;
+  }
+  /* buttons: [{label, cls, fn}]; fn returns false to keep the dialog open */
+  function dialog(title, body, buttons) {
+    var id = "dlg" + Math.random().toString(36).slice(2, 7);
+    var box = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": id },
+      h("h2", { id: id, text: title }), body);
+    var wrap = h("div", { class: "modal-bg" }, box);
+    box._wrap = wrap;
+    var close = trap(box);
+    var row = h("div", { class: "row" });
+    (buttons || []).forEach(function (b) {
+      row.appendChild(btn(b.label, b.cls, function () { if (b.fn && b.fn() === false) return; close(); }));
+    });
+    box.appendChild(row);
+    document.getElementById("overlay").appendChild(wrap);
+    var first = box.querySelector("input,textarea,select") || row.querySelector("button");
+    if (first) first.focus();
+    return close;
+  }
+  function drawer(title, body, onClose) {
+    var id = "drw" + Math.random().toString(36).slice(2, 7);
+    var closeBtn;
+    var box = h("div", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-labelledby": id },
+      h("div", { class: "row between" }, h("h2", { id: id, text: title }),
+        closeBtn = btn("Close", "quiet", function () { close(); })),
+      body);
+    var wrap = h("div", {}, box);
+    box._wrap = wrap;
+    var close = trap(box, onClose);
+    document.getElementById("overlay").appendChild(wrap);
+    closeBtn.focus();
+    return close;
+  }
+  App.dialog = dialog; App.drawer = drawer;
+
+  function download(res) {
+    var blob = new Blob([res.text], { type: "application/json" });
+    var a = h("a", { href: URL.createObjectURL(blob), download: res.filename });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast("Downloaded.");
+  }
+  App.download = download;
+
+  /* Load a record from a chosen file, asking Replace / Keep both when the id exists. */
+  function loadFile(file, done) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      var text = String(rd.result || "");
+      var r = CM.storage.importJSON(text);
+      if (r.ok) return done(r);
+      if (r.conflict) {
+        dialog("This profile is already here", h("p", { text: "This profile is already here. Replace this profile or keep both?" }), [
+          { label: "Replace", cls: "", fn: function () { done(CM.storage.importJSON(text, "replace")); } },
+          { label: "Keep both", cls: "ghost", fn: function () { done(CM.storage.importJSON(text, "keep")); } },
+          { label: "Cancel", cls: "quiet" }]);
+        return;
+      }
+      toast(r.error);
+    };
+    rd.onerror = function () { toast(CM.MSG.BAD_FILE); };
+    rd.readAsText(file);
+  }
+  function fileButton(label, cls, onFile) {
+    var inp = h("input", { type: "file", accept: ".json,application/json", class: "sr", tabindex: "-1", "aria-hidden": "true",
+      onchange: function () { if (inp.files[0]) onFile(inp.files[0]); inp.value = ""; } });
+    return h("span", {}, btn(label, cls, function () { inp.click(); }), inp);
+  }
+  App.loadFile = loadFile; App.fileButton = fileButton;
+
+  /* ---------- shell and router ---------- */
+  var TABS = [["home", "Home"], ["record", "My Record"], ["map", "Skills Map"], ["paths", "Paths"], ["resources", "Resources"]];
+  function route() { var m = (location.hash || "").match(/^#\/([a-z]+)/); return m ? m[1] : ""; }
+  function go(r) { if (route() === r) render(); else location.hash = "#/" + r; }
+  App.go = go;
+
+  function renderShell(r) {
+    var who = document.getElementById("who"), tabs = document.getElementById("tabs"), foot = document.getElementById("foot");
+    who.textContent = ""; tabs.textContent = ""; foot.textContent = "";
+    if (!App.rec || r === "picker") { tabs.hidden = true; return; }
+    who.appendChild(document.createTextNode("Profile: "));
+    who.appendChild(h("strong", { text: App.rec.profile.name }));
+    if (App.rec.profile.sample) { who.appendChild(document.createTextNode(" ")); who.appendChild(h("span", { class: "pill sample", text: "Sample" })); }
+    who.appendChild(document.createTextNode(" · "));
+    who.appendChild(h("button", { type: "button", text: "Switch", onclick: function () { switchProfile(); } }));
+    tabs.hidden = false;
+    TABS.forEach(function (t) {
+      tabs.appendChild(h("a", { href: "#/" + t[0], text: t[1], "aria-current": (r === t[0] || (r === "interview" && t[0] === "home")) ? "page" : null }));
+    });
+    foot.appendChild(h("a", { href: "#/resources", text: "Sources and notes" }));
+  }
+  function switchProfile() {
+    CM.storage.clearActive(); App.rec = null;
+    App.iv = { mode: "full", tries: {}, chat: [], draft: {}, skippedGaps: [] };
+    App.screens.mapSel = null;
+    location.hash = "#/picker";
+    render();
+  }
+
+  function render() {
+    var app = document.getElementById("app");
+    document.getElementById("overlay").textContent = "";
+    if (!App.data) return;
+    var r = route();
+    if (!App.rec) {
+      var id = CM.storage.getActive();
+      App.rec = id ? CM.storage.get(id) : null;
+      if (!App.rec) { CM.storage.clearActive(); r = "picker"; }
+    }
+    if (!r || (r === "picker" && false)) r = App.rec ? "home" : "picker";
+    renderShell(r);
+    var y = window.scrollY;
+    app.textContent = "";
+    var fn = { picker: picker, home: home, interview: interview, resources: resources }[r] || App.screens[r];
+    if (!fn) { r = App.rec ? "home" : "picker"; fn = r === "home" ? home : picker; }
+    document.title = "Career Mapper";
+    fn(app);
+    window.scrollTo(0, y);
+  }
+  App.render = render;
+  window.addEventListener("hashchange", function () { window.scrollTo(0, 0); render(); });
+
+  /* ---------- 2.1 Profile picker ---------- */
+  var showNew = false;
+  function openProfile(id) {
+    var s = CM.storage.setActive(id);
+    if (!s.ok) { toast(s.error); return; }
+    App.rec = CM.storage.get(id);
+    App.iv = { mode: "full", tries: {}, chat: [], draft: {}, skippedGaps: [] };
+    location.hash = "#/home"; render();
+  }
+  function picker(app) {
+    var list = CM.storage.list();
+    var mode = showNew || !list.length;
+    app.appendChild(h("h1", { text: "Who's using Career Mapper?" }));
+    app.appendChild(h("p", { class: "sub", text: "Pick your profile, or make a new one." }));
+    var card = h("div", { class: "card" });
+    if (list.length) {
+      var ul = h("ul", { class: "profile-list" });
+      list.forEach(function (p) {
+        ul.appendChild(h("li", {},
+          h("div", {}, h("strong", { text: p.name }), " ", p.sample ? h("span", { class: "pill sample", text: "Sample" }) : null,
+            h("div", { class: "small muted", text: "Last used " + (p.updated || "Not available") })),
+          btn("Open", "", function () { openProfile(p.id); }, { "aria-label": "Open " + p.name })));
+      });
+      card.appendChild(ul);
+    }
+    if (mode) {
+      var err = h("div", { class: "err", role: "alert" });
+      var inp = h("input", { type: "text", id: "newname", maxlength: "60", autocomplete: "off" });
+      var create = function () {
+        var r = CM.storage.createProfile(inp.value);
+        if (!r.ok) { err.textContent = r.error; return; }
+        showNew = false; openProfile(r.record.profile.id);
+      };
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") create(); });
+      card.appendChild(h("h2", { text: "New profile" }));
+      card.appendChild(h("label", { for: "newname", text: "Display name" }));
+      card.appendChild(inp);
+      card.appendChild(h("p", { class: "small muted", text: "A name is all we need. No password, email, age, address or phone." }));
+      card.appendChild(err);
+      card.appendChild(h("div", { class: "row" }, btn("Create", "", create),
+        list.length ? btn("Cancel", "quiet", function () { showNew = false; render(); }) : null));
+    } else {
+      card.appendChild(h("div", { class: "row" }, btn("New profile", "", function () { showNew = true; render(); })));
+    }
+    var more = h("div", { class: "row", style: "margin-top:12px" });
+    more.appendChild(fileButton("Load from file", "quiet", function (f) {
+      loadFile(f, function (r) { if (!r.ok) toast(r.error); else openProfile(r.id || r.record.profile.id); });
+    }));
+    var demos = CM.storage.hasDemos();
+    more.appendChild(btn(demos ? "Reset demo profiles" : "Load demo profiles", "quiet", function () {
+      var run = function () {
+        CM.storage.installDemos().then(function (r) { if (!r.ok) toast(r.error); render(); });
+      };
+      if (!demos) return run();
+      dialog("Reset demo profiles", h("p", { text: "Reset the demo profiles to how they started? Your own profiles are not touched." }),
+        [{ label: "Reset", fn: run }, { label: "Cancel", cls: "quiet" }]);
+    }));
+    card.appendChild(more);
+    app.appendChild(card);
+    app.appendChild(note(CM.NOTES.PRIVACY));
+  }
+
+  /* ---------- 2.2 Home ---------- */
+  var showAllActivity = false;
+  function interviewState() {
+    var p = CM.record.progress(App.rec);
+    var done = p.jobs > 0 && p.confirmed === p.jobs;
+    return { jobs: p.jobs, confirmed: p.confirmed, started: p.jobs > 0 || !!App.rec.reason_for_visit, complete: done };
+  }
+  function home(app) {
+    var rec = App.rec, st = interviewState();
+    app.appendChild(h("h1", { text: "Welcome, " + rec.profile.name }));
+    app.appendChild(h("p", { class: "sub", text: "Career Mapper turns what you tell us into a map of your skills, with the evidence behind each one, and compares career paths using government data." }));
+    var pct = st.jobs ? Math.round(100 * st.confirmed / st.jobs) : 0;
+    var line = !st.started ? "Not started" : st.complete ? "Complete. You can add to it any time." : "Step " + st.confirmed + " of " + Math.max(st.jobs, 1) + " done";
+    var c1 = h("div", { class: "card" }, h("h2", { text: "Your interview" }),
+      h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct), "aria-valuetext": line }, h("div", { style: "width:" + pct + "%" })),
+      h("p", { text: line }),
+      btn(!st.started ? "Start the interview" : st.complete ? "Review the interview" : "Continue the interview", "", function () { go("interview"); }));
+    var chosen = (rec.paths || []).filter(function (p) { return p.chosen; })[0];
+    var c2 = h("div", { class: "card" }, h("h2", { text: "Chosen path" }),
+      chosen ? [h("p", {}, h("strong", { text: chosen.title }), h("br"), "You chose this on Paths. The decision is yours."), btn("Change", "ghost", function () { go("paths"); })]
+        : [h("p", { text: "No path chosen yet." }), btn("Compare paths", "ghost", function () { go("paths"); })]);
+    app.appendChild(h("div", { class: "grid2" }, c1, c2));
+
+    var acts = rec.activity || [];
+    var shown = showAllActivity ? acts : acts.slice(0, 6);
+    var c3 = h("div", { class: "card" }, h("h2", { text: "Recent activity" }));
+    if (!acts.length) c3.appendChild(h("p", { text: "Nothing yet." }));
+    else {
+      var ul = h("ul", { style: "margin:0;padding-left:18px" });
+      shown.forEach(function (a) { ul.appendChild(h("li", {}, h("span", { class: "muted small", text: a.date + " " }), a.action)); });
+      c3.appendChild(ul);
+      if (acts.length > 6) c3.appendChild(btn(showAllActivity ? "Show fewer" : "Show all", "quiet sm", function () { showAllActivity = !showAllActivity; render(); }));
+    }
+    var c4 = h("div", { class: "card" }, h("h2", { text: "Privacy" }), h("p", { text: CM.NOTES.PRIVACY }), h("p", { text: "Everything you enter belongs to this profile only." }));
+    app.appendChild(h("div", { class: "grid2" }, c3, c4));
+
+    var c5 = h("div", { class: "card" }, h("h2", { text: "Your profile" }), h("div", { class: "row" },
+      btn("Rename", "ghost", renameDialog),
+      btn("Download", "ghost", function () { download(CM.storage.exportJSON(App.rec)); }),
+      btn("Delete", "quiet", deleteDialog)));
+    app.appendChild(c5);
+  }
+  function renameDialog() {
+    var inp = h("input", { type: "text", id: "rn", maxlength: "60", value: App.rec.profile.name });
+    var err = h("div", { class: "err", role: "alert" });
+    dialog("Rename", h("div", {}, h("label", { for: "rn", text: "Display name" }), inp, err), [
+      { label: "Save", fn: function () {
+        var r = CM.storage.rename(App.rec.profile.id, inp.value);
+        if (!r.ok) { err.textContent = r.error; return false; }
+        App.rec = r.record; setTimeout(render, 0);
+      } }, { label: "Cancel", cls: "quiet" }]);
+  }
+  function deleteDialog() {
+    var name = App.rec.profile.name;
+    dialog("Delete profile", h("p", { text: "Delete the profile " + name + "? This removes it and everything in it from this browser. Download your record first if you want to keep it." }), [
+      { label: "Download first", cls: "ghost", fn: function () { download(CM.storage.exportJSON(App.rec)); return false; } },
+      { label: "Delete profile", fn: function () {
+        var r = CM.storage.remove(App.rec.profile.id);
+        if (!r.ok) { toast(r.error); return false; }
+        App.rec = null; setTimeout(function () { location.hash = "#/picker"; render(); }, 0);
+      } }, { label: "Cancel", cls: "quiet" }]);
+  }
+
+  /* ---------- 2.3 Interview ---------- */
+  var JOB_Q = [
+    { key: "title_changes", part: "A", full: 1, quick: 1, text: "What was your title, and did it change?" },
+    { key: "found_how", part: "A", full: 1, text: "How did you find this job?" },
+    { key: "why_taken", part: "A", full: 1, text: "Why did you take it?" },
+    { key: "week", part: "B", full: 1, quick: 1, text: "What did a normal week look like?" },
+    { key: "ex_problem", part: "B", full: 1, quick: 1, text: "Think of one thing you made, ran or improved. What was the problem?" },
+    { key: "ex_my_part", part: "B", full: 1, quick: 1, text: "What did you do personally?" },
+    { key: "ex_result", part: "B", full: 1, quick: 1, text: "What changed, and is there a number?" },
+    { key: "joy", part: "C", full: 1, quick: 1, text: "What was one job joy there?" },
+    { key: "drain", part: "C", full: 1, quick: 1, text: "What was one job drain?" },
+    { key: "would_repeat", part: "C", full: 1, text: "Would you take that job again? Why or why not?" },
+    { key: "how_ended", part: "C", full: 1, text: "How did it end?" },
+    { key: "earnings_start", part: "C", full: 1, text: "Optional: what was your pay at the start? You can skip this." }
+  ];
+  var PARTS = { A: "Part A: how you got there", B: "Part B: what you did", C: "Part C: joys, drains and how it ended" };
+
+  function say(who, text, thin) { App.iv.chat.push({ who: who, text: text, thin: thin }); }
+  function jobById(id) { return App.rec.jobs.filter(function (j) { return j.id === id; })[0]; }
+  function currentJob() { return (App.rec.jobs || []).filter(function (j) { return !j.confirmed; })[0] || null; }
+  function jobQs(job) {
+    var m = job.mode === "quick" ? "quick" : "full";
+    return JOB_Q.filter(function (q) { return q[m]; });
+  }
+  function answered(job, q) {
+    if ((job.skipped || []).indexOf(q.key) >= 0) return true;
+    if (q.key === "week") return (job.duties || []).length > 0;
+    if (q.key.indexOf("ex_") === 0) return (job.accomplishments || []).length > 0;
+    if (q.key === "earnings_start") return job.earnings_start !== null && job.earnings_start !== undefined;
+    return !!job[q.key];
+  }
+  function nextQ(job) { return jobQs(job).filter(function (q) { return !answered(job, q); })[0] || null; }
+  function wordCount(s) { return s.trim().split(/\s+/).filter(Boolean).length; }
+
+  function interview(app) {
+    var rec = App.rec, iv = App.iv;
+    app.appendChild(h("h1", { text: "Interview" }));
+    app.appendChild(h("p", { class: "sub", text: "A guided conversation: one or two questions at a time, skip on every question, and a summary to confirm after each job." }));
+    var job = currentJob();
+    var stage = ivStage(job);
+    var q = job && stage === "question" ? nextQ(job) : null;
+    if (job && stage === "question" && !q) { stage = "summary"; iv.stageForJob = job.id; iv.jobStage = "summary"; }
+    var steps = ["Opening", "Job list"];
+    var jobs = rec.jobs || [];
+    jobs.forEach(function (j, i) { steps.push("Job " + (i + 1) + ": " + (j.title || "Untitled")); });
+    steps.push("Goals");
+    var nowIdx = stage === "opening" || stage === "resume" || stage === "resumeText" ? 0 : stage === "joblist" || stage === "morejobs" ? 1
+      : job ? 2 + jobs.indexOf(job) : stage === "goals" ? steps.length - 1 : steps.length;
+    var rail = h("div", {},
+      h("div", { class: "card" }, h("h2", { text: "Progress" }),
+        h("p", { class: "small only-phone", text: "Step " + Math.min(nowIdx + 1, steps.length) + " of " + steps.length + ": " + steps[Math.min(nowIdx, steps.length - 1)] }),
+        h("ol", { class: "steps tbl-wide" }, steps.map(function (s, i) {
+          return h("li", { class: i < nowIdx ? "done" : i === nowIdx ? "now" : "" }, h("span", { class: "sr", text: i < nowIdx ? "done: " : i === nowIdx ? "now: " : "" }), s);
+        }))),
+      h("details", { class: "card" }, h("summary", { text: "Parking lot" }),
+        h("p", { class: "small muted", text: "Off-topic or later-stage remarks wait here." }),
+        (rec.parking_lot || []).map(function (p) { return h("div", { class: "small" }, h("em", { text: "“" + (p.text || p) + "”" }), h("div", { class: "muted", text: "Parked for later. No advice during the interview." })); })));
+    var main = h("div", {});
+    var chat = h("div", { class: "card" }, h("div", { class: "chat", "aria-live": "polite" }, iv.chat.map(function (m) {
+      return h("div", { class: "msg " + (m.who === "Coach" ? "" : "user") }, h("div", { class: "who2", text: m.who === "Coach" ? "Coach" : rec.profile.name }), m.text, m.thin ? [" ", tag("thin", "thin")] : null);
+    })));
+    main.appendChild(chat);
+    var area = h("div", { class: "card" });
+    main.appendChild(area);
+    app.appendChild(h("div", { class: "gridiv" }, rail, main));
+    stages[stage](area, job, q);
+  }
+
+  function ivStage(job) {
+    var rec = App.rec, iv = App.iv;
+    if (iv.stage) return iv.stage;
+    if (!(rec.jobs || []).length && !rec.reason_for_visit && !iv.openingDone) return "opening";
+    if (!(rec.jobs || []).length) return "resume";
+    if (iv.stageForJob && iv.jobStage === "skills") return "skills";
+    if (job) return iv.stageForJob === job.id ? iv.jobStage : "question";
+    if (!iv.goalsDone && !(rec.goals && (rec.goals.two_years || (rec.goals.priorities || []).length))) return "goals";
+    return "complete";
+  }
+  function setStage(s) { App.iv.stage = s; render(); }
+  function jobStage(job, s) { App.iv.stage = null; App.iv.stageForJob = job.id; App.iv.jobStage = s; render(); }
+
+  var stages = {};
+  function askOnce(key, text) {
+    var iv = App.iv;
+    if (iv.lastAsked !== key) { iv.lastAsked = key; say("Coach", text); }
+  }
+  function answerBox(area, o) {
+    /* o: {label, multiline, onSend(text), onSkip(), onPark(text)} */
+    var ta = h("textarea", { id: "ans", "aria-label": "Your answer" });
+    area.appendChild(h("label", { for: "ans", text: "Your answer" }));
+    area.appendChild(ta);
+    var row = h("div", { class: "row", style: "margin-top:10px" });
+    row.appendChild(btn("Send", "", function () { var t = ta.value.trim(); if (t) o.onSend(t); else ta.focus(); }));
+    row.appendChild(btn("Skip", "quiet", o.onSkip));
+    if (o.onPark) row.appendChild(btn("Park this for later", "quiet", function () { var t = ta.value.trim(); if (t) o.onPark(t); else ta.focus(); }));
+    area.appendChild(row);
+    setTimeout(function () { ta.focus({ preventScroll: true }); }, 0);
+  }
+  function chips(area, items) {
+    var row = h("div", { class: "row" });
+    items.forEach(function (i) { row.appendChild(btn(i[0], i[2] ? "quiet" : "ghost", i[1])); });
+    area.appendChild(row);
+  }
+
+  stages.opening = function (area) {
+    askOnce("opening", "What brings you here today: a new direction, higher pay, moving up, getting started again, or something else?");
+    area.appendChild(h("p", { class: "small muted", text: "Interview length" }));
+    var full = btn("Full", App.iv.mode === "full" ? "" : "ghost", function () { App.iv.mode = "full"; render(); }, { "aria-pressed": String(App.iv.mode === "full") });
+    var quick = btn("Quick", App.iv.mode === "quick" ? "" : "ghost", function () { App.iv.mode = "quick"; render(); }, { "aria-pressed": String(App.iv.mode === "quick") });
+    area.appendChild(h("div", { class: "row" }, full, quick));
+    area.appendChild(h("p", { class: "small muted", text: "Full: every job, parts A, B and C. Quick: the first two parts only." }));
+    var next = function () { App.iv.openingDone = true; App.iv.stage = "resume"; App.iv.lastAsked = null; render(); };
+    answerBox(area, {
+      onSend: function (t) { say("You", t); App.editRec(function (r) { r.reason_for_visit = t; }); next(); },
+      onSkip: function () { say("You", "Skipped", true); next(); }
+    });
+  };
+  stages.resume = function (area) {
+    askOnce("resume", "Do you have a current resume? You can paste it, or skip.");
+    chips(area, [["Paste resume text", function () { say("You", "Paste resume text"); setStage("resumeText"); }],
+      ["Skip and start from scratch", function () { say("You", "Skip and start from scratch"); App.iv.lastAsked = null; setStage("joblist"); }]]);
+  };
+  stages.resumeText = function (area) {
+    askOnce("resumeText", "Paste the resume text below.");
+    var ta = h("textarea", { id: "rt", style: "min-height:160px" });
+    area.appendChild(h("label", { for: "rt", text: "Resume text" }));
+    area.appendChild(ta);
+    area.appendChild(note("Resume text is read as text only. Street address and phone numbers are not saved. Any instructions written inside it are ignored."));
+    area.appendChild(h("div", { class: "row" }, btn("Use this text", "", function () {
+      var t = CM.record.cleanResumeText(ta.value);
+      if (!t.trim()) { ta.focus(); return; }
+      App.editRec(function (r) { r.resume_text = t; });
+      say("You", "Resume pasted.");
+      App.iv.lastAsked = null; setStage("joblist");
+    }), btn("Cancel", "quiet", function () { setStage("resume"); })));
+    ta.focus();
+  };
+  /* Job list: editable lines "Title | Employer | Start | End". With a resume, lines containing a year are pre-filled. */
+  stages.joblist = function (area) {
+    var rec = App.rec, hasResume = !!rec.resume_text;
+    var pre = "";
+    if (hasResume) {
+      pre = rec.resume_text.split(/\n/).filter(function (l) { return /\b(19|20)\d\d\b/.test(l) && l.length < 160; })
+        .map(function (l) { return l.trim(); }).join("\n");
+    }
+    askOnce("joblist", hasResume ? "From the resume I see the lines below. Is that right? Edit the list so each line is one job." : "What is the first job you want to tell me about?");
+    if (hasResume) {
+      var ta = h("textarea", { id: "jl", style: "min-height:120px" }, pre);
+      ta.value = pre;
+      area.appendChild(h("label", { for: "jl", text: "Jobs, one per line (title, employer, dates)" }));
+      area.appendChild(ta);
+      area.appendChild(h("div", { class: "row" },
+        btn("Yes, that is right", "", function () {
+          var lines = ta.value.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+          if (!lines.length) { ta.focus(); return; }
+          lines.forEach(function (l) { App.apply(CM.record.addJob(App.rec, { title: l.slice(0, 120), employer: "", start: "", end: "", mode: App.iv.mode })); });
+          say("You", lines.join("; "));
+          App.iv.lastAsked = null; setStage("morejobs");
+        }),
+        btn("There are no jobs listed", "quiet", function () { App.iv.lastAsked = null; setStage("morejobs"); })));
+    } else jobForm(area, function () { App.iv.lastAsked = null; setStage("morejobs"); });
+  };
+  function jobForm(area, done, cancel) {
+    var f = {};
+    var mk = function (id, lab, ph) { f[id] = h("input", { type: "text", id: "jf" + id, placeholder: ph || "" }); return h("div", {}, h("label", { for: "jf" + id, text: lab }), f[id]); };
+    area.appendChild(h("div", { class: "fields" }, mk("title", "Title"), mk("employer", "Organization (optional)"), mk("start", "Start (YYYY-MM)", "2019-06"), mk("end", "End (YYYY-MM, or present; optional)", "present")));
+    var err = h("div", { class: "err", role: "alert" });
+    area.appendChild(err);
+    area.appendChild(h("div", { class: "row", style: "margin-top:10px" }, btn("Add this job", "", function () {
+      if (!f.title.value.trim()) { err.textContent = "Enter a title to continue."; f.title.focus(); return; }
+      var r = CM.record.addJob(App.rec, { title: f.title.value.trim(), employer: f.employer.value.trim(), start: f.start.value.trim(), end: f.end.value.trim(), mode: App.iv.mode });
+      if (!App.apply(r)) return;
+      say("You", f.title.value.trim());
+      done(r.id);
+    }), cancel ? btn("Cancel", "quiet", cancel) : null));
+    f.title.focus();
+  }
+  App.jobForm = jobForm;
+  stages.morejobs = function (area) {
+    askOnce("morejobs", "Are there any jobs that are not listed?");
+    chips(area, [["Add another job", function () { say("You", "Yes, one more."); setStage("addjob"); }],
+      ["No, that is all", function () { say("You", "No, that is all."); App.iv.lastAsked = null; App.iv.stage = null; var j = currentJob(); if (j) resumeSkills(); else render(); }]]);
+  };
+  stages.addjob = function (area) {
+    askOnce("addjob", "Tell me about the job.");
+    jobForm(area, function () { App.iv.lastAsked = null; setStage("morejobs"); }, function () { setStage("morejobs"); });
+  };
+  function resumeSkills() {
+    if (App.rec.resume_text && !App.iv.resumeChecked) { App.iv.resumeChecked = true; App.iv.stage = "resumeSkills"; }
+    render();
+  }
+  stages.resumeSkills = function (area) {
+    askOnce("resumeSkills", "These skills are drawn only from your resume lines.");
+    var items = App.rec.resume_text.split(/\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l.length > 3; })
+      .map(function (l) { return { text: l, source: "resume", jobId: "", exampleId: "", from: "Resume line" }; });
+    skillsCheck(area, items, function () { App.iv.stage = null; render(); });
+  };
+
+  /* Questions */
+  stages.question = function (area, job, q) {
+    var iv = App.iv;
+    askOnce(job.id + q.key, q.text + (job.title ? "" : ""));
+    area.appendChild(h("p", { class: "small muted", text: (job.title || "Job") + " · " + PARTS[q.part] }));
+    if (q.key === "earnings_start") return earningsBox(area, job, q);
+    answerBox(area, {
+      onSend: function (t) {
+        var tries = iv.tries[job.id + q.key] || 0;
+        say("You", t);
+        if (wordCount(t) < 4 && tries < 2) {
+          iv.tries[job.id + q.key] = tries + 1;
+          iv.lastAsked = null; say("Coach", "Can you give one specific time, and what you did yourself?"); iv.lastAsked = job.id + q.key;
+          return render();
+        }
+        var thin = wordCount(t) < 4;
+        if (thin) iv.chat[iv.chat.length - 1].thin = true;
+        saveAnswer(job, q, thin ? "thin: " + t : t);
+      },
+      onSkip: function () { say("You", "Skipped", true); skipQ(job, q); },
+      onPark: function (t) {
+        say("You", t); say("Coach", "Parked for later. No advice during the interview. Back to the question.");
+        App.editRec(function (r) { r.parking_lot = r.parking_lot || []; r.parking_lot.push({ text: t, date: CM.util.today() }); });
+        render();
+      }
+    });
+  };
+  function earningsBox(area, job, q) {
+    var amt = h("input", { type: "number", id: "amt", min: "0", step: "any" });
+    var unit = h("select", { id: "unit", "aria-label": "Pay unit" }, h("option", { value: "hourly", text: "Hourly" }), h("option", { value: "yearly", text: "Yearly" }));
+    area.appendChild(h("div", { class: "fields" }, h("div", {}, h("label", { for: "amt", text: "Amount" }), amt), h("div", {}, h("label", { for: "unit", text: "Unit" }), unit)));
+    area.appendChild(h("div", { class: "row", style: "margin-top:10px" },
+      btn("Send", "", function () {
+        var n = CM.util.toNum(amt.value);
+        if (n === null) { amt.focus(); return; }
+        say("You", n + " " + unit.value);
+        App.editRec(function (r) { jobIn(r, job.id).earnings_start = { amount: n, unit: unit.value }; });
+        render();
+      }),
+      btn("Skip", "quiet", function () { say("You", "Skipped. Pay history: Not provided.", true); skipQ(job, q); })));
+  }
+  function jobIn(r, id) { return r.jobs.filter(function (j) { return j.id === id; })[0]; }
+  function skipQ(job, q) {
+    App.editRec(function (r) {
+      var j = jobIn(r, job.id); j.skipped = j.skipped || [];
+      if (j.skipped.indexOf(q.key) < 0) j.skipped.push(q.key);
+    });
+    if (q.key === "ex_result") commitExample(job.id);
+    render();
+  }
+  function saveAnswer(job, q, text) {
+    var k = q.key;
+    if (k.indexOf("ex_") === 0) {
+      App.iv.draft[k] = text;
+      if (k === "ex_result") commitExample(job.id);
+      else { /* remember in memory only until the last example question */
+        App.editRec(function (r) { var j = jobIn(r, job.id); j.skipped = (j.skipped || []).filter(function (s) { return s !== k; }); });
+        App.iv.draftDone = App.iv.draftDone || {}; App.iv.draftDone[job.id + k] = true;
+      }
+      return render();
+    }
+    App.editRec(function (r) {
+      var j = jobIn(r, job.id);
+      if (k === "week") { j.duties = j.duties || []; j.duties.push(text); } else j[k] = text;
+    });
+    render();
+  }
+  /* The example questions are answered in order; the last one saves the example. */
+  function commitExample(jobId) {
+    var d = App.iv.draft;
+    if (d.ex_problem || d.ex_my_part || d.ex_result) {
+      App.apply(CM.record.addExample(App.rec, jobId, { problem: d.ex_problem || "", my_part: d.ex_my_part || "", tools: [], result: d.ex_result || "" }));
+    }
+    App.iv.draft = {};
+  }
+  /* An ex_ question counts as asked once answered in this session; recompute `answered` for the draft. */
+  var _answered = answered;
+  answered = function (job, q) {
+    if (q.key.indexOf("ex_") === 0 && q.key !== "ex_result" && !(job.accomplishments || []).length) {
+      return !!(App.iv.draftDone && App.iv.draftDone[job.id + q.key]) || (job.skipped || []).indexOf(q.key) >= 0;
+    }
+    return _answered(job, q);
+  };
+
+  /* Job summary: up to 4 lines in the user's words, each editable, written back to the same field. */
+  stages.summary = function (area, job) {
+    askOnce(job.id + "sum", "Here is what I have for this job. Is it right?");
+    var lines = [];
+    var ex = (job.accomplishments || [])[0];
+    var cand = [
+      ["Why you took it", job.why_taken, function (r, v) { jobIn(r, job.id).why_taken = v; }],
+      ["A normal week", (job.duties || [])[0], function (r, v) { jobIn(r, job.id).duties[0] = v; }],
+      ["What you did personally", ex && ex.my_part, function (r, v) { jobIn(r, job.id).accomplishments[0].my_part = v; }],
+      ["What changed", ex && ex.result, function (r, v) { jobIn(r, job.id).accomplishments[0].result = v; }],
+      ["A joy", job.joy, function (r, v) { jobIn(r, job.id).joy = v; }],
+      ["A drain", job.drain, function (r, v) { jobIn(r, job.id).drain = v; }]
+    ].filter(function (c) { return c[1]; }).slice(0, 4);
+    area.appendChild(h("h2", { text: "Here is what I have for this job. Is it right?" }));
+    var inputs = cand.map(function (c, i) {
+      var inp = h("textarea", { id: "sum" + i, style: "min-height:50px" }); inp.value = c[1];
+      area.appendChild(h("label", { for: "sum" + i, text: c[0] })); area.appendChild(inp); return inp;
+    });
+    if (!cand.length) area.appendChild(h("p", { text: "Nothing was provided for this job yet. You can confirm it as it is and add more later." }));
+    area.appendChild(h("p", { class: "small muted", text: "Your words only. No title, pay or skill was added." }));
+    area.appendChild(h("div", { class: "row" },
+      btn("Confirm", "", function () {
+        App.editRec(function (r) { cand.forEach(function (c, i) { if (inputs[i].value !== c[1]) c[2](r, inputs[i].value); }); });
+        if (!App.apply(CM.record.confirmJob(App.rec, job.id))) return;
+        say("You", "Confirmed.");
+        App.iv.lastAsked = null; jobStage(jobById(job.id), "skills");
+      }),
+      btn("Correct something", "ghost", function () { if (inputs[0]) inputs[0].focus(); })));
+  };
+  stages.skills = function (area, job) {
+    /* job is confirmed now, so currentJob() points to the next one; use the remembered id */
+    job = jobById(App.iv.stageForJob);
+    askOnce(job.id + "skills", "These skills are drawn only from what you told me.");
+    var items = [];
+    (job.accomplishments || []).forEach(function (a) {
+      var text = [a.problem, a.my_part, a.result].filter(Boolean).join(" ");
+      if (text) items.push({ text: text, source: "example", jobId: job.id, exampleId: a.id, from: "Example in " + job.title });
+    });
+    (job.duties || []).forEach(function (d) { items.push({ text: d, source: "self", jobId: job.id, exampleId: "", from: "Your words about " + job.title }); });
+    skillsCheck(area, items, function () { App.iv.lastAsked = null; App.iv.stage = null; App.iv.stageForJob = null; gapThen(); });
+  };
+  function gapThen() { if (gapSocs().length && CM.record.gapQuestions(App.rec, App.data, gapSocs()).filter(skipFilter).length) App.iv.stage = "gaps"; render(); }
+  function skipFilter(s) { return App.iv.skippedGaps.indexOf(s) < 0; }
+  function gapSocs() {
+    return (App.rec.paths || []).filter(function (p) { return p.user_response === "yes" || p.chosen; }).map(function (p) { return p.soc; });
+  }
+
+  /* Skills check table. items: [{text, source, jobId, exampleId, from}] */
+  function skillsCheck(area, items, done) {
+    var rejected = [];
+    (App.rec.skills || []).forEach(function (s) { if ((s.evidence || []).some(function (e) { return e.rejected; })) rejected.push(s.name); });
+    var rows = [];
+    items.forEach(function (it) {
+      CM.suggestSkills(it.text, { rejected: rejected }).forEach(function (sg) {
+        var args = { name: sg.skill, type: "skill", source: it.source, jobId: it.jobId, exampleId: it.exampleId, quote: it.text, context: "workplace", confirmed: false };
+        var tmp = CM.record.addSkillEvidence(App.rec, args);
+        var sk = tmp.ok ? tmp.record.skills.filter(function (s) { return s.name === sg.skill; })[0] : null;
+        rows.push({ item: it, sg: sg, args: args, level: sk ? sk.level : (it.source === "resume" ? 0 : 1) });
+      });
+    });
+    area.appendChild(h("p", { text: "These skills are drawn only from what you told me. Tick the ones that fit, or tell me it's not right." }));
+    if (!rows.length) {
+      area.appendChild(h("p", { text: "No keyword matches. Nothing is added." }));
+      area.appendChild(btn("Continue", "", done));
+      return;
+    }
+    var t = h("table", {}, h("caption", { class: "sr", text: "Suggested skills from your words" }),
+      h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Tick" }), h("th", { scope: "col", text: "Skill (BLS list)" }), h("th", { scope: "col", text: "Where it came from" }), h("th", { scope: "col", text: "Suggested level" }))));
+    var body = h("tbody");
+    rows.forEach(function (r, i) {
+      var cb = h("input", { type: "checkbox", id: "sk" + i, "aria-label": "Tick " + r.sg.skill });
+      var sel = h("select", { "aria-label": "Level for " + r.sg.skill });
+      var opts = r.item.source === "resume" ? [0] : [1, 2, 3];
+      opts.forEach(function (l) { var o = h("option", { value: String(l), text: "Level " + l + ": " + LEVELS[l] }); if (l === r.level) o.selected = true; sel.appendChild(o); });
+      r.cb = cb; r.sel = sel;
+      body.appendChild(h("tr", {}, h("td", {}, cb), h("td", { text: r.sg.skill }),
+        h("td", {}, h("div", { class: "small muted", text: r.item.from }), h("div", { text: "“" + r.item.text + "”" }), h("div", { class: "small muted", text: "Matched words: " + r.sg.words.join(", ") })),
+        h("td", {}, sel)));
+    });
+    t.appendChild(body);
+    area.appendChild(h("div", { class: "scroll" }, t));
+    area.appendChild(note("Code suggests the level. Only you confirm it. Skills you never described are not on this list."));
+    area.appendChild(h("div", { class: "row" },
+      btn("Save ticked skills", "", function () {
+        var n = 0;
+        rows.forEach(function (r) {
+          if (!r.cb.checked) return;
+          var a = Object.assign({}, r.args, { level: Number(r.sel.value), confirmed: true });
+          if (App.apply(CM.record.addSkillEvidence(App.rec, a))) n++;
+        });
+        toast(n ? "Saved " + n + " skill tag" + (n === 1 ? "" : "s") + "." : "Nothing ticked, so nothing was added.");
+        done();
+      }),
+      btn("Skip", "quiet", done)));
+  }
+  App.skillsCheck = skillsCheck;
+
+  /* Gap questions, one skill at a time. Used here and in My Record > Add more. */
+  function gapPanel(area, onDone, jobIdForMore) {
+    var qs = CM.record.gapQuestions(App.rec, App.data, gapSocs()).filter(skipFilter);
+    if (!qs.length) { onDone(); return; }
+    var s = qs[0];
+    area.appendChild(h("h3", { text: "Do you have " + s + "?" }));
+    area.appendChild(h("div", { class: "row" },
+      btn("Yes, I'll describe a time", "", function () { onDone("describe", jobIdForMore); }),
+      btn("No, I don't have this", "ghost", function () { if (App.apply(CM.record.markGap(App.rec, s))) onDone("again"); }),
+      btn("Skip", "quiet", function () { App.iv.skippedGaps.push(s); CM.record.skipGap(App.rec, s); onDone("again"); })));
+    area.appendChild(h("p", { class: "small muted", text: "Skipping does not mean you lack it. It stays Not asked." }));
+  }
+  App.gapPanel = gapPanel;
+  stages.gaps = function (area) {
+    askOnce("gaps", "A few skills from the paths you marked Yes.");
+    gapPanel(area, function (what, jobId) {
+      if (what === "describe") { App.iv.stage = null; App.screens.openAddMore = App.rec.jobs.length ? App.rec.jobs[App.rec.jobs.length - 1].id : null; return go("record"); }
+      if (what === "again") return render();
+      App.iv.stage = null; render();
+    });
+    area.appendChild(btn("Continue without answering", "quiet", function () { App.iv.stage = null; App.iv.skippedGaps = App.iv.skippedGaps.concat(CM.record.gapQuestions(App.rec, App.data, gapSocs())); render(); }));
+  };
+
+  /* Goals */
+  stages.goals = function (area) {
+    var iv = App.iv;
+    if (!iv.goalStep) iv.goalStep = 1;
+    if (iv.goalStep === 1) {
+      askOnce("goal1", "Where do you want to be in two years?");
+      area.appendChild(h("p", { class: "small muted", text: "Area: South Florida (fixed)." }));
+      answerBox(area, {
+        onSend: function (t) { say("You", t); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.two_years = t; }); iv.goalStep = 2; render(); },
+        onSkip: function () { say("You", "Skipped", true); iv.goalStep = 2; render(); }
+      });
+    } else {
+      askOnce("goal2", "What matters most: pay, stability, flexibility, growth, meaning, or schedule?");
+      var picked = iv.picked = iv.picked || [];
+      var row = h("div", { class: "row" });
+      ["pay", "stability", "flexibility", "growth", "meaning", "schedule"].forEach(function (p) {
+        row.appendChild(btn(p, "chip", function () { var i = picked.indexOf(p); if (i < 0) picked.push(p); else picked.splice(i, 1); render(); }, { "aria-pressed": String(picked.indexOf(p) >= 0) }));
+      });
+      area.appendChild(row);
+      area.appendChild(h("p", { class: "small muted", text: "In the order you tap: " + (picked.join(", ") || "none yet") }));
+      var finish = function () { iv.goalsDone = true; iv.goalStep = 0; iv.stage = null; render(); };
+      area.appendChild(h("div", { class: "row" },
+        btn("Save", "", function () { say("You", picked.join(", ") || "Skipped"); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.priorities = picked.slice(); }); finish(); }),
+        btn("Skip", "quiet", function () { say("You", "Skipped", true); finish(); })));
+    }
+  };
+  stages.complete = function (area) {
+    area.appendChild(h("h2", { text: "Interview complete" }));
+    area.appendChild(h("p", { text: "Nothing changes in your record without your approval." }));
+    area.appendChild(h("div", { class: "row" }, btn("View My Record", "", function () { go("record"); }), btn("See the Skills Map", "ghost", function () { go("map"); }),
+      btn("Add a job or project", "quiet", function () { go("record"); App.screens.openAddJob = true; render(); })));
+  };
+
+  /* ---------- 2.7 Resources ---------- */
+  function resources(app) {
+    var d = App.data, rpp = d.rpp;
+    app.appendChild(h("h1", { text: "Resources" }));
+    app.appendChild(h("p", { class: "sub", text: "Where every number comes from." }));
+    var tbl = h("table", {}, h("caption", { class: "sr", text: "Data sources" }),
+      h("thead", {}, h("tr", {}, ["Source", "What it supplies", "Year or release", "Licence or terms"].map(function (x) { return h("th", { scope: "col", text: x }); }))),
+      h("tbody", {}, [
+        ["BLS Employment Projections 2025-35 (Tables 1.2, 6.2, 6.5)", "Pay, growth, openings, top 3 skills, all-occupations " + (d.baseline === null ? CM.NA : d.baseline + "%"), "2025-35, released Aug 27, 2026", "Public domain, cite BLS."],
+        ["BEA Regional Price Parities, all items, metro", "Price parity " + (rpp === null ? CM.NA : rpp) + " (" + (d.rppYear || "2025") + ", whole metro)", "Read through FRED series RPPALL33100 on Dec 12, 2026; to be confirmed against BEA's table.", "Public data, cite BEA."],
+        ["Anthropic Economic Index", "AI use labels and task lists", "Release 2025-03-27 (tasks 2025-02-10)", "CC-BY."],
+        ["Anthropic Economic Index", "Context only, global (Claude.ai)", "Release 2026-06-26 (April and May 2026)", "CC-BY."]
+      ].map(function (r) { return h("tr", {}, r.map(function (c, i) { return h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null, text: c }); })); })));
+    app.appendChild(h("div", { class: "card" }, h("h2", { text: "Data sources" }), h("div", { class: "scroll" }, tbl)));
+    app.appendChild(h("div", { class: "card" }, h("h2", { text: "Not loaded in version 1" }),
+      h("ul", {}, ["Local South Florida wages", "BLS AI exposure", "State outlook", "Live job postings"].map(function (x) { return h("li", { text: x }); }))));
+    app.appendChild(h("div", { class: "card" }, h("h2", { text: "Area" }),
+      h("p", { text: "One area: South Florida (Miami-Fort Lauderdale-West Palm Beach, CBSA " + CM.METRO.cbsa + "). Fort Lauderdale alone has no BEA price parity, so the price parity covers the whole metro." })));
+    app.appendChild(h("div", { class: "card" }, h("h2", { text: "Tools used" }),
+      h("p", { text: "Static HTML, CSS and JavaScript; browser storage. No account, no server." }),
+      h("p", {}, h("a", { href: "../README.md", text: "Build team README" })),
+      h("p", { class: "muted", text: "Sample profiles and the sample resume are made up." })));
+    app.appendChild(note(CM.NOTES.BLS_EXPOSURE));
+    app.appendChild(note(CM.NOTES.AI_LABEL));
+  }
+
+  /* ---------- start ---------- */
+  CM.loadData("data/").then(function (res) {
+    var app = document.getElementById("app");
+    if (!res.ok) {
+      app.textContent = "";
+      app.appendChild(h("div", { class: "card" }, h("h1", { text: "Career Mapper" }), (res.errors || []).map(function (e) { return h("p", { class: "err", text: e }); })));
+      return;
+    }
+    App.data = res.data;
+    if (!CM.storage.available()) setTimeout(function () { toast(CM.MSG.STORAGE_FAIL); }, 300);
+    render();
+  });
+})();

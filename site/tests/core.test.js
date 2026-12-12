@@ -1,0 +1,359 @@
+// Run: node site/tests/core.test.js   (from the repo root; no packages needed)
+'use strict';
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const CM = require(path.join(__dirname, '..', 'js', 'core.js'));
+const DATA = path.join(__dirname, '..', 'data');
+let pass = 0, failed = 0;
+function t(name, fn) {
+  try { const r = fn(); if (r && r.then) return r.then(() => { pass++; }, e => { failed++; console.log('FAIL', name, '\n  ', e.message); }); pass++; }
+  catch (e) { failed++; console.log('FAIL', name, '\n  ', e.message); }
+}
+function memBackend(opts) {
+  const m = {}; opts = opts || {};
+  return { getItem: k => (k in m ? m[k] : null), setItem(k, v) { if (opts.full) throw new Error('quota'); m[k] = String(v); }, removeItem: k => { delete m[k]; }, _m: m };
+}
+const files = {};
+CM.DATA_FILES.required.concat(CM.DATA_FILES.optional).forEach(f => { files[f] = fs.readFileSync(path.join(DATA, f), 'utf8'); });
+const built = CM.buildData(files);
+const data = built.data;
+
+(async () => {
+  await t('data builds, 15 occupations, rpp and baseline', () => {
+    assert(built.ok, built.errors.join(';'));
+    assert.strictEqual(data.occupations.length, 15);
+    assert.strictEqual(data.rpp, 112.317); assert.strictEqual(data.baseline, 3.5);
+    assert.strictEqual(data.skillNames.length, 17);
+    assert.deepStrictEqual(data.skillNames.slice().sort(), CM.SKILL_NAMES.slice().sort());
+    data.occupations.forEach(o => assert.strictEqual(o.top3.length, 3));
+  });
+  await t('T42 adjusted pay reference values', () => {
+    const ref = { '11-3111': [149230, 132865], '11-3121': [149280, 132910], '13-1071': [75940, 67612], '13-1141': [78210, 69633], '13-1151': [69280, 61683], '13-1082': [102320, 91099], '13-1111': [101860, 90690], '13-1161': [78760, 70123], '15-2031': [88940, 79187], '15-2051': [120230, 107045], '15-1232': [61860, 55076], '41-3091': [69990, 62315], '43-1011': [69500, 61878], '43-4051': [44770, 39860], '43-6014': [47540, 42327] };
+    Object.keys(ref).forEach(s => { assert.strictEqual(data.bySoc[s].medianPay, ref[s][0], s); assert.strictEqual(data.bySoc[s].adjustedPay, ref[s][1], s); });
+  });
+  await t('adjustedPay edge cases', () => {
+    assert.strictEqual(CM.calc.adjustedPay('', 112.317), null);
+    assert.strictEqual(CM.calc.adjustedPay(100000, ''), null);
+    assert.strictEqual(CM.calc.adjustedPay('abc', 100), null);
+    assert.strictEqual(CM.calc.adjustedPay(100000, 0), null);
+    assert.strictEqual(CM.calc.adjustedPay(0, 100), 0);
+    assert.strictEqual(CM.calc.adjustedPay(100, 100), 100);
+    assert.strictEqual(CM.calc.adjustedPay(100.5, 100), 101);
+  });
+  await t('isGrowing strict above 3.5; 9 growing, 6 not', () => {
+    assert.strictEqual(CM.calc.isGrowing(3.5, 3.5), false);
+    assert.strictEqual(CM.calc.isGrowing(3.6, 3.5), true);
+    assert.strictEqual(CM.calc.isGrowing(3.6), true);
+    assert.strictEqual(CM.calc.isGrowing('', 3.5), null);
+    assert.strictEqual(CM.calc.isGrowing(5, ''), null);
+    assert.strictEqual(CM.calc.isGrowing(0, -1), true);
+    assert.strictEqual(data.occupations.filter(o => o.growing === true).length, 9);
+    assert.strictEqual(data.occupations.filter(o => o.growing === false).length, 6);
+  });
+  await t('where used counts match data-model oddity 4', () => {
+    const exp = { 'Adaptability': 13, 'Writing and reading': 12, 'Leadership': 3, 'Detail oriented': 3, 'Problem solving and decision making': 3, 'Computers and information technology': 3, 'Critical and analytical thinking': 2, 'Mathematics': 2, 'Customer service': 2, 'Interpersonal': 1, 'Speaking and listening': 1, 'Science': 0, 'Fine motor': 0, 'Mechanical': 0, 'Creativity and innovation': 0, 'Project management': 0, 'Physical strength and stamina': 0 };
+    Object.keys(exp).forEach(s => {
+      const w = CM.calc.whereUsed(s, data);
+      assert.strictEqual(w.count, exp[s], s); assert.strictEqual(w.socs.length, w.count);
+      assert.strictEqual(Object.values(w.labelCounts).reduce((a, b) => a + b, 0), w.count);
+      assert.strictEqual(w.exposure, 'Not available');
+    });
+  });
+  await t('labels: exact text, not available, task list, aei', () => {
+    const l = CM.labels.aiLabel(data, '11-3111');
+    assert.strictEqual(l.label, 'Augment'); assert.strictEqual(l.automationShare, 0.31);
+    const blank = CM.labels.aiLabel(data, '13-1082');
+    assert.strictEqual(blank.label, 'Not enough data'); assert.strictEqual(blank.automationShare, null);
+    assert.strictEqual(CM.labels.aiLabel(data, '99-9999').label, 'Not available');
+    const tl = CM.labels.taskList(data, '11-3111');
+    assert.strictEqual(Object.keys(tl).length, 4);
+    const a = CM.labels.aeiContext(data, '13-1151');
+    assert(Math.abs(a.automationPct + a.augmentationPct - 100.74) < 1e-9); assert.strictEqual(a.estimated, true); assert.strictEqual(a.geography, 'global');
+    assert.strictEqual(CM.labels.aeiContext(data, '99-9999'), null);
+    assert.strictEqual(CM.labels.exposure(data, '11-3111'), 'Not available');
+  });
+  await t('parseCSV quotes, CRLF, BOM, short rows', () => {
+    const r = CM.parseCSV('﻿a,b,c\r\n1,"x, ""y""",3\r\n\r\n4,5\r\n');
+    assert.strictEqual(r.length, 2); assert.strictEqual(r[0].b, 'x, "y"'); assert.strictEqual(r[1].c, '');
+    assert.deepStrictEqual(CM.parseCSV(''), []); assert.deepStrictEqual(CM.parseCSV(null), []);
+  });
+  await t('buildData missing file gives plain error', () => {
+    const f = Object.assign({}, files); delete f['bls-skills.csv'];
+    const b = CM.buildData(f);
+    assert.strictEqual(b.ok, false); assert(/bls-skills\.csv could not be loaded/.test(b.errors[0]));
+    const f2 = Object.assign({}, files); delete f2['ai-task-detail.csv'];
+    assert(CM.buildData(f2).ok);
+  });
+  await t('loadData with failing fetch never rejects', async () => {
+    const r = await CM.loadData('data/', () => Promise.reject(new Error('net')));
+    assert.strictEqual(r.ok, false); assert(r.errors.length >= 8);
+    const ok = await CM.loadData('x', u => Promise.resolve({ ok: true, text: () => Promise.resolve(files[u.split('/').pop()]) }));
+    assert.strictEqual(ok.ok, true);
+    const r404 = await CM.loadData('data', () => Promise.resolve({ ok: false }));
+    assert.strictEqual(r404.ok, false);
+  });
+
+  // ---- record + matching
+  function sampleRecord() {
+    let r = CM.record.newRecord('Test Person');
+    let a = CM.record.addJob(r, { title: 'Clerk', employer: 'Example Co', start: '2020-01', end: 'present', mode: 'full' }); r = a.record;
+    const e = CM.record.addExample(r, a.id, { problem: 'p', my_part: 'I trained four cashiers', result: 'faster lines' }); r = e.record;
+    return { r, job: a.id, ex: e.id };
+  }
+  await t('addJob, addExample ids unique, requires content', () => {
+    let { r, job } = sampleRecord();
+    const j2 = CM.record.addJob(r, { title: 'Second' }); assert.strictEqual(j2.id, 'job2');
+    const e2 = CM.record.addExample(j2.record, job, { my_part: 'x' }); assert.strictEqual(e2.id, 'ex2');
+    assert.strictEqual(CM.record.addExample(r, job, {}).ok, false);
+    assert.strictEqual(CM.record.addJob(r, { title: '  ' }).ok, false);
+    assert.strictEqual(CM.record.addExample(r, 'nope', { my_part: 'x' }).ok, false);
+  });
+  await t('input record not mutated', () => {
+    const { r, job, ex } = sampleRecord(); const snap = JSON.stringify(r);
+    CM.record.addSkillEvidence(r, { name: 'Leadership', source: 'example', jobId: job, exampleId: ex, quote: 'q' });
+    CM.record.confirmJob(r, job); CM.record.markGap(r, 'Mathematics');
+    assert.strictEqual(JSON.stringify(r), snap);
+  });
+  await t('skill needs evidence; dedupe per example; level suggestion', () => {
+    let { r, job, ex } = sampleRecord();
+    assert.strictEqual(CM.record.addSkillEvidence(r, { name: 'Leadership', source: 'self', jobId: job, quote: '' }).ok, false);
+    assert.strictEqual(CM.record.addSkillEvidence(r, { name: 'Leadership', source: 'example', jobId: job, exampleId: 'zzz', quote: 'q' }).ok, false);
+    let a = CM.record.addSkillEvidence(r, { name: 'Leadership', source: 'example', jobId: job, exampleId: ex, quote: 'I trained four cashiers' });
+    assert(a.ok && a.added); r = a.record;
+    assert.strictEqual(r.skills[0].level, 3); assert.strictEqual(r.skills[0].confirmed, false);
+    const dup = CM.record.addSkillEvidence(r, { name: 'Leadership', source: 'example', jobId: job, exampleId: ex, quote: 'trained trained trained' });
+    assert.strictEqual(dup.added, false); assert.strictEqual(dup.record.skills[0].evidence.length, 1);
+    assert.strictEqual(CM.calc.countExamples(dup.record.skills[0]), 1);
+    // resume only -> level 0
+    const rs = CM.record.addSkillEvidence(CM.record.newRecord('x'), { name: 'Mathematics', source: 'resume', quote: 'Budgeting' });
+    assert.strictEqual(rs.record.skills[0].level, 0);
+    const sf = CM.record.addSkillEvidence(sampleRecord().r, { name: 'Mathematics', source: 'self', jobId: 'job1', quote: 'I did budgets' });
+    assert.strictEqual(sf.record.skills[0].level, 1);
+  });
+  await t('matching: Shown / Partly / Gap / Not asked; counts add to 3', () => {
+    let { r, job, ex } = sampleRecord();
+    r = CM.record.addSkillEvidence(r, { name: 'Leadership', source: 'example', jobId: job, exampleId: ex, quote: 'q' }).record;
+    assert.strictEqual(CM.calc.skillLabel(r, 'Leadership'), 'Partly shown'); // not confirmed
+    r = CM.record.setSkillLevel(r, 'Leadership', 3).record;
+    assert.strictEqual(CM.calc.skillLabel(r, 'Leadership'), 'Shown');
+    assert.strictEqual(CM.calc.skillLabel(r, 'Mathematics'), 'Not asked');
+    r = CM.record.skipGap(r, 'Mathematics').record;
+    assert.strictEqual(CM.calc.skillLabel(r, 'Mathematics'), 'Not asked');
+    r = CM.record.markGap(r, 'Mathematics').record;
+    assert.strictEqual(CM.calc.skillLabel(r, 'Mathematics'), 'Gap');
+    assert.strictEqual(CM.record.skipGap(r, 'Mathematics').record.skill_checks[0].answer, 'does not have');
+    // evidence outranks a gap answer
+    let r2 = CM.record.addSkillEvidence(r, { name: 'Mathematics', source: 'self', jobId: job, quote: 'budgets' }).record;
+    assert.strictEqual(CM.calc.skillLabel(r2, 'Mathematics'), 'Partly shown');
+    r = CM.record.undoGap(r, 'Mathematics').record;
+    assert.strictEqual(CM.calc.skillLabel(r, 'Mathematics'), 'Not asked');
+    r = CM.record.markGap(r, 'Mathematics').record;
+    const m = CM.calc.matchTop3(r, ['Leadership', 'Mathematics', 'Adaptability']);
+    assert.deepStrictEqual(m.counts, { shown: 1, partly: 0, gap: 1, not_asked: 1 });
+    assert.strictEqual(m.items.length, 3);
+    data.occupations.forEach(o => { const c = CM.calc.matchAll(r, data)[o.soc].counts; assert.strictEqual(c.shown + c.partly + c.gap + c.not_asked, 3); });
+    // Not-workplace context cannot be Shown
+    let r3 = CM.record.addSkillEvidence(sampleRecord().r, { name: 'Leadership', source: 'self', jobId: 'job1', quote: 'q', context: 'formal training', level: 3, confirmed: true }).record;
+    assert.strictEqual(CM.calc.skillLabel(r3, 'Leadership'), 'Partly shown');
+    assert.strictEqual(CM.calc.matchTop3(CM.record.newRecord('e'), ['A', 'B', 'C']).hasSkills, false);
+  });
+  await t('reject and restore; all rejected leaves the map; activity log', () => {
+    let { r, job, ex } = sampleRecord();
+    r = CM.record.addSkillEvidence(r, { name: 'Leadership', source: 'example', jobId: job, exampleId: ex, quote: 'q' }).record;
+    r = CM.record.rejectEvidence(r, 'Leadership', 0).record;
+    assert.strictEqual(CM.calc.skillsOnMap(r).length, 0);
+    assert.strictEqual(r.activity[0].action, 'Skill tag rejected: Leadership');
+    assert.strictEqual(CM.record.rejectEvidence(r, 'Leadership', 0).ok, false);
+    assert.strictEqual(CM.calc.skillLabel(r, 'Leadership'), 'Not asked');
+    r = CM.record.restoreEvidence(r, 'Leadership', 0).record;
+    assert.strictEqual(CM.calc.skillsOnMap(r).length, 1);
+    assert.strictEqual(r.activity[0].action, 'Skill tag restored: Leadership');
+    assert.strictEqual(CM.record.rejectEvidence(r, 'Nope', 0).ok, false);
+    assert.strictEqual(CM.record.rejectEvidence(r, 'Leadership', 9).ok, false);
+  });
+  await t('activity capped at 50, newest first', () => {
+    let r = CM.record.newRecord('x');
+    for (let i = 0; i < 60; i++) r = CM.record.addActivity(r, 'e' + i);
+    assert.strictEqual(r.activity.length, 50); assert.strictEqual(r.activity[0].action, 'e59');
+  });
+  await t('paths: choose needs yes, only one chosen', () => {
+    let r = CM.record.newRecord('x');
+    assert.strictEqual(CM.record.choosePath(r, '13-1151').ok, false);
+    assert.strictEqual(CM.record.setPathResponse(r, 'bad', 'T', 'yes').ok, false);
+    r = CM.record.setPathResponse(r, '13-1151', 'Trainers', 'yes').record;
+    r = CM.record.setPathResponse(r, '15-2051', 'Data Scientists', 'yes').record;
+    r = CM.record.choosePath(r, '13-1151').record; r = CM.record.choosePath(r, '15-2051').record;
+    assert.deepStrictEqual(r.paths.map(p => p.chosen), [false, true]);
+    assert.strictEqual(r.activity[0].action, 'Path chosen: Data Scientists');
+    r = CM.record.setPathResponse(r, '15-2051', 'Data Scientists', 'no').record;
+    assert.strictEqual(r.paths[1].chosen, false);
+    assert.strictEqual(r.activity[0].action, 'Path marked no: Data Scientists');
+  });
+  await t('gapQuestions: only unseen top-3 skills of chosen occupations', () => {
+    let r = CM.record.newRecord('x');
+    const q = CM.record.gapQuestions(r, data, ['11-3111']);
+    assert.deepStrictEqual(q, data.bySoc['11-3111'].top3);
+    assert.deepStrictEqual(CM.record.gapQuestions(r, data, []), []);
+    r = CM.record.markGap(r, q[0]).record; r = CM.record.skipGap(r, q[1]).record;
+    assert.deepStrictEqual(CM.record.gapQuestions(r, data, ['11-3111']), q.slice(1));
+    assert.deepStrictEqual(CM.record.gapQuestions(r, data, ['00-0000', '11-3111']), q.slice(1));
+  });
+  await t('suggestSkills: proposals only, no auto-add, rejected excluded', () => {
+    const r = CM.record.newRecord('x'); const snap = JSON.stringify(r);
+    const s = CM.suggestSkills('I trained four cashiers and wrote a checklist for each member. Excellent work.');
+    const names = s.map(x => x.skill);
+    ['Leadership', 'Writing and reading', 'Customer service'].forEach(n => assert(names.includes(n), n));
+    assert(!names.includes('Computers and information technology'), 'Excellent must not match Excel');
+    assert.strictEqual(JSON.stringify(r), snap);
+    assert(!CM.suggestSkills('I trained people', { rejected: ['Leadership'] }).length);
+    assert.deepStrictEqual(CM.suggestSkills(''), []); assert.deepStrictEqual(CM.suggestSkills(null), []); assert.deepStrictEqual(CM.suggestSkills('I just help people'), []);
+    s.forEach(x => assert(CM.SKILL_NAMES.includes(x.skill)));
+  });
+  await t('cleanResumeText drops phone, email, street address, keeps years', () => {
+    const o = CM.record.cleanResumeText('Jo Test\n123 Main Street, Apt 4\n(305) 555-0142 jo@example.com\n2019 - 2023 Cashier, 305-555-0100');
+    assert(!/Main Street|555|@/.test(o), o); assert(/2019 - 2023 Cashier/.test(o), o);
+  });
+
+  // ---- validation
+  await t('validate: version, id, drops personal fields and unknown keys', () => {
+    const good = CM.record.newRecord('A');
+    assert(CM.record.validate(good).ok);
+    const bad = Object.assign(clone(good), { version: 2 });
+    assert.strictEqual(CM.record.validate(bad).error, CM.MSG.BAD_VERSION);
+    assert.strictEqual(CM.record.validate(null).error, CM.MSG.BAD_FILE);
+    assert.strictEqual(CM.record.validate([]).error, CM.MSG.BAD_FILE);
+    assert.strictEqual(CM.record.validate({ version: 1, profile: { id: '../x', name: 'a' } }).error, CM.MSG.BAD_FILE);
+    assert.strictEqual(CM.record.validate({ version: 1, profile: { id: 'p-abc', name: '  ' } }).error, CM.MSG.BAD_FILE);
+    const x = clone(good); x.age = 52; x.profile.phone = '305'; x.address = 'x'; x.profile.race = 'y'; x.__proto__x = 1;
+    const v = CM.record.validate(x).record;
+    assert(!('age' in v) && !('address' in v) && !('phone' in v.profile) && !('race' in v.profile));
+    const y = clone(good); y.skills = [{ name: 'Leadership', evidence: [] }, { name: 'Math', evidence: [{ source: 'resume', quote: 'q' }] }];
+    assert.strictEqual(CM.record.validate(y).record.skills.length, 1);
+    const z = clone(good); z.paths = [{ soc: '13-1151', user_response: 'yes', chosen: true }, { soc: '15-2051', user_response: 'yes', chosen: true }];
+    assert.strictEqual(CM.record.validate(z).record.paths.filter(p => p.chosen).length, 1);
+    const w = clone(good); w.profile.name = 'x'.repeat(200); assert.strictEqual(CM.record.validate(w).record.profile.name.length, 60);
+    const p = JSON.parse('{"version":1,"profile":{"id":"p-abc","name":"n"},"training":[{"__proto__":{"polluted":1}}]}');
+    CM.record.validate(p); assert.strictEqual(({}).polluted, undefined);
+    assert.deepStrictEqual(CM.record.validate(good).record.goals.metros, ['33100']);
+  });
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  await t('three sample files validate and match', () => {
+    const idx = JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'index.json'), 'utf8'));
+    assert.strictEqual(idx.files.length, 3);
+    idx.files.forEach(f => {
+      const raw = JSON.parse(fs.readFileSync(path.join(DATA, 'samples', f), 'utf8'));
+      const v = CM.record.validate(raw);
+      assert(v.ok, f);
+      assert.strictEqual(v.record.skills.length, raw.skills.length, f + ' skills kept');
+      assert.strictEqual(v.record.jobs.length, raw.jobs.length);
+      assert.strictEqual(v.record.paths.filter(p => p.chosen).length, 1);
+      const all = CM.calc.matchAll(v.record, data);
+      Object.values(all).forEach(m => assert.strictEqual(m.counts.shown + m.counts.partly + m.counts.gap + m.counts.not_asked, 3));
+    });
+  });
+
+  // ---- storage
+  await t('storage: create, list order, get, rename, remove, active', () => {
+    const b = memBackend(), st = CM.makeStorage(b);
+    assert.strictEqual(st.createProfile('  ').error, CM.MSG.NAME_REQUIRED);
+    assert.strictEqual(st.createProfile('x'.repeat(61)).error, CM.MSG.NAME_TOO_LONG);
+    const a = st.createProfile('Alice'), c = st.createProfile('Bob');
+    assert(a.ok && c.ok);
+    assert.strictEqual(st.list().length, 2);
+    assert.strictEqual(st.getActive(), null);
+    assert(st.setActive(a.record.profile.id).ok); assert.strictEqual(st.getActive(), a.record.profile.id);
+    assert.strictEqual(st.rename(a.record.profile.id, 'Alicia').record.profile.name, 'Alicia');
+    assert.strictEqual(st.list().filter(x => x.name === 'Alicia').length, 1);
+    assert.strictEqual(st.get(a.record.profile.id).profile.name, 'Alicia');
+    assert.strictEqual(st.rename('p-nope', 'x').ok, false);
+    assert(st.remove(a.record.profile.id).ok);
+    assert.strictEqual(st.getActive(), null); assert.strictEqual(st.list().length, 1);
+    assert.strictEqual(st.get(c.record.profile.id).profile.name, 'Bob');
+    assert.strictEqual(st.get('../etc'), null);
+    assert.strictEqual(st.setActive('bad key').ok, false);
+  });
+  await t('storage: list sorted newest updated first; damaged index and record tolerated', () => {
+    const b = memBackend(), st = CM.makeStorage(b);
+    ['p-aaa', 'p-bbb', 'p-ccc'].forEach((id, i) => {
+      const r = CM.record.newRecord('N' + i); r.profile.id = id; r.updated = '2026-12-0' + (i + 1);
+      b.setItem('cm.profile.' + id, JSON.stringify(r));
+    });
+    b.setItem('cm.profiles', JSON.stringify([{ id: 'p-aaa', name: 'N0', updated: '2026-12-01' }, { id: 'p-ccc', name: 'N2', updated: '2026-12-03' }, { id: 'p-bbb', name: 'N1', updated: '2026-12-02' }, { id: 'p-gone', name: 'X', updated: '2027-01-01' }, 'junk']));
+    assert.deepStrictEqual(st.list().map(x => x.id), ['p-ccc', 'p-bbb', 'p-aaa']);
+    b.setItem('cm.profile.p-aaa', '{not json'); assert.strictEqual(st.get('p-aaa'), null);
+    b.setItem('cm.profiles', '{{'); assert.deepStrictEqual(st.list(), []);
+  });
+  await t('storage full or blocked gives plain message, no throw', () => {
+    const st = CM.makeStorage(memBackend({ full: true }));
+    const r = st.createProfile('A'); assert.strictEqual(r.ok, false); assert.strictEqual(r.error, CM.MSG.STORAGE_FAIL);
+    assert(/Download your record/.test(r.error));
+    assert.strictEqual(st.save(CM.record.newRecord('A')).error, CM.MSG.STORAGE_FAIL);
+    const blocked = CM.makeStorage(() => { throw new Error('SecurityError'); });
+    assert.strictEqual(blocked.available(), false); assert.deepStrictEqual(blocked.list(), []);
+    assert.strictEqual(blocked.createProfile('A').ok, false);
+    assert.strictEqual(CM.makeStorage(null).available(), false);
+    // failed write rolls back
+    const b = memBackend(), s2 = CM.makeStorage(b); const ok = s2.createProfile('Keep');
+    const id = ok.record.profile.id, before = b._m['cm.profile.' + id];
+    b.setItem = () => { throw new Error('quota'); };
+    assert.strictEqual(s2.rename(id, 'New').ok, false); assert.strictEqual(b._m['cm.profile.' + id], before);
+    assert.strictEqual(s2.remove(id).ok, false);
+  });
+  await t('save updates index in step; export filename and JSON', () => {
+    const st = CM.makeStorage(memBackend());
+    let r = st.createProfile('Zoe / Q?').record;
+    r = CM.record.addActivity(r, 'x'); assert(st.save(r).ok);
+    const ex = st.exportJSON(st.get(r.profile.id));
+    assert(/^career-mapper-Zoe-Q-\d{4}-\d{2}-\d{2}\.json$/.test(ex.filename), ex.filename);
+    assert.strictEqual(JSON.parse(ex.text).profile.id, r.profile.id);
+    assert.strictEqual(CM.util.safeFileName('../..//'), 'profile');
+  });
+  await t('import: bad JSON, bad version, size, conflict, replace, keep both', () => {
+    const st = CM.makeStorage(memBackend());
+    const before = JSON.stringify(st.list());
+    assert.strictEqual(st.importJSON('not json').error, CM.MSG.BAD_FILE);
+    assert.strictEqual(st.importJSON('[1]').error, CM.MSG.BAD_FILE);
+    assert.strictEqual(st.importJSON(JSON.stringify({ version: 2, profile: { id: 'p-a', name: 'n' } })).error, CM.MSG.BAD_VERSION);
+    assert.strictEqual(st.importJSON('x'.repeat(5 * 1024 * 1024 + 1)).ok, false);
+    assert.strictEqual(st.importJSON(null).ok, false);
+    assert.strictEqual(JSON.stringify(st.list()), before);
+    const src = CM.record.newRecord('Imp'); src.profile.id = 'p-imp12345';
+    const text = JSON.stringify(src);
+    const first = st.importJSON(text); assert(first.ok); assert.strictEqual(first.record.activity[0].action, 'File loaded');
+    const conflict = st.importJSON(text); assert.strictEqual(conflict.ok, false); assert.strictEqual(conflict.conflict, true);
+    assert.strictEqual(st.list().length, 1);
+    assert(st.importJSON(text, 'replace').ok); assert.strictEqual(st.list().length, 1);
+    const keep = st.importJSON(text, 'keep'); assert(keep.ok); assert.notStrictEqual(keep.id, 'p-imp12345');
+    assert.strictEqual(st.list().length, 2);
+  });
+  await t('installDemos writes only sample ids; reset leaves own profiles; bad fetch changes nothing', async () => {
+    const b = memBackend(), st = CM.makeStorage(b);
+    const own = st.createProfile('Mine').record;
+    const f = u => { const p = path.join(DATA, 'samples', u.split('/').pop()); return Promise.resolve(fs.existsSync(p) ? { ok: true, text: () => Promise.resolve(fs.readFileSync(p, 'utf8')) } : { ok: false }); };
+    assert.strictEqual(st.hasDemos(), false);
+    const r = await st.installDemos('data/samples', f);
+    assert(r.ok, r.error); assert.deepStrictEqual(r.installed.sort(), ['p-sample01', 'p-sample02', 'p-sample03']);
+    assert.strictEqual(st.hasDemos(), true); assert.strictEqual(st.list().length, 4);
+    assert(st.list().filter(x => x.sample).length === 3);
+    const mine = JSON.stringify(st.get(own.profile.id));
+    const dm = st.get('p-sample01'); dm.jobs = []; st.save(dm);
+    assert((await st.installDemos('data/samples', f)).ok);
+    assert(st.get('p-sample01').jobs.length > 0); assert.strictEqual(JSON.stringify(st.get(own.profile.id)), mine);
+    const snap = JSON.stringify(b._m);
+    const bad = await st.installDemos('data/samples', () => Promise.resolve({ ok: false }));
+    assert.strictEqual(bad.ok, false); assert.strictEqual(JSON.stringify(b._m), snap);
+    // a demo file with a non-sample id is refused
+    const evil = await st.installDemos('x', u => Promise.resolve({ ok: true, text: () => Promise.resolve(u.endsWith('index.json') ? '{"files":["a.json"]}' : JSON.stringify(CM.record.newRecord('E'))) }));
+    assert.strictEqual(evil.ok, false); assert.strictEqual(JSON.stringify(b._m), snap);
+  });
+  await t('util: money, toNum, escapeHtml, id', () => {
+    assert.strictEqual(CM.util.formatMoney(132865), '$132,865'); assert.strictEqual(CM.util.formatMoney(null), 'Not available');
+    assert.strictEqual(CM.util.formatMoney(0), '$0'); assert.strictEqual(CM.util.formatMoney(NaN), 'Not available');
+    assert.strictEqual(CM.util.toNum('  '), null); assert.strictEqual(CM.util.toNum('0'), 0); assert.strictEqual(CM.util.toNum('1e999'), null);
+    assert.strictEqual(CM.util.escapeHtml('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;');
+    assert(/^p-[a-z0-9]{8}$/.test(CM.util.newProfileId()));
+  });
+
+  console.log(failed ? `${failed} FAILED, ${pass} passed` : `All ${pass} checks passed`);
+  process.exit(failed ? 1 : 0);
+})();

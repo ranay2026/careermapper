@@ -1,0 +1,815 @@
+/* Career Mapper core logic. One global: CM. No DOM, no build step, works in browser and node.
+   Signatures are listed in design/api.md. Rules: use only what the user provided; numbers come
+   from site/data; a missing value is null here and "Not available" on screen. */
+(function (root) {
+  'use strict';
+  var CM = {};
+
+  // ---------------------------------------------------------------- constants
+  CM.NA = 'Not available';
+  CM.METRO = { cbsa: '33100', name: 'South Florida', full: 'Miami-Fort Lauderdale-West Palm Beach, FL' };
+  CM.GROWTH_BASELINE = 3.5;
+  CM.ACTIVITY_CAP = 50;
+  CM.MATCH_LABELS = ['Shown', 'Partly shown', 'Gap', 'Not asked'];
+  CM.SKILL_NAMES = [
+    'Adaptability', 'Computers and information technology', 'Creativity and innovation',
+    'Critical and analytical thinking', 'Customer service', 'Detail oriented', 'Fine motor',
+    'Interpersonal', 'Leadership', 'Mathematics', 'Mechanical', 'Physical strength and stamina',
+    'Problem solving and decision making', 'Project management', 'Science',
+    'Speaking and listening', 'Writing and reading'
+  ];
+  CM.MSG = {
+    STORAGE_FAIL: 'This browser would not save your profile. Download your record now so you do not lose it.',
+    BAD_FILE: 'That file could not be read. It is not a Career Mapper record, or it is damaged. Nothing was changed.',
+    BAD_VERSION: 'That file is from a version this app does not read. Nothing was changed.',
+    NAME_REQUIRED: 'Enter a name to continue.',
+    NAME_TOO_LONG: 'Use 60 characters or fewer.'
+  };
+  CM.NOTES = {
+    PRIVACY: 'Profiles stay in this browser and are never sent anywhere. Anyone using this browser can open them, so on a shared computer, download your record and delete your profile when you\'re done.',
+    BLS_EXPOSURE: 'Exposure shows how much AI could touch this work. BLS says it does not mean job loss or automation.',
+    AI_LABEL: 'Based on how people used Claude on these tasks in early 2025 (Anthropic Economic Index). It shows patterns of use, not a prediction about jobs.',
+    AEI_2026: 'Anthropic Economic Index, April to May 2026, Claude.ai, global (not US or South Florida). Time and autonomy are estimates made by Anthropic\'s classifiers. The label above comes from the 2025 task roll-up; the 2026 split needs new cutoffs before it can set a label. BLS exposure categories and the Economic Index are different measures and are never combined into one number.',
+    LOCAL_PRICES: '"Same pay at South Florida prices" is the national median divided by (price parity / 100): what that national pay would buy in South Florida. It is not local pay. Local wages are not loaded and are not estimated. Fort Lauderdale alone has no BEA price parity; the figure covers the whole metro.',
+    STATE_OUTLOOK: 'State outlook: Not available. No state outlook data is loaded.'
+  };
+
+  // ---------------------------------------------------------------- util
+  var util = CM.util = {};
+  util.escapeHtml = function (s) {
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  util.today = function () {
+    var d = new Date();
+    var m = String(d.getMonth() + 1), day = String(d.getDate());
+    return d.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (day.length < 2 ? '0' + day : day);
+  };
+  util.newProfileId = function () {
+    var chars = 'abcdefghijklmnopqrstuvwxyz0123456789', out = 'p-';
+    var buf = null;
+    try {
+      if (root.crypto && root.crypto.getRandomValues) { buf = new Uint8Array(8); root.crypto.getRandomValues(buf); }
+    } catch (e) { buf = null; }
+    for (var i = 0; i < 8; i++) {
+      var n = buf ? buf[i] : Math.floor(Math.random() * 256);
+      out += chars.charAt(n % chars.length);
+    }
+    return out;
+  };
+  util.safeFileName = function (name) {
+    var s = String(name === null || name === undefined ? '' : name).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+    return s || 'profile';
+  };
+  util.toNum = function (v) {
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    if (typeof v !== 'string') return null;
+    var t = v.trim();
+    if (t === '') return null;
+    var n = Number(t);
+    return isFinite(n) ? n : null;
+  };
+  util.formatMoney = function (n) {
+    if (typeof n !== 'number' || !isFinite(n)) return CM.NA;
+    var neg = n < 0, s = String(Math.abs(Math.round(n)));
+    s = s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-$' : '$') + s;
+  };
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function isStr(v) { return typeof v === 'string'; }
+  function str(v, max) { return isStr(v) ? v.slice(0, max || 10000) : ''; }
+  function cleanName(v) { return str(v, 500).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function fail(msg) { return { ok: false, error: msg }; }
+
+  // ---------------------------------------------------------------- CSV
+  CM.parseCSV = function (text) {
+    if (!isStr(text)) return [];
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    var rows = [], row = [], field = '', inQ = false, i = 0, n = text.length, c;
+    while (i < n) {
+      c = text.charAt(i);
+      if (inQ) {
+        if (c === '"') {
+          if (text.charAt(i + 1) === '"') { field += '"'; i += 2; continue; }
+          inQ = false; i++; continue;
+        }
+        field += c; i++; continue;
+      }
+      if (c === '"') { inQ = true; i++; continue; }
+      if (c === ',') { row.push(field); field = ''; i++; continue; }
+      if (c === '\r' || c === '\n') {
+        if (c === '\r' && text.charAt(i + 1) === '\n') i++;
+        row.push(field); field = ''; rows.push(row); row = []; i++; continue;
+      }
+      field += c; i++;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    rows = rows.filter(function (r) { return !(r.length === 1 && r[0].trim() === ''); });
+    if (!rows.length) return [];
+    var head = rows[0].map(function (h) { return h.trim(); });
+    var out = [];
+    for (var r = 1; r < rows.length; r++) {
+      var o = Object.create(null);
+      for (var k = 0; k < head.length; k++) { o[head[k]] = rows[r][k] === undefined ? '' : rows[r][k]; }
+      out.push(o);
+    }
+    return out;
+  };
+
+  var REQUIRED = ['metros.csv', 'cost-of-living.csv', 'occupations.csv', 'national-occupations.csv',
+    'ai-exposure-outlook.csv', 'bls-skill-names.csv', 'bls-skills.csv', 'ai-labels.csv'];
+  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv'];
+  CM.DATA_FILES = { required: REQUIRED.slice(), optional: OPTIONAL.slice() };
+
+  CM.buildData = function (files) {
+    var errors = [], warnings = [];
+    files = files || {};
+    REQUIRED.forEach(function (f) {
+      if (!isStr(files[f]) || files[f].trim() === '') errors.push(missingMsg(f));
+    });
+    OPTIONAL.forEach(function (f) {
+      if (!isStr(files[f]) || files[f].trim() === '') warnings.push('The file ' + f + ' is not available, so that part shows "Not available".');
+    });
+    if (errors.length) return { ok: false, data: null, errors: errors, warnings: warnings };
+    var t = {};
+    REQUIRED.concat(OPTIONAL).forEach(function (f) { t[f] = isStr(files[f]) ? CM.parseCSV(files[f]) : []; });
+
+    var data = { warnings: warnings, rpp: null, rppYear: null, baseline: null };
+    var metro = t['metros.csv'].filter(function (r) { return r.cbsa === CM.METRO.cbsa; })[0];
+    if (!metro) errors.push('The file metros.csv has no row for the South Florida area (33100).');
+    var col = t['cost-of-living.csv'].filter(function (r) { return r.cbsa === CM.METRO.cbsa; })[0];
+    if (col) { data.rpp = util.toNum(col.rpp_all_items); data.rppYear = col.data_year || null; }
+    if (data.rpp === null || data.rpp <= 0) { data.rpp = null; warnings.push('The price parity is missing, so adjusted pay shows "Not available".'); }
+
+    data.skillNames = t['bls-skill-names.csv'].map(function (r) { return r.skill; }).filter(Boolean);
+    var national = {}, outlook = {};
+    t['national-occupations.csv'].forEach(function (r) { national[r.soc] = r; });
+    t['ai-exposure-outlook.csv'].forEach(function (r) {
+      outlook[r.soc] = r;
+      if (data.baseline === null) data.baseline = util.toNum(r.all_occupations_percent_change);
+    });
+    var top = {};
+    t['bls-skills.csv'].forEach(function (r) {
+      var rank = util.toNum(r.rank_in_top_3);
+      if (rank === null || !r.skill) return;
+      (top[r.soc] = top[r.soc] || []).push({ skill: r.skill, rank: rank });
+    });
+    data.labels = {}; t['ai-labels.csv'].forEach(function (r) { data.labels[r.soc] = r; });
+    data.aei = {}; t['aei-2026-context.csv'].forEach(function (r) { data.aei[r.soc] = r; });
+    data.tasks = {}; t['ai-task-detail.csv'].forEach(function (r) { (data.tasks[r.soc] = data.tasks[r.soc] || []).push(r); });
+
+    data.bySoc = {};
+    data.occupations = t['occupations.csv'].map(function (o) {
+      var nat = national[o.soc] || {}, out = outlook[o.soc] || {};
+      var median = util.toNum(nat.median_annual_wage_2025);
+      var growth = util.toNum(out.percent_change);
+      var t3 = (top[o.soc] || []).sort(function (a, b) { return a.rank - b.rank; }).map(function (x) { return x.skill; });
+      if (t3.length !== 3) warnings.push('Occupation ' + o.soc + ' has ' + t3.length + ' top skills in bls-skills.csv, not 3.');
+      var occ = {
+        soc: o.soc, title: o.title, group: o.group || '',
+        medianPay: median, adjustedPay: CM.calc.adjustedPay(median, data.rpp),
+        growthPct: growth, growing: CM.calc.isGrowing(growth, data.baseline),
+        employment2025: util.toNum(nat.employment_2025_thousands), openings: util.toNum(nat.annual_openings_thousands),
+        education: nat.typical_entry_education || '', top3: t3, exposure: null
+      };
+      data.bySoc[o.soc] = occ;
+      return occ;
+    });
+    return { ok: errors.length === 0, data: errors.length ? null : data, errors: errors, warnings: warnings };
+  };
+
+  function missingMsg(f) {
+    return 'The file ' + f + ' could not be loaded. Check that the site files were uploaded, then reload the page.';
+  }
+
+  CM.loadData = function (baseUrl, fetchFn) {
+    baseUrl = isStr(baseUrl) ? baseUrl : 'data/';
+    if (baseUrl && baseUrl.charAt(baseUrl.length - 1) !== '/') baseUrl += '/';
+    fetchFn = fetchFn || (root.fetch ? root.fetch.bind(root) : null);
+    if (!fetchFn) return Promise.resolve({ ok: false, data: null, errors: ['This browser cannot load the data files. Try a current browser.'] });
+    var files = {};
+    return Promise.all(REQUIRED.concat(OPTIONAL).map(function (f) {
+      return Promise.resolve().then(function () { return fetchFn(baseUrl + f); })
+        .then(function (res) { if (!res || !res.ok) throw new Error('missing'); return res.text(); })
+        .then(function (txt) { files[f] = txt; })
+        .catch(function () { files[f] = null; });
+    })).then(function () { return CM.buildData(files); })
+      .catch(function () { return { ok: false, data: null, errors: ['The data files could not be read. Reload the page.'] }; });
+  };
+
+  // ---------------------------------------------------------------- calc
+  var calc = CM.calc = {};
+  calc.adjustedPay = function (median, rpp) {
+    var m = util.toNum(median), r = util.toNum(rpp);
+    if (m === null || r === null || r <= 0) return null;
+    return Math.round(m / (r / 100));
+  };
+  calc.isGrowing = function (pct, baseline) {
+    var p = util.toNum(pct);
+    var b = baseline === undefined ? CM.GROWTH_BASELINE : util.toNum(baseline);
+    if (p === null || b === null) return null;
+    return p > b;
+  };
+  calc.activeEvidence = function (skill) {
+    if (!skill || !Array.isArray(skill.evidence)) return [];
+    return skill.evidence.filter(function (e) { return e && e.rejected !== true; });
+  };
+  calc.countExamples = function (skill) {
+    var seen = {}, n = 0;
+    calc.activeEvidence(skill).forEach(function (e) {
+      if (e.source !== 'example') return;
+      var k = e.example_id || ('q:' + e.quote);
+      if (!seen[k]) { seen[k] = true; n++; }
+    });
+    return n;
+  };
+  function findExample(record, jobId, exId) {
+    var jobs = (record && record.jobs) || [];
+    for (var i = 0; i < jobs.length; i++) {
+      if (jobId && jobs[i].id !== jobId) continue;
+      var acc = jobs[i].accomplishments || [];
+      for (var j = 0; j < acc.length; j++) if (acc[j].id === exId) return acc[j];
+    }
+    return null;
+  }
+  calc.suggestLevel = function (skill, record) {
+    var act = calc.activeEvidence(skill);
+    if (!act.length) return 0;
+    if (act.every(function (e) { return e.source === 'resume'; })) return 0;
+    var level = 1;
+    act.forEach(function (e) {
+      if (e.source !== 'example') return;
+      var ex = findExample(record, e.job_id, e.example_id);
+      if (ex && str(ex.my_part).trim() !== '') {
+        level = Math.max(level, str(ex.result).trim() !== '' ? 3 : 2);
+      }
+    });
+    return level;
+  };
+  calc.skillsOnMap = function (record) {
+    return ((record && record.skills) || []).filter(function (s) { return calc.activeEvidence(s).length > 0; });
+  };
+  function findOnMap(record, name) {
+    var list = calc.skillsOnMap(record);
+    for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i];
+    return null;
+  }
+  function hasCheck(record, skill, answer) {
+    return ((record && record.skill_checks) || []).some(function (c) { return c && c.skill === skill && c.answer === answer; });
+  }
+  calc.skillLabel = function (record, skillName) {
+    var s = findOnMap(record, skillName);
+    if (s) {
+      if ((s.level === 2 || s.level === 3) && s.confirmed === true && s.context === 'workplace') return 'Shown';
+      return 'Partly shown';
+    }
+    if (hasCheck(record, skillName, 'does not have')) return 'Gap';
+    return 'Not asked';
+  };
+  calc.matchTop3 = function (record, top3) {
+    var names = Array.isArray(top3) ? top3 : [];
+    var counts = { shown: 0, partly: 0, gap: 0, not_asked: 0 };
+    var items = names.map(function (n) {
+      var label = calc.skillLabel(record, n);
+      if (label === 'Shown') counts.shown++;
+      else if (label === 'Partly shown') counts.partly++;
+      else if (label === 'Gap') counts.gap++;
+      else counts.not_asked++;
+      return { skill: n, label: label };
+    });
+    return { items: items, counts: counts, total: names.length, hasSkills: calc.skillsOnMap(record).length > 0 };
+  };
+  calc.matchAll = function (record, data) {
+    var out = {};
+    ((data && data.occupations) || []).forEach(function (o) { out[o.soc] = calc.matchTop3(record, o.top3); });
+    return out;
+  };
+  calc.whereUsed = function (skillName, data) {
+    var res = { skill: skillName, socs: [], titles: [], count: 0, growingCount: 0, labelCounts: {}, exposure: CM.NA };
+    ((data && data.occupations) || []).forEach(function (o) {
+      if (o.top3.indexOf(skillName) < 0) return;
+      res.socs.push(o.soc); res.titles.push(o.title);
+      if (o.growing === true) res.growingCount++;
+      var lab = CM.labels.aiLabel(data, o.soc).label;
+      res.labelCounts[lab] = (res.labelCounts[lab] || 0) + 1;
+    });
+    res.count = res.socs.length;
+    return res;
+  };
+  calc.relatedSkills = function (record, skillName) {
+    var mine = {};
+    var s = findOnMap(record, skillName);
+    if (!s) return [];
+    calc.activeEvidence(s).forEach(function (e) { if (e.example_id) mine[e.example_id] = true; });
+    return calc.skillsOnMap(record).filter(function (o) {
+      return o.name !== skillName && calc.activeEvidence(o).some(function (e) { return e.example_id && mine[e.example_id]; });
+    }).map(function (o) { return o.name; });
+  };
+  calc.notOnMap = function (record, data) {
+    var names = (data && data.skillNames) || CM.SKILL_NAMES;
+    return names.filter(function (n) { return !findOnMap(record, n); });
+  };
+
+  // ---------------------------------------------------------------- labels
+  var labels = CM.labels = {};
+  labels.aiLabel = function (data, soc) {
+    var r = data && data.labels && data.labels[soc];
+    if (!r || !str(r.label).trim()) return { available: false, label: CM.NA, reason: '', release: '', automationShare: null, augmentationShare: null };
+    return {
+      available: true, label: r.label, reason: r.label_reason || '', release: r.release || '',
+      automationShare: util.toNum(r.automation_share), augmentationShare: util.toNum(r.augmentation_share)
+    };
+  };
+  labels.taskList = function (data, soc) {
+    var out = { 'Mostly automation': [], 'Mostly augmentation': [], 'Seen but unclassified': [], 'Not seen': [] };
+    ((data && data.tasks && data.tasks[soc]) || []).forEach(function (r) {
+      var m = r.mode || '';
+      if (m === 'Mostly automation') out['Mostly automation'].push(r.task);
+      else if (m === 'Mostly augmentation') out['Mostly augmentation'].push(r.task);
+      else if (m.indexOf('Seen') === 0) out['Seen but unclassified'].push(r.task);
+      else if (m.indexOf('Not seen') === 0) out['Not seen'].push(r.task);
+    });
+    return out;
+  };
+  labels.aeiContext = function (data, soc) {
+    var r = data && data.aei && data.aei[soc];
+    if (!r) return null;
+    return {
+      sharePct: util.toNum(r.share_of_claude_ai_conversations_pct), workUsePct: util.toNum(r.work_use_pct),
+      humanOnlyHours: util.toNum(r.estimated_human_only_time_hours), withAiMinutes: util.toNum(r.estimated_human_with_ai_time_minutes),
+      autonomy: util.toNum(r.ai_autonomy_mean_1_5), automationPct: util.toNum(r.automation_pct),
+      augmentationPct: util.toNum(r.augmentation_pct), release: r.release || '', geography: 'global', estimated: true
+    };
+  };
+  labels.exposure = function () { return CM.NA; };
+
+  // ---------------------------------------------------------------- suggestSkills
+  var KEYWORDS = {
+    'Leadership': ['\\bled\\b', '\\blead(?:s|ing|er|ership)?\\b', '\\btaught\\b', '\\btrained\\b', '\\bsupervis\\w*', '\\bmentor\\w*'],
+    'Writing and reading': ['\\bchecklists?\\b', '\\bwrote\\b', '\\bwriting\\b', '\\breports?\\b', '\\bdocumented\\b'],
+    'Customer service': ['\\bcustomers?\\b', '\\bmembers?\\b', '\\bguests?\\b', '\\bclients?\\b'],
+    'Critical and analytical thinking': ['\\banaly\\w*', '\\bpatterns?\\b', '\\bdata\\b'],
+    'Mathematics': ['\\bmath\\w*', '\\bbudgets?\\b', '\\bcalculat\\w*'],
+    'Computers and information technology': ['\\bexcel\\b', '\\bsystems?\\b', '\\bsoftware\\b', '\\bspreadsheets?\\b', '\\bdatabases?\\b'],
+    'Speaking and listening': ['\\bpresent(?:ed|ation|ations)\\b', '\\bpublic speaking\\b', '\\blistened\\b', '\\bspoke\\b'],
+    'Project management': ['\\bdeadlines?\\b', '\\bproject\\b', '\\bschedul\\w*'],
+    'Problem solving and decision making': ['\\bsolved\\b', '\\bdecided\\b', '\\bproblems?\\b'],
+    'Detail oriented': ['\\bdetails?\\b', '\\baccura\\w*', '\\bdouble-checked\\b'],
+    'Interpersonal': ['\\bteamwork\\b', '\\bcollaborat\\w*', '\\bconflicts?\\b'],
+    'Adaptability': ['\\badapt\\w*'],
+    'Creativity and innovation': ['\\bcreated\\b', '\\bdesigned\\b', '\\binvent\\w*'],
+    'Mechanical': ['\\brepair\\w*', '\\bmachinery\\b'],
+    'Fine motor': ['\\bassembl\\w*'],
+    'Physical strength and stamina': ['\\blifting\\b', '\\bheavy\\b'],
+    'Science': ['\\bresearch\\w*', '\\bexperiment\\w*', '\\blab\\b']
+  };
+  var KEYWORD_RE = {};
+  Object.keys(KEYWORDS).forEach(function (k) { KEYWORD_RE[k] = KEYWORDS[k].map(function (s) { return new RegExp(s, 'gi'); }); });
+
+  CM.suggestSkills = function (text, opts) {
+    if (!isStr(text) || text.trim() === '') return [];
+    var skip = {};
+    ((opts && Array.isArray(opts.rejected)) ? opts.rejected : []).forEach(function (n) { skip[n] = true; });
+    var out = [];
+    CM.SKILL_NAMES.forEach(function (name) {
+      if (skip[name]) return;
+      var words = [], seen = {};
+      KEYWORD_RE[name].forEach(function (re) {
+        re.lastIndex = 0;
+        var m;
+        while ((m = re.exec(text.slice(0, 20000))) !== null) {
+          var w = m[0].toLowerCase();
+          if (!seen[w]) { seen[w] = true; words.push(w); }
+          if (m[0].length === 0) re.lastIndex++;
+        }
+      });
+      if (words.length) out.push({ skill: name, words: words });
+    });
+    return out;
+  };
+
+  // ---------------------------------------------------------------- record
+  var rec = CM.record = {};
+  var ENERGY = ['energizes', 'neutral', 'drains', 'not asked'];
+  var CONTEXT = ['workplace', 'formal training', 'personal or volunteer'];
+  var INDEP = ['with help', 'on own', 'led or taught others', ''];
+  var SOURCES = ['example', 'self', 'resume'];
+
+  function plain(v, depth) {
+    if (depth > 6) return null;
+    if (v === null || typeof v === 'boolean') return v;
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    if (isStr(v)) return v.slice(0, 5000);
+    if (Array.isArray(v)) return v.slice(0, 200).map(function (x) { return plain(x, depth + 1); });
+    if (typeof v === 'object') {
+      var o = {};
+      Object.keys(v).slice(0, 50).forEach(function (k) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+        o[k] = plain(v[k], depth + 1);
+      });
+      return o;
+    }
+    return null;
+  }
+  function strList(v, max) { return Array.isArray(v) ? v.slice(0, 200).filter(isStr).map(function (s) { return s.slice(0, max || 2000); }) : []; }
+  function dateStr(v) { return isStr(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; }
+  function monthOrNull(v) { return isStr(v) && /^(\d{4}-\d{2}|present)$/.test(v) ? v : null; }
+  function earn(v) {
+    if (!v || typeof v !== 'object') return null;
+    var a = util.toNum(v.amount);
+    if (a === null || (v.unit !== 'hourly' && v.unit !== 'yearly')) return null;
+    return { amount: a, unit: v.unit };
+  }
+
+  function sanitizeJob(j, i) {
+    j = (j && typeof j === 'object') ? j : {};
+    var rv = (j.reader_view && typeof j.reader_view === 'object') ? j.reader_view : {};
+    return {
+      id: /^[A-Za-z0-9_-]{1,40}$/.test(j.id) ? j.id : 'job' + (i + 1),
+      employer: str(j.employer, 500), title: str(j.title, 500), title_changes: str(j.title_changes, 2000),
+      start: monthOrNull(j.start), end: monthOrNull(j.end),
+      found_how: str(j.found_how), why_taken: str(j.why_taken), duties: strList(j.duties),
+      accomplishments: (Array.isArray(j.accomplishments) ? j.accomplishments.slice(0, 200) : []).filter(function (a) { return a && typeof a === 'object'; }).map(function (a, k) {
+        return { id: /^[A-Za-z0-9_-]{1,40}$/.test(a.id) ? a.id : 'ex' + (i + 1) + '_' + (k + 1), problem: str(a.problem), my_part: str(a.my_part), tools: strList(a.tools, 200), result: str(a.result) };
+      }),
+      joy: str(j.joy), drain: str(j.drain), would_repeat: str(j.would_repeat), how_ended: str(j.how_ended),
+      earnings_start: earn(j.earnings_start), negotiated: (j.negotiated === 'yes' || j.negotiated === 'no') ? j.negotiated : null,
+      earnings_end: earn(j.earnings_end),
+      reader_view: { points_toward: str(rv.points_toward), provable: str(rv.provable), attention: str(rv.attention), possible_confusion: str(rv.possible_confusion) },
+      mode: j.mode === 'quick' ? 'quick' : 'full', skipped: strList(j.skipped, 100), confirmed: j.confirmed === true
+    };
+  }
+  function sanitizeSkill(s) {
+    if (!s || typeof s !== 'object' || !cleanName(s.name)) return null;
+    var ev = (Array.isArray(s.evidence) ? s.evidence.slice(0, 200) : []).filter(function (e) {
+      return e && typeof e === 'object' && SOURCES.indexOf(e.source) >= 0 && str(e.quote).trim() !== '';
+    }).map(function (e) {
+      return { example_id: str(e.example_id, 40), job_id: str(e.job_id, 40), source: e.source, quote: str(e.quote, 3000), rejected: e.rejected === true };
+    });
+    if (!ev.length) return null; // a skill with no entry is not saved
+    var lvl = util.toNum(s.level);
+    return {
+      name: cleanName(s.name).slice(0, 100), type: ['skill', 'tool', 'knowledge'].indexOf(s.type) >= 0 ? s.type : 'skill',
+      level: lvl !== null && lvl >= 0 && lvl <= 3 ? Math.floor(lvl) : 0,
+      context: CONTEXT.indexOf(s.context) >= 0 ? s.context : 'workplace',
+      independence: INDEP.indexOf(s.independence) >= 0 ? s.independence : '',
+      last_used: util.toNum(s.last_used), energy: ENERGY.indexOf(s.energy) >= 0 ? s.energy : 'not asked',
+      confirmed: s.confirmed === true, evidence: ev
+    };
+  }
+
+  // Whitelist copy: unknown keys (and any age, race, health, address, phone field) are dropped.
+  rec.validate = function (obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, record: null, error: CM.MSG.BAD_FILE };
+    if (obj.version !== 1) return { ok: false, record: null, error: (typeof obj.version === 'number' || isStr(obj.version)) && obj.profile ? CM.MSG.BAD_VERSION : CM.MSG.BAD_FILE };
+    var p = obj.profile;
+    if (!p || typeof p !== 'object' || !isStr(p.id) || !/^p-[a-z0-9]{1,40}$/.test(p.id)) return { ok: false, record: null, error: CM.MSG.BAD_FILE };
+    var name = cleanName(p.name);
+    if (!name) return { ok: false, record: null, error: CM.MSG.BAD_FILE };
+    var g = (obj.goals && typeof obj.goals === 'object') ? obj.goals : {};
+    var chosenSeen = false;
+    var out = {
+      version: 1,
+      profile: { id: p.id, name: name.slice(0, 60), created: dateStr(p.created), sample: p.sample === true },
+      updated: dateStr(obj.updated), reason_for_visit: str(obj.reason_for_visit), resume_text: str(obj.resume_text, 60000),
+      jobs: (Array.isArray(obj.jobs) ? obj.jobs.slice(0, 100) : []).map(sanitizeJob),
+      skills: (Array.isArray(obj.skills) ? obj.skills.slice(0, 300) : []).map(sanitizeSkill).filter(Boolean),
+      training: plain(Array.isArray(obj.training) ? obj.training : [], 0),
+      goals: { two_years: str(g.two_years), priorities: strList(g.priorities, 200), limits: strList(g.limits, 500), metros: [CM.METRO.cbsa] },
+      parking_lot: plain(Array.isArray(obj.parking_lot) ? obj.parking_lot : [], 0),
+      paths: (Array.isArray(obj.paths) ? obj.paths.slice(0, 50) : []).filter(function (x) { return x && typeof x === 'object' && isStr(x.soc); }).map(function (x) {
+        var chosen = x.chosen === true && !chosenSeen && x.user_response === 'yes';
+        if (chosen) chosenSeen = true;
+        return { soc: x.soc.slice(0, 20), title: str(x.title, 300), why: str(x.why, 3000), trade_offs: str(x.trade_offs, 3000),
+          user_response: ['yes', 'no', 'none'].indexOf(x.user_response) >= 0 ? x.user_response : 'none', chosen: chosen };
+      }),
+      skill_checks: (Array.isArray(obj.skill_checks) ? obj.skill_checks.slice(0, 100) : []).filter(function (c) {
+        return c && isStr(c.skill) && ['has', 'does not have', 'skipped'].indexOf(c.answer) >= 0;
+      }).map(function (c) { return { skill: c.skill.slice(0, 100), answer: c.answer }; }),
+      activity: (Array.isArray(obj.activity) ? obj.activity : []).filter(function (a) { return a && isStr(a.action); })
+        .slice(0, CM.ACTIVITY_CAP).map(function (a) { return { date: dateStr(a.date), action: a.action.slice(0, 300) }; })
+    };
+    if (!Array.isArray(out.training)) out.training = [];
+    if (!Array.isArray(out.parking_lot)) out.parking_lot = [];
+    return { ok: true, record: out, error: '' };
+  };
+
+  rec.newRecord = function (name) {
+    var today = util.today();
+    return {
+      version: 1, profile: { id: util.newProfileId(), name: cleanName(name).slice(0, 60), created: today, sample: false },
+      updated: today, reason_for_visit: '', resume_text: '', jobs: [], skills: [], training: [],
+      goals: { two_years: '', priorities: [], limits: [], metros: [CM.METRO.cbsa] }, parking_lot: [], paths: [],
+      skill_checks: [], activity: [{ date: today, action: 'Profile created' }]
+    };
+  };
+
+  rec.cleanResumeText = function (text) {
+    if (!isStr(text)) return '';
+    var t = text;
+    t = t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '');
+    t = t.replace(/(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g, '');
+    t = t.replace(/\b\d{1,6}\s+(?:[A-Z][A-Za-z0-9.]*\s+){0,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way|Place|Pl|Highway|Hwy|Terrace|Circle)\b\.?(?:,?\s*(?:Apt|Suite|Ste|Unit|#)\.?\s*\w+)?/g, '');
+    return t.replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ');
+  };
+
+  rec.addActivity = function (record, action, date) {
+    var r = clone(record);
+    r.activity = Array.isArray(r.activity) ? r.activity : [];
+    r.activity.unshift({ date: dateStr(date) || util.today(), action: str(action, 300) });
+    r.activity = r.activity.slice(0, CM.ACTIVITY_CAP);
+    return r;
+  };
+  function findJob(r, id) { return (r.jobs || []).filter(function (j) { return j.id === id; })[0] || null; }
+  function nextId(prefix, ids) {
+    var max = 0;
+    ids.forEach(function (id) { var m = new RegExp('^' + prefix + '(\\d+)$').exec(id || ''); if (m) max = Math.max(max, Number(m[1])); });
+    return prefix + (max + 1);
+  }
+  rec.addJob = function (record, f) {
+    f = f || {};
+    var title = cleanName(f.title);
+    if (!title) return fail('A job needs a title, or say it is a project and give it a name.');
+    var r = clone(record);
+    var id = nextId('job', (r.jobs || []).map(function (j) { return j.id; }));
+    r.jobs.push(sanitizeJob({ id: id, title: title, employer: cleanName(f.employer), start: f.start, end: f.end, mode: f.mode }, r.jobs.length));
+    return { ok: true, record: r, id: id };
+  };
+  rec.confirmJob = function (record, jobId) {
+    var r = clone(record), j = findJob(r, jobId);
+    if (!j) return fail('That job is not in this record.');
+    j.confirmed = true;
+    return { ok: true, record: rec.addActivity(r, 'Confirmed job: ' + (j.title || 'Untitled')) };
+  };
+  rec.addExample = function (record, jobId, f) {
+    f = f || {};
+    var r = clone(record), j = findJob(r, jobId);
+    if (!j) return fail('That job is not in this record.');
+    if (![f.problem, f.my_part, f.result].some(function (x) { return isStr(x) && x.trim() !== ''; })) return fail('Write at least one line about what happened.');
+    var ids = [];
+    r.jobs.forEach(function (jj) { (jj.accomplishments || []).forEach(function (a) { ids.push(a.id); }); });
+    var id = nextId('ex', ids);
+    j.accomplishments.push({ id: id, problem: str(f.problem), my_part: str(f.my_part), tools: strList(f.tools, 200), result: str(f.result) });
+    return { ok: true, record: r, id: id };
+  };
+
+  function intLevel(v) { var n = util.toNum(v); return n !== null && n >= 0 && n <= 3 ? Math.floor(n) : null; }
+  rec.addSkillEvidence = function (record, f) {
+    f = f || {};
+    var name = cleanName(f.name).slice(0, 100), quote = str(f.quote, 3000).trim();
+    if (!name) return fail('A skill needs a name.');
+    if (!quote) return fail('A skill needs at least one example or resume line behind it.');
+    if (SOURCES.indexOf(f.source) < 0) return fail('Say where this came from: example, self or resume.');
+    var r = clone(record), jobId = '', exId = '';
+    if (f.source !== 'resume') {
+      var j = findJob(r, f.jobId);
+      if (!j) return fail('That job is not in this record.');
+      jobId = j.id;
+    }
+    if (f.source === 'example') {
+      if (!findExample(r, jobId, f.exampleId)) return fail('That example is not in this record.');
+      exId = f.exampleId;
+    }
+    var skill = (r.skills || []).filter(function (s) { return s.name === name; })[0];
+    if (!skill) {
+      skill = { name: name, type: ['skill', 'tool', 'knowledge'].indexOf(f.type) >= 0 ? f.type : 'skill', level: 0,
+        context: CONTEXT.indexOf(f.context) >= 0 ? f.context : 'workplace', independence: INDEP.indexOf(f.independence) >= 0 ? f.independence : '',
+        last_used: null, energy: ENERGY.indexOf(f.energy) >= 0 ? f.energy : 'not asked', confirmed: false, evidence: [] };
+      r.skills.push(skill);
+    }
+    var dup = skill.evidence.some(function (e) {
+      if (f.source === 'example') return e.source === 'example' && e.example_id === exId && e.job_id === jobId;
+      return e.source === f.source && e.job_id === jobId && e.quote === quote;
+    });
+    if (!dup) skill.evidence.push({ example_id: exId, job_id: jobId, source: f.source, quote: quote, rejected: false });
+    var lvl = intLevel(f.level);
+    if (lvl !== null) { skill.level = lvl; if (f.confirmed === true) skill.confirmed = true; }
+    else if (!skill.confirmed) skill.level = calc.suggestLevel(skill, r);
+    return { ok: true, record: r, added: !dup };
+  };
+  rec.setSkillLevel = function (record, name, level) {
+    var lvl = intLevel(level);
+    if (lvl === null) return fail('Level must be 0, 1, 2 or 3.');
+    var r = clone(record), s = (r.skills || []).filter(function (x) { return x.name === name; })[0];
+    if (!s) return fail('That skill is not in this record.');
+    s.level = lvl; s.confirmed = true;
+    return { ok: true, record: r };
+  };
+  function flipEvidence(record, name, index, rejected) {
+    var r = clone(record), s = (r.skills || []).filter(function (x) { return x.name === name; })[0];
+    if (!s) return fail('That skill is not in this record.');
+    var e = s.evidence[index];
+    if (!e) return fail('That entry is not in this record.');
+    if ((e.rejected === true) === rejected) return fail(rejected ? 'That entry is already rejected.' : 'That entry is not rejected.');
+    e.rejected = rejected;
+    if (!s.confirmed) s.level = calc.suggestLevel(s, r);
+    return { ok: true, record: rec.addActivity(r, (rejected ? 'Skill tag rejected: ' : 'Skill tag restored: ') + name) };
+  }
+  rec.rejectEvidence = function (record, name, index) { return flipEvidence(record, name, index, true); };
+  rec.restoreEvidence = function (record, name, index) { return flipEvidence(record, name, index, false); };
+
+  rec.setSkillCheck = function (record, skill, answer) {
+    if (!isStr(skill) || !skill.trim()) return fail('A skill name is needed.');
+    if (['has', 'does not have', 'skipped'].indexOf(answer) < 0) return fail('Answer must be has, does not have or skipped.');
+    var r = clone(record);
+    r.skill_checks = (r.skill_checks || []).filter(function (c) { return c.skill !== skill; });
+    r.skill_checks.push({ skill: skill, answer: answer });
+    return { ok: true, record: r };
+  };
+  rec.markGap = function (record, skill) { return rec.setSkillCheck(record, skill, 'does not have'); };
+  rec.skipGap = function (record, skill) {
+    if (hasCheck(record, skill, 'does not have') || hasCheck(record, skill, 'has')) return { ok: true, record: clone(record) };
+    return rec.setSkillCheck(record, skill, 'skipped');
+  };
+  rec.undoGap = function (record, skill) {
+    var r = clone(record);
+    r.skill_checks = (r.skill_checks || []).filter(function (c) { return !(c.skill === skill && c.answer === 'does not have'); });
+    return { ok: true, record: r };
+  };
+  rec.gapQuestions = function (record, data, socs) {
+    var out = [];
+    (socs || []).forEach(function (soc) {
+      var o = data && data.bySoc && data.bySoc[soc];
+      if (!o) return;
+      o.top3.forEach(function (s) {
+        if (out.indexOf(s) >= 0 || findOnMap(record, s)) return;
+        if (hasCheck(record, s, 'has') || hasCheck(record, s, 'does not have')) return;
+        out.push(s);
+      });
+    });
+    return out;
+  };
+  rec.setPathResponse = function (record, soc, title, response) {
+    if (!isStr(soc) || !/^\d{2}-\d{4}$/.test(soc)) return fail('That occupation code is not valid.');
+    if (['yes', 'no', 'none'].indexOf(response) < 0) return fail('Response must be yes, no or none.');
+    var r = clone(record), p = (r.paths || []).filter(function (x) { return x.soc === soc; })[0];
+    if (!p) { p = { soc: soc, title: str(title, 300), why: '', trade_offs: '', user_response: 'none', chosen: false }; r.paths.push(p); }
+    else if (isStr(title) && title) p.title = str(title, 300);
+    p.user_response = response;
+    if (response !== 'yes') p.chosen = false;
+    if (response === 'yes' || response === 'no') r = rec.addActivity(r, 'Path marked ' + response + ': ' + p.title);
+    return { ok: true, record: r };
+  };
+  rec.choosePath = function (record, soc) {
+    var r = clone(record), p = (r.paths || []).filter(function (x) { return x.soc === soc; })[0];
+    if (!p || p.user_response !== 'yes') return fail('Mark this path yes before choosing it.');
+    r.paths.forEach(function (x) { x.chosen = false; });
+    p.chosen = true;
+    return { ok: true, record: rec.addActivity(r, 'Path chosen: ' + p.title) };
+  };
+  rec.progress = function (record) {
+    var jobs = (record && record.jobs) || [];
+    return { jobs: jobs.length, confirmed: jobs.filter(function (j) { return j.confirmed === true; }).length };
+  };
+
+  // ---------------------------------------------------------------- storage
+  var K_INDEX = 'cm.profiles', K_ACTIVE = 'cm.active', K_PROFILE = 'cm.profile.';
+  var MAX_IMPORT = 5 * 1024 * 1024;
+
+  CM.makeStorage = function (backend) {
+    var st = {};
+    var failure = { ok: false, error: CM.MSG.STORAGE_FAIL };
+    function be() { return typeof backend === 'function' ? backend() : backend; }
+    function rawGet(k) { try { var b = be(); return b ? b.getItem(k) : null; } catch (e) { return null; } }
+    function rawSet(k, v) { be().setItem(k, v); }
+    function rawDel(k) { be().removeItem(k); }
+    function idOk(id) { return isStr(id) && /^p-[a-z0-9]{1,40}$/.test(id); }
+    function readIndex() {
+      var raw = rawGet(K_INDEX), arr;
+      if (!raw) return [];
+      try { arr = JSON.parse(raw); } catch (e) { return []; }
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (x) { return x && idOk(x.id) && isStr(x.name); })
+        .map(function (x) { return { id: x.id, name: x.name, updated: isStr(x.updated) ? x.updated : '', sample: x.sample === true }; });
+    }
+
+    st.available = function () {
+      try { var b = be(); if (!b) return false; b.setItem('cm.test', '1'); b.removeItem('cm.test'); return true; } catch (e) { return false; }
+    };
+    st.list = function () {
+      return readIndex().filter(function (x) { return rawGet(K_PROFILE + x.id) !== null; }).sort(function (a, b) {
+        if (a.updated !== b.updated) return a.updated < b.updated ? 1 : -1;
+        return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+      });
+    };
+    st.get = function (id) {
+      if (!idOk(id)) return null;
+      var raw = rawGet(K_PROFILE + id);
+      if (!raw) return null;
+      try { var v = rec.validate(JSON.parse(raw)); return v.ok && v.record.profile.id === id ? v.record : null; } catch (e) { return null; }
+    };
+    st.hasDemos = function () {
+      return readIndex().some(function (x) { return x.sample === true && /^p-sample\d+$/.test(x.id); });
+    };
+    function write(record) {
+      var key = K_PROFILE + record.profile.id, prev = rawGet(key), prevIdx = rawGet(K_INDEX);
+      try {
+        rawSet(key, JSON.stringify(record));
+        var idx = readIndex().filter(function (x) { return x.id !== record.profile.id; });
+        idx.push({ id: record.profile.id, name: record.profile.name, updated: record.updated, sample: record.profile.sample === true });
+        rawSet(K_INDEX, JSON.stringify(idx));
+        return { ok: true, record: record };
+      } catch (e) {
+        try { if (prev === null) rawDel(key); else rawSet(key, prev); if (prevIdx !== null) rawSet(K_INDEX, prevIdx); } catch (e2) { /* nothing more to do */ }
+        return { ok: false, error: CM.MSG.STORAGE_FAIL };
+      }
+    }
+    st.save = function (record) {
+      var v = rec.validate(record);
+      if (!v.ok) return { ok: false, error: v.error };
+      v.record.updated = util.today();
+      return write(v.record);
+    };
+    function checkName(name) {
+      var n = cleanName(name);
+      if (!n) return { error: CM.MSG.NAME_REQUIRED };
+      if (n.length > 60) return { error: CM.MSG.NAME_TOO_LONG };
+      return { name: n };
+    }
+    st.createProfile = function (name) {
+      var c = checkName(name);
+      if (c.error) return { ok: false, error: c.error };
+      var r = rec.newRecord(c.name);
+      while (rawGet(K_PROFILE + r.profile.id) !== null) r.profile.id = util.newProfileId();
+      return write(r);
+    };
+    st.rename = function (id, name) {
+      var c = checkName(name), r = st.get(id);
+      if (c.error) return { ok: false, error: c.error };
+      if (!r) return { ok: false, error: 'That profile could not be found.' };
+      r.profile.name = c.name;
+      return write(r);
+    };
+    st.remove = function (id) {
+      if (!idOk(id)) return { ok: false, error: 'That profile could not be found.' };
+      try {
+        rawDel(K_PROFILE + id);
+        rawSet(K_INDEX, JSON.stringify(readIndex().filter(function (x) { return x.id !== id; })));
+        if (rawGet(K_ACTIVE) === id) rawDel(K_ACTIVE);
+        return { ok: true };
+      } catch (e) { return failure; }
+    };
+    st.getActive = function () { var a = rawGet(K_ACTIVE); return idOk(a) && rawGet(K_PROFILE + a) !== null ? a : null; };
+    st.setActive = function (id) {
+      if (!idOk(id)) return { ok: false, error: 'That profile could not be found.' };
+      try { rawSet(K_ACTIVE, id); return { ok: true }; } catch (e) { return failure; }
+    };
+    st.clearActive = function () { try { rawDel(K_ACTIVE); } catch (e) { /* ignore */ } };
+    st.exportJSON = function (record) {
+      return { filename: 'career-mapper-' + util.safeFileName(record && record.profile && record.profile.name) + '-' + util.today() + '.json',
+        text: JSON.stringify(record, null, 2) };
+    };
+    st.importJSON = function (text, choice) {
+      if (!isStr(text) || text.length > MAX_IMPORT) return { ok: false, error: CM.MSG.BAD_FILE };
+      var parsed;
+      try { parsed = JSON.parse(text); } catch (e) { return { ok: false, error: CM.MSG.BAD_FILE }; }
+      var v = rec.validate(parsed);
+      if (!v.ok) return { ok: false, error: v.error };
+      var r = v.record, exists = rawGet(K_PROFILE + r.profile.id) !== null;
+      if (exists && choice !== 'replace' && choice !== 'keep') return { ok: false, conflict: true, id: r.profile.id, name: r.profile.name };
+      if (exists && choice === 'keep') {
+        do { r.profile.id = util.newProfileId(); } while (rawGet(K_PROFILE + r.profile.id) !== null);
+      }
+      r = rec.addActivity(r, 'File loaded');
+      r.updated = util.today();
+      var res = write(r);
+      if (!res.ok) return res;
+      return { ok: true, record: r, id: r.profile.id };
+    };
+    st.installDemos = function (baseUrl, fetchFn) {
+      baseUrl = isStr(baseUrl) ? baseUrl : 'data/samples/';
+      if (baseUrl.charAt(baseUrl.length - 1) !== '/') baseUrl += '/';
+      fetchFn = fetchFn || (root.fetch ? root.fetch.bind(root) : null);
+      var bad = { ok: false, installed: [], error: 'The demo profiles could not be loaded. Reload the page and try again.' };
+      if (!fetchFn) return Promise.resolve(bad);
+      function getJson(f) { return Promise.resolve(fetchFn(baseUrl + f)).then(function (res) { if (!res || !res.ok) throw new Error('missing'); return res.text(); }).then(JSON.parse); }
+      return getJson('index.json').then(function (idx) {
+        var files = (idx && Array.isArray(idx.files) ? idx.files : []).filter(function (f) { return isStr(f) && /^[A-Za-z0-9._-]+\.json$/.test(f) && f !== 'index.json'; }).slice(0, 10);
+        if (!files.length) throw new Error('empty');
+        return Promise.all(files.map(getJson));
+      }).then(function (objs) {
+        var recs = objs.map(function (o) {
+          var v = rec.validate(o);
+          if (!v.ok || !/^p-sample\d+$/.test(v.record.profile.id)) throw new Error('bad');
+          v.record.profile.sample = true;
+          return v.record;
+        });
+        var done = [];
+        for (var i = 0; i < recs.length; i++) {
+          var res = write(recs[i]);
+          if (!res.ok) return { ok: false, installed: done, error: res.error };
+          done.push(recs[i].profile.id);
+        }
+        return { ok: true, installed: done, error: '' };
+      }).catch(function () { return bad; });
+    };
+    return st;
+  };
+
+  function defaultBackend() { try { return root.localStorage || null; } catch (e) { return null; } }
+  CM.storage = CM.makeStorage(defaultBackend);
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = CM;
+  else root.CM = CM;
+})(typeof window !== 'undefined' ? window : globalThis);
