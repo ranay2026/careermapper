@@ -411,6 +411,22 @@ const data = built.data;
     assert.strictEqual(CM.record.validate(low).record.skills[0].level, 1);
   });
 
+  await t('suggestions: from top-3 occupations, never counted, saved only as to confirm or dropped', () => {
+    const r0 = CM.record.newRecord('Test Person');
+    const sug = CM.calc.suggestionsFor(r0, data, 'Leadership');
+    assert(sug.length > 0 && sug.length <= 3);
+    sug.forEach(x => assert(data.bySoc[x.soc].top3.includes('Leadership') && x.status === 'new'));
+    const res = CM.record.setSuggestion(r0, 'Leadership', sug[0].task_id, 'to confirm', { kind: 'job', job_id: 'job1', note: 'x' });
+    assert(res.ok);
+    assert.strictEqual(res.record.skills.length, 0);
+    assert.strictEqual(CM.calc.skillsOnMap(res.record).length, 0);
+    assert.strictEqual(CM.calc.suggestionsFor(res.record, data, 'Leadership')[0].status, 'to confirm');
+    const bad = CM.record.setSuggestion(res.record, 'Leadership', sug[1].task_id, 'confirmed', null);
+    assert.strictEqual(bad.record.suggestions.length, 1);
+    const back = CM.record.setSuggestion(res.record, 'Leadership', sug[0].task_id, 'new', null);
+    assert.strictEqual(back.record.suggestions.length, 0);
+  });
+
   console.log(failed ? `${failed} FAILED, ${pass} passed` : `All ${pass} checks passed`);
   process.exit(failed ? 1 : 0);
 })();

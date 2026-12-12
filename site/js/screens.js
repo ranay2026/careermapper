@@ -242,6 +242,19 @@
         }
       });
     });
+    /* Suggested satellites: only around the selected bubble, dashed, never counted. Numbers match the panel list. */
+    if (sel && byName[sel]) {
+      var sb = byName[sel], sugg = CM.calc.suggestionsFor(A.rec, A.data, sel).filter(function (x) { return x.status !== "dropped"; });
+      sugg.forEach(function (x, i) {
+        var ang = (-Math.PI / 2) + (i - (sugg.length - 1) / 2) * 0.95 + (sb.cy < 120 ? Math.PI : 0);
+        var d = sb.r + 34, sx = Math.max(16, Math.min(W - 16, sb.cx + d * Math.cos(ang))), sy = Math.max(16, Math.min(H - 16, sb.cy + d * Math.sin(ang)));
+        var tc = x.status === "to confirm";
+        svg.appendChild(s("line", { x1: sb.cx, y1: sb.cy, x2: sx, y2: sy, stroke: "#c28a00", "stroke-width": 1.5, "stroke-dasharray": "3 3" }));
+        var t = s("text", { x: sx, y: sy + 4, "text-anchor": "middle", "font-size": 12, fill: "#6b4c00", "font-weight": 700 }); t.textContent = String(i + 1);
+        var tt = s("title", {}); tt.textContent = "Suggested, not yet yours: " + x.task;
+        svg.appendChild(s("g", { "data-suggested": String(i + 1) }, [s("circle", { cx: sx, cy: sy, r: 14, fill: tc ? "#fff4d2" : "#fff", stroke: "#c28a00", "stroke-width": 2, "stroke-dasharray": "4 3" }), t, tt]));
+      });
+    }
     var fills = ["#fff", "#b9d4f5", "#6aa6ec", "#1f5fb8"];
     info.forEach(function (b) {
       var dim = sel && b.s.name !== sel && related.indexOf(b.s.name) < 0;
@@ -283,6 +296,49 @@
     return h("div", { class: "scroll" }, t);
   }
 
+  /* Suggested related tasks. Source named on screen. Add = "to confirm" only; nothing reaches the map, evidence or Paths counts. */
+  function suggestionSection(p, name) {
+    var list = CM.calc.suggestionsFor(A.rec, A.data, name);
+    var box = h("div", { class: "card", style: "border-style:dashed;border-color:#c28a00;margin-top:12px" });
+    box.appendChild(h("h3", { style: "margin-top:0", text: "Suggested, not yet yours" }));
+    if (!list.length) { box.appendChild(h("p", { class: "small muted", text: "No suggestions: this skill is not a top-3 BLS skill for any of the 15 occupations." })); p.appendChild(box); return; }
+    box.appendChild(h("p", { class: "small muted", text: "Tasks from O*NET for occupations where this is a top-3 BLS skill. They may or may not be true for you. Nothing here is on your map or counted until you confirm it." }));
+    list.forEach(function (x, i) {
+      var row = h("div", { class: "quote" + (x.status === "dropped" ? " rej" : "") });
+      row.appendChild(h("div", {}, tag(String(i + 1)), " Did you ever do this? ", h("span", { class: "qt", text: x.task }),
+        h("div", { class: "small muted", text: "Seen in: " + x.occupation })));
+      var act = h("div", { class: "row", style: "margin-top:6px" });
+      function setS(status, where) { if (A.apply(CM.record.setSuggestion(A.rec, name, x.task_id, status, where))) A.render(); }
+      if (x.status === "new") {
+        act.appendChild(btn("Yes, add to confirm", "sm", function () { setS("to confirm", null); }));
+        act.appendChild(btn("No, drop it", "quiet sm", function () { setS("dropped", null); }));
+      } else if (x.status === "dropped") {
+        act.appendChild(tag("Dropped")); act.appendChild(btn("Undo", "quiet sm", function () { setS("new", null); }));
+      } else {
+        act.appendChild(tag("To confirm", "thin"));
+        if (x.where) {
+          var jobs = (A.rec.jobs || []), j = jobs.filter(function (q) { return q.id === x.where.job_id; })[0];
+          act.appendChild(h("span", { class: "small", text: "Where: " + x.where.kind + (j ? " (" + (j.title || "job") + (j.employer ? ", " + j.employer : "") + ")" : "") + (x.where.note ? ", " + x.where.note : "") }));
+        }
+        act.appendChild(btn("Remove", "quiet sm", function () { setS("new", null); }));
+        var fu = h("div", { style: "margin-top:8px" });
+        fu.appendChild(h("label", { class: "small", text: "Where did you do this?" }));
+        var kind = h("select", { "aria-label": "Where did you do this?" }, [h("option", { value: "", text: "Choose one" }), h("option", { value: "job", text: "In a job" }), h("option", { value: "school project", text: "In a school project" }), h("option", { value: "personal project", text: "In a personal project" })]);
+        var jobSel = h("select", { "aria-label": "Which job?", hidden: true }, (A.rec.jobs || []).map(function (q) { return h("option", { value: q.id, text: (q.title || "Job") + (q.employer ? ", " + q.employer : "") }); }));
+        var noteIn = h("input", { type: "text", placeholder: "Optional: a few words on what it was", "aria-label": "A few words on what it was", maxlength: "300" });
+        kind.addEventListener("change", function () { jobSel.hidden = !(kind.value === "job" && jobSel.options.length); });
+        fu.appendChild(h("div", { class: "row" }, kind, jobSel, noteIn, btn("Save", "sm", function () {
+          if (!kind.value) { A.toast("Choose where you did it first."); return; }
+          setS("to confirm", { kind: kind.value, job_id: kind.value === "job" && jobSel.value ? jobSel.value : "", note: noteIn.value.trim() });
+        })));
+        if (!x.where) row.appendChild(act), row.appendChild(fu); else { row.appendChild(act); row.appendChild(fu); }
+        box.appendChild(row); return;
+      }
+      row.appendChild(act); box.appendChild(row);
+    });
+    p.appendChild(box);
+  }
+
   var STRENGTHEN = ["Can you give a specific time you used this? What was your part?", "Can you describe one specific time, and what you did personally?", "What changed because of your work, and is there a number?", "Is this still current?"];
   function skillPanel(p, name) {
     var rec = A.rec, data = A.data;
@@ -311,6 +367,7 @@
     var rel = CM.calc.relatedSkills(rec, s.name);
     p.appendChild(h("h3", { text: "Related skills" }));
     p.appendChild(h("p", {}, rel.length ? rel.map(function (r) { return h("button", { type: "button", class: "linkbtn", style: "margin-right:10px", text: r, onclick: function () { S.mapSel = r; A.render(); } }); }) : "none"));
+    suggestionSection(p, s.name);
     p.appendChild(h("h3", { text: "To strengthen" }));
     p.appendChild(h("p", { text: STRENGTHEN[s.level] }));
     var w = CM.calc.whereUsed(s.name, data);
