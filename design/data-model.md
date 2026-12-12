@@ -101,7 +101,7 @@ Check run on `docs/data/` (script `python3 -I`, header, row count, field count p
 | `cost-of-living.csv` | 1 | cbsa, rpp_all_items, data_year, release_date | RPP index, US = 100 | 2025 (released 2026-12-10) | the whole metro | BEA RPP via FRED RPPALL33100, read 2026-12-12, to be confirmed against BEA |
 | `occupations.csv` | 15 | soc, title, group | text | SOC 2018 | n/a | BLS |
 | `national-occupations.csv` | 15 | soc, title, employment_2025_thousands, employment_2035_thousands, percent_change_2025_35, annual_openings_thousands, median_annual_wage_2025, typical_entry_education, release | jobs in thousands; percent; **annual USD** | 2025 pay; 2025 to 2035 projection | national | BLS Employment Projections 2025-35, released 2026-08-27 (Table 1.2) |
-| `ai-exposure-outlook.csv` | 15 | soc, title, ai_exposure, employment_2025, employment_2035, percent_change, annual_openings, all_occupations_percent_change, release | thousands; percent | 2025 to 2035 | national | BLS; `ai_exposure` is blank in all 15 rows (file not loaded) |
+| `ai-exposure-outlook.csv` | 15 | soc, title, ai_exposure, employment_2025, employment_2035, percent_change, annual_openings, all_occupations_percent_change, release | thousands; percent | 2025 to 2035 | national | BLS; `ai_exposure` holds the BLS relative AI exposure category (Low, Moderate, High, Very high) for all 15 rows; `release` = BLS Employment Projections 2025-35 (Table 1.2); BLS AI exposure categories (relative, 4 categories) |
 | `bls-skill-names.csv` | 17 | skill | text | 2025-35 | n/a | BLS (Tables 6.2, 6.5) |
 | `bls-skills.csv` | 45 (3 per occupation, ranks 1 to 3) | soc, skill, rank_in_top_3, percentile_rank_vs_all_occupations, release | rank 1 to 3; percentile 0 to 100 | 2025-35 | national | BLS |
 | `ai-labels.csv` | 15 | soc, title, onet_codes_used, tasks_total, tasks_seen_in_ai_use, coverage, tasks_classified, automation_share, augmentation_share, label, label_reason, crosswalk_note, release | counts; shares 0 to 1 | AEI release 2025-03-27 (tasks 2025-02-10) | national (global use) | Anthropic Economic Index, CC-BY |
@@ -112,7 +112,7 @@ Check run on `docs/data/` (script `python3 -I`, header, row count, field count p
 | `occupation-skills.csv` | 0 | soc, skill, importance, release | | | | empty (O*NET not used); **not copied** |
 
 Oddities found by the check (reported, nothing changed):
-1. `ai_exposure` blank in 15 of 15 rows: every exposure cell shows "Not available" plus the BLS note.
+1. `ai_exposure` is filled in 15 of 15 rows (BLS relative exposure, xlsx published with the 2025-35 projections). Code accepts only Low, Moderate, High, Very high (case-insensitive, shown in the canonical spelling). A blank or any other value becomes null and shows "Not available"; it is never estimated. Every exposure display carries the BLS note, which says exposure is relative to other occupations.
 2. `ai-labels.csv`: `onet_codes_used`, `automation_share`, `augmentation_share` blank in 3 rows (13-1082, 15-2051, 41-3091, all "Not enough data" with 0 classified tasks). 13-1111 is also "Not enough data" but has shares (2 tasks classified). The label is shown as given, never recomputed. Label counts: Augment 7, Replace-leaning 4, Not enough data 4. `crosswalk_note` is blank in 14 rows (15-1232 maps to O*NET code 15-1151.00, and has a note).
 3. `aei-2026-context.csv`: automation_pct + augmentation_pct is 100 except 13-1151 (100.74) and 43-6014 (99.16). Show values as given; never normalize.
 4. `bls-skills.csv`: 6 of the 17 skills are in no occupation's top 3 (Creativity and innovation, Fine motor, Mechanical, Physical strength and stamina, Project management, Science); their "where used" list is empty and says so. Counts: Adaptability 13, Writing and reading 12, four skills with exactly 3 (Problem solving and decision making, Leadership, Detail oriented, Computers and information technology), Critical and analytical thinking 2, Mathematics 2, Customer service 2, Interpersonal 1, Speaking and listening 1.
@@ -160,7 +160,7 @@ For each occupation, take its 3 rows in `bls-skills.csv` (`rank_in_top_3` 1 to 3
 
 Evidence outranks a `does not have` answer. Counts are `{shown, partly, gap, not_asked}` and must add to 3 (check in code and in T20). No percentage, no combined score, no ranking. Recompute whenever the record changes, including Add more. Only the 17 BLS names can match.
 
-"Where this skill is used": occupations whose top 3 include the skill. For each, show Growing (4.2), BLS exposure (blank gives "Not available") and the AI use label; the counts equal the listed rows (for example "3 Augment, 1 Replace-leaning"). BLS exposure and the label are never merged into one value.
+"Where this skill is used": occupations whose top 3 include the skill. For each, show Growing (4.2), BLS exposure and the AI use label; the counts equal the listed rows (for example "3 Augment, 1 Replace-leaning"). Exposure is a count per category in Low, Moderate, High, Very high order (for example "1 High, 2 Very high"; `exposureCounts` holds the numbers); "Not available" if no listed occupation has a category. BLS exposure and the label are never merged into one value.
 
 **4.5 AI wording and display**
 - Label comes from `ai-labels.csv` exactly as written; never recomputed. Show the source note with every label. Never the words "risk", "safe" or "will be replaced".

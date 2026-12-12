@@ -25,9 +25,10 @@
     NAME_REQUIRED: 'Enter a name to continue.',
     NAME_TOO_LONG: 'Use 60 characters or fewer.'
   };
+  CM.EXPOSURE_CATEGORIES = ['Low', 'Moderate', 'High', 'Very high'];
   CM.NOTES = {
     PRIVACY: 'Profiles stay in this browser. The only time anything leaves is if you press \'Suggest a follow-up question\', which sends just that one answer. Anyone using this browser can open your profiles, so on a shared computer, download your record and delete your profile when you\'re done.',
-    BLS_EXPOSURE: 'Exposure shows how much AI could touch this work. BLS says it does not mean job loss or automation.',
+    BLS_EXPOSURE: 'Exposure shows how much AI could touch this work. BLS says it does not mean job loss or automation. Exposure is relative to other occupations.',
     AI_LABEL: 'Based on how people used Claude on these tasks in early 2025 (Anthropic Economic Index). It shows patterns of use, not a prediction about jobs.',
     AEI_2026: 'Anthropic Economic Index, April to May 2026, Claude.ai, global (not US or South Florida). Time and autonomy are estimates made by Anthropic\'s classifiers. The label above comes from the 2025 task roll-up; the 2026 split needs new cutoffs before it can set a label. BLS exposure categories and the Economic Index are different measures and are never combined into one number.',
     LOCAL_PRICES: '"Same pay at South Florida prices" is the national median divided by (price parity / 100): what that national pay would buy in South Florida. It is not local pay. Local wages are not loaded and are not estimated. Fort Lauderdale alone has no BEA price parity; the figure covers the whole metro.',
@@ -36,6 +37,12 @@
 
   // ---------------------------------------------------------------- util
   var util = CM.util = {};
+  // Returns the exact BLS category (case-insensitive match) or null. Unknown or blank is null, never a guess.
+  util.exposureCategory = function (v) {
+    var x = String(v === null || v === undefined ? '' : v).trim().toLowerCase();
+    for (var i = 0; i < CM.EXPOSURE_CATEGORIES.length; i++) if (CM.EXPOSURE_CATEGORIES[i].toLowerCase() === x) return CM.EXPOSURE_CATEGORIES[i];
+    return null;
+  };
   util.escapeHtml = function (s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -171,7 +178,7 @@
         medianPay: median, adjustedPay: CM.calc.adjustedPay(median, data.rpp),
         growthPct: growth, growing: CM.calc.isGrowing(growth, data.baseline),
         employment2025: util.toNum(nat.employment_2025_thousands), openings: util.toNum(nat.annual_openings_thousands),
-        education: nat.typical_entry_education || '', top3: t3, exposure: null
+        education: nat.typical_entry_education || '', top3: t3, exposure: CM.util.exposureCategory(out.ai_exposure)
       };
       data.bySoc[o.soc] = occ;
       return occ;
@@ -286,15 +293,19 @@
     return out;
   };
   calc.whereUsed = function (skillName, data) {
-    var res = { skill: skillName, socs: [], titles: [], count: 0, growingCount: 0, labelCounts: {}, exposure: CM.NA };
+    var res = { skill: skillName, socs: [], titles: [], count: 0, growingCount: 0, labelCounts: {}, exposureCounts: {}, exposure: CM.NA };
     ((data && data.occupations) || []).forEach(function (o) {
       if (o.top3.indexOf(skillName) < 0) return;
       res.socs.push(o.soc); res.titles.push(o.title);
       if (o.growing === true) res.growingCount++;
       var lab = CM.labels.aiLabel(data, o.soc).label;
       res.labelCounts[lab] = (res.labelCounts[lab] || 0) + 1;
+      if (o.exposure) res.exposureCounts[o.exposure] = (res.exposureCounts[o.exposure] || 0) + 1;
     });
     res.count = res.socs.length;
+    var parts = CM.EXPOSURE_CATEGORIES.filter(function (c) { return res.exposureCounts[c]; })
+      .map(function (c) { return res.exposureCounts[c] + ' ' + c; });
+    if (parts.length) res.exposure = parts.join(', ');
     return res;
   };
   calc.relatedSkills = function (record, skillName) {
@@ -342,7 +353,10 @@
       augmentationPct: util.toNum(r.augmentation_pct), release: r.release || '', geography: 'global', estimated: true
     };
   };
-  labels.exposure = function () { return CM.NA; };
+  labels.exposure = function (data, soc) {
+    var o = data && data.bySoc && data.bySoc[soc];
+    return (o && o.exposure) || CM.NA;
+  };
 
   // ---------------------------------------------------------------- suggestSkills
   var KEYWORDS = {

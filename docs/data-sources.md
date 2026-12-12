@@ -18,5 +18,5 @@
 - Record the download date and release in this file when the data is added.
 - Leave suppressed or missing values blank. Never fill them in.
 - Check whether wage values are annual or hourly before loading.
-- AI exposure is copied exactly as BLS labels it (Low, Moderate, High, Very high). BLS states exposure does not imply job loss, productivity gains, automation probability or wage effects; the app says the same and never calls it "risk".
+- AI exposure is copied exactly as BLS labels it (Low, Moderate, High, Very high); the categories are relative to other occupations. Source: BLS "AI exposure categories" xlsx published with the 2025-35 projections (last modified Nov 30 2026); `release` column: "BLS Employment Projections 2025-35 (Table 1.2); BLS AI exposure categories (relative, 4 categories)". A blank or unknown value shows "Not available". Never combined with the Anthropic Economic Index label. BLS states exposure does not imply job loss, productivity gains, automation probability or wage effects; the app says the same and never calls it "risk".
 - `all_occupations_percent_change` is the total-all-occupations growth from the same BLS file, used only for the Growing badge.

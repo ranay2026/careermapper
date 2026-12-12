@@ -821,7 +821,7 @@
       ].map(function (r) { return h("tr", {}, r.map(function (c, i) { return h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null, text: c }); })); })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Data sources" }), h("div", { class: "scroll" }, tbl)));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Not loaded in version 1" }),
-      h("ul", {}, ["Local South Florida wages", "BLS AI exposure", "State outlook", "Live job postings"].map(function (x) { return h("li", { text: x }); }))));
+      h("ul", {}, ["Local South Florida wages", "State outlook", "Live job postings"].map(function (x) { return h("li", { text: x }); }))));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Area" }),
       h("p", { text: "One area: South Florida (Miami-Fort Lauderdale-West Palm Beach, CBSA " + CM.METRO.cbsa + "). Fort Lauderdale alone has no BEA price parity, so the price parity covers the whole metro." })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Tools used" }),

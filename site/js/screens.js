@@ -370,7 +370,7 @@
     occ.forEach(function (o) {
       tb.appendChild(h("tr", { class: pathOf(o.soc).chosen ? "chosen" : "" },
         h("th", { scope: "row" }, h("button", { type: "button", class: "linkbtn", text: o.title, onclick: function () { occPanel(o.soc); } }), h("div", { class: "small muted", text: o.group + " · " + o.soc })),
-        h("td", { text: A.money(o.medianPay) }), h("td", { text: A.money(o.adjustedPay) }), h("td", {}, growth(o)), h("td", {}, na()), h("td", {}, aiLabel(o)), h("td", {}, matchTags(o)), h("td", {}, callCell(o))));
+        h("td", { text: A.money(o.medianPay) }), h("td", { text: A.money(o.adjustedPay) }), h("td", {}, growth(o)), h("td", { text: CM.labels.exposure(data, o.soc) }), h("td", {}, aiLabel(o)), h("td", {}, matchTags(o)), h("td", {}, callCell(o))));
     });
     t.appendChild(tb);
     app.appendChild(h("div", { class: "card scroll tbl-wide" }, t));
@@ -380,7 +380,7 @@
         h("dl", { class: "kv" }, h("dt", { text: "National median pay" }), h("dd", { text: A.money(o.medianPay) }),
           h("dt", { text: "At South Florida prices" }), h("dd", { text: A.money(o.adjustedPay) }),
           h("dt", { text: "US growth 2025-35" }), h("dd", {}, growth(o)),
-          h("dt", { text: "AI exposure (BLS)" }), h("dd", {}, na()),
+          h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
           h("dt", { text: "AI use label" }), h("dd", {}, aiLabel(o)),
           h("dt", { text: "Match" }), h("dd", {}, matchTags(o))),
         h("div", { style: "margin-top:10px" }, callCell(o))));
@@ -407,7 +407,7 @@
       h("dt", { text: "Openings per year" }), h("dd", {}, o.openings === null ? na() : (o.openings * 1000).toLocaleString("en-US"))));
     b.appendChild(h("h3", { style: "margin-top:14px", text: "Top 3 BLS skills vs. your record" }));
     m.items.forEach(function (i) { b.appendChild(h("div", {}, i.skill + " ", tag(i.label, i.label === "Shown" ? "shown" : i.label === "Partly shown" ? "partly" : i.label === "Gap" ? "gap" : "na"))); });
-    b.appendChild(h("p", {}, "BLS AI exposure: ", na()));
+    b.appendChild(h("p", {}, "BLS AI exposure: ", CM.labels.exposure(data, o.soc)));
     b.appendChild(note(CM.NOTES.BLS_EXPOSURE));
     b.appendChild(h("h3", { text: "How AI is used in this work" }));
     b.appendChild(h("p", {}, lab.available ? tag(lab.label) : na(), " ", lab.reason || ""));
