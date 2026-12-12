@@ -457,7 +457,6 @@
 
   /* None of these fit yet: a note for the person's own direction, plus an optional AI idea button.
      The AI button sends only confirmed skill names, one short quote each and the note; the result is shown, never saved. */
-  var transferOff = false;
   /* Body shared by the Paths card and the Home tile; ids are unique because only one screen shows at a time. */
   function newPathBody() {
     var rec = A.rec, g = rec.goals || {};
@@ -470,7 +469,7 @@
       h("div", { class: "row" }, btn("Save note", "", function () {
         if (A.apply(CM.record.setNewPathNote(A.rec, ta.value))) A.toast("Saved.");
       })));
-    if (!transferOff) {
+    {
       var row = h("div", { class: "row", style: "margin-top:8px" });
       var b = btn("Suggest where my skills could transfer", "ghost", function () {
         var list = confirmed.slice(0, 12).map(function (s) {
@@ -480,7 +479,7 @@
         b.disabled = true; out.hidden = false; out.textContent = "Thinking...";
         var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 15000);
         fetch("/.netlify/functions/transfer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ skills: list, note: ta.value.trim().slice(0, 600) }), signal: ctl.signal })
-          .then(function (r) { if (!r.ok) throw new Error("status"); return r.json(); })
+          .then(function (r) { if (!r.ok) { var e = new Error("status"); e.status = r.status; throw e; } return r.json(); })
           .then(function (d) {
             clearTimeout(timer);
             if (!d || d.ok !== true || typeof d.text !== "string" || !d.text.trim()) throw new Error("bad");
@@ -488,7 +487,12 @@
             out.appendChild(h("div", { style: "white-space:pre-wrap;margin-top:6px", text: d.text.trim() }));
             b.disabled = false;
           })
-          .catch(function () { clearTimeout(timer); transferOff = true; row.hidden = true; out.hidden = true; out.textContent = ""; });
+          .catch(function (err) {
+            clearTimeout(timer); b.disabled = false; out.hidden = false;
+            var off = err && (err.status === 503 || err.status === 404);
+            out.textContent = off ? "AI suggestions are not turned on for this copy of the app (no AI key is set here). Nothing was sent."
+              : "Could not get suggestions just now. Please try again in a minute. Nothing was saved or changed.";
+          });
       });
       if (!confirmed.length) b.disabled = true;
       row.appendChild(b);
