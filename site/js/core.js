@@ -317,6 +317,40 @@
       return o.name !== skillName && calc.activeEvidence(o).some(function (e) { return e.example_id && mine[e.example_id]; });
     }).map(function (o) { return o.name; });
   };
+  /* Suggested tasks for one skill on the map. Source: O*NET task statements (via ai-task-detail.csv) of the occupations
+     where this skill is a top-3 BLS skill. Never counted as evidence; only the user's own answer changes status. */
+  calc.suggestionsFor = function (record, data, skillName, max) {
+    var limit = max || 3, lists = [];
+    ((data && data.occupations) || []).forEach(function (o) {
+      if (o.top3.indexOf(skillName) < 0) return;
+      var rows = ((data.tasks && data.tasks[o.soc]) || []).slice().sort(function (a, b) {
+        return (a.task_type === 'Core' ? 0 : 1) - (b.task_type === 'Core' ? 0 : 1) || util.toNum(a.task_id) - util.toNum(b.task_id);
+      });
+      lists.push({ soc: o.soc, title: o.title, rows: rows });
+    });
+    var seen = {}, out = [], i = 0, progressed = true;
+    while (out.length < limit && progressed) {
+      progressed = false;
+      for (var k = 0; k < lists.length && out.length < limit; k++) {
+        var r = lists[k].rows[i];
+        if (!r) continue;
+        progressed = true;
+        if (seen[r.task]) continue;
+        seen[r.task] = true;
+        out.push({ skill: skillName, task_id: String(r.task_id), task: r.task, soc: lists[k].soc, occupation: lists[k].title, status: 'new', where: null });
+      }
+      i++;
+    }
+    var saved = (record && record.suggestions) || [];
+    out.forEach(function (x) {
+      var m = saved.filter(function (y) { return y.skill === x.skill && y.task_id === x.task_id; })[0];
+      if (m) { x.status = m.status; x.where = m.where || null; }
+    });
+    return out;
+  };
+  calc.suggestionCount = function (record, data, skillName) {
+    return calc.suggestionsFor(record, data, skillName).filter(function (x) { return x.status === 'new'; }).length;
+  };
   calc.notOnMap = function (record, data) {
     var names = (data && data.skillNames) || CM.SKILL_NAMES;
     return names.filter(function (n) { return !findOnMap(record, n); });
@@ -510,6 +544,14 @@
         return { soc: x.soc.slice(0, 20), title: str(x.title, 300), why: str(x.why, 3000), trade_offs: str(x.trade_offs, 3000),
           user_response: ['yes', 'no', 'none'].indexOf(x.user_response) >= 0 ? x.user_response : 'none', chosen: chosen };
       }),
+      suggestions: (Array.isArray(obj.suggestions) ? obj.suggestions.slice(0, 300) : []).filter(function (x) {
+        return x && isStr(x.skill) && isStr(x.task_id) && ['to confirm', 'dropped'].indexOf(x.status) >= 0;
+      }).map(function (x) {
+        var w = x.where && typeof x.where === 'object' ? x.where : null;
+        return { skill: x.skill.slice(0, 100), task_id: x.task_id.slice(0, 20), status: x.status,
+          where: w && ['job', 'school project', 'personal project'].indexOf(w.kind) >= 0
+            ? { kind: w.kind, job_id: w.kind === 'job' && isStr(w.job_id) ? w.job_id.slice(0, 40) : '', note: str(w.note, 300) } : null };
+      }),
       skill_checks: (Array.isArray(obj.skill_checks) ? obj.skill_checks.slice(0, 100) : []).filter(function (c) {
         return c && isStr(c.skill) && ['has', 'does not have', 'skipped'].indexOf(c.answer) >= 0;
       }).map(function (c) { return { skill: c.skill.slice(0, 100), answer: c.answer }; }),
@@ -521,13 +563,22 @@
     return { ok: true, record: out, error: '' };
   };
 
+  /* status: 'to confirm', 'dropped' or 'new' (removes the entry). where: {kind, job_id, note} or null. Never touches skills or evidence. */
+  rec.setSuggestion = function (record, skill, taskId, status, where) {
+    var r = JSON.parse(JSON.stringify(record));
+    r.suggestions = (r.suggestions || []).filter(function (x) { return !(x.skill === skill && x.task_id === String(taskId)); });
+    if (status !== 'new') r.suggestions.push({ skill: skill, task_id: String(taskId), status: status, where: where || null });
+    var v = rec.validate(r);
+    return v.ok ? { ok: true, record: v.record, error: '' } : { ok: false, record: null, error: v.error };
+  };
+
   rec.newRecord = function (name) {
     var today = util.today();
     return {
       version: 1, profile: { id: util.newProfileId(), name: cleanName(name).slice(0, 60), created: today, sample: false },
       updated: today, reason_for_visit: '', resume_text: '', jobs: [], skills: [], training: [],
       goals: { two_years: '', priorities: [], limits: [], metros: [CM.METRO.cbsa] }, parking_lot: [], paths: [],
-      skill_checks: [], activity: [{ date: today, action: 'Profile created' }]
+      skill_checks: [], suggestions: [], activity: [{ date: today, action: 'Profile created' }]
     };
   };
 
