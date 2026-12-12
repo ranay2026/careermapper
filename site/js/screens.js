@@ -401,13 +401,14 @@
   /* None of these fit yet: a note for the person's own direction, plus an optional AI idea button.
      The AI button sends only confirmed skill names, one short quote each and the note; the result is shown, never saved. */
   var transferOff = false;
-  function newPathCard() {
+  /* Body shared by the Paths card and the Home tile; ids are unique because only one screen shows at a time. */
+  function newPathBody() {
     var rec = A.rec, g = rec.goals || {};
     var ta = h("textarea", { id: "newpath", maxlength: "2000" }); ta.value = g.new_path_note || "";
     var out = h("div", { class: "note", hidden: true, "aria-live": "polite" });
     var confirmed = CM.calc.skillsOnMap(rec).filter(function (s) { return s.confirmed === true; });
-    var card = h("div", { class: "card" }, h("h2", { text: "None of these fit yet? Find a new path" }),
-      h("p", { class: "muted", text: "This is for a direction that is not in the 15 occupations above. The app has no pay, growth or AI data for it, so it shows none." }),
+    var body = h("div", {},
+      h("p", { class: "muted", text: "For a direction that is not in the 15 occupations. The app has no pay, growth or AI data for it, so it shows none." }),
       h("label", { for: "newpath", text: "What do you want to explore?" }), ta,
       h("div", { class: "row" }, btn("Save note", "", function () {
         if (A.apply(CM.record.setNewPathNote(A.rec, ta.value))) A.toast("Saved.");
@@ -435,10 +436,12 @@
       if (!confirmed.length) b.disabled = true;
       row.appendChild(b);
       row.appendChild(h("span", { class: "small muted", text: confirmed.length ? "Sends only your confirmed skill names, one of your own quotes for each, and this note to an AI service. It uses only those skills." : "Confirm at least one skill in My Record first." }));
-      card.appendChild(row); card.appendChild(out);
+      body.appendChild(row); body.appendChild(out);
     }
-    return card;
+    return body;
   }
+  A.newPathBody = newPathBody;
+  function newPathCard() { return h("div", { class: "card" }, h("h2", { text: "None of these fit yet? Find a new path" }), newPathBody()); }
 
   /* Occupation panel (drawer) */
   function occPanel(soc) {
