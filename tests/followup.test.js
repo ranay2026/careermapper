@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const f = require('./followup.js');
+const f = require('../netlify/functions/followup.js');
 
 const ev = (o) => Object.assign({ httpMethod: 'POST', headers: { 'x-nf-client-connection-ip': '1.1.1.1' },
   body: JSON.stringify({ question: 'What did you do?', answer: 'I ran the front desk.' }) }, o);
