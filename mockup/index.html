@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Career Mapper: concept mockup</title>
+<style>
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --ink:#1a1d23; --muted:#566070; --line:#dde2ea;
+  --brand:#1f5fb8; --brand-dark:#174a8f; --brand-soft:#e8f0fb;
+  --l1:#b9d4f5; --l2:#6aa6ec; --l3:#1f5fb8;
+  --warn-bg:#fff6e0; --warn-line:#e0b34a; --warn-ink:#5c4300;
+  --road-bg:#f1ecfb; --road-ink:#4a2fa0;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #7aa7ea;outline-offset:2px}
+a{color:var(--brand)}
+header.top{background:#0f2a4d;color:#fff;display:flex;align-items:center;gap:20px;padding:10px 24px}
+header.top .logo{font-weight:700;font-size:18px;letter-spacing:.2px}
+header.top .spacer{flex:1}
+.who{font-size:14px}
+.who button{background:none;border:0;color:#cfe0fa;text-decoration:underline;padding:0 0 0 6px}
+.pill{display:inline-block;border-radius:999px;font-size:12px;padding:1px 9px;font-weight:600;white-space:nowrap}
+.pill.sample{background:#ffe9a8;color:#5c4300}
+.pill.school{background:#e3e8ef;color:#2c3a4f}
+.pill.road{background:var(--road-bg);color:var(--road-ink)}
+nav.tabs{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:2px;padding:0 16px;overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px 9px;color:var(--muted);font-weight:600;white-space:nowrap}
+nav.tabs button .pill{margin-left:6px;font-size:10px;padding:0 6px}
+nav.tabs button[aria-current=page]{color:var(--brand);border-bottom-color:var(--brand)}
+.banner{background:var(--warn-bg);border-bottom:1px solid var(--warn-line);color:var(--warn-ink);padding:6px 24px;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 8px}
+h3{font-size:15px;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:8px 16px;font-weight:600}
+.btn:hover{background:var(--brand-dark)}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.btn.ghost:hover{background:var(--brand-soft)}
+.btn.quiet{background:none;color:var(--muted);border:1px solid var(--line)}
+.btn.quiet:hover{background:#f0f2f6}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:4px 10px;font-size:13px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.note{background:var(--brand-soft);border-left:4px solid var(--brand);padding:8px 12px;border-radius:6px;font-size:13px;margin:10px 0}
+.note.warn{background:var(--warn-bg);border-left-color:var(--warn-line);color:var(--warn-ink)}
+.note.road{background:var(--road-bg);border-left-color:#7a5ad6;color:#2f1d70}
+.progress{height:8px;background:#e7ebf1;border-radius:99px;overflow:hidden}
+.progress>div{height:100%;background:var(--brand)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);background:#fafbfd;position:sticky;top:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.sel td{background:var(--brand-soft)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;font-size:12px;background:#fff;color:var(--ink);white-space:nowrap}
+.tag.grow{border-color:#2d7a46;color:#1d5a32;background:#eaf6ee;font-weight:600}
+.tag.thin{border-color:#c28a00;color:#6b4c00;background:#fff4d2}
+.tag.shown{background:#e3eefc;border-color:#9bbbe9}
+.tag.partly{background:#f3f6fb;border-style:dashed}
+.tag.gap{background:#fdeceb;border-color:#e6a3a0;color:#7a1f1b}
+.tag.na{background:#fff;color:var(--muted)}
+.chat{display:flex;flex-direction:column;gap:12px}
+.msg{max-width:78%;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:#fff}
+.msg.user{align-self:flex-end;background:var(--brand-soft);border-color:#b8d0f2}
+.msg .who2{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.msg.route{background:#f3f4f7;font-size:13px;color:var(--muted);max-width:100%;border-style:dashed}
+textarea,input[type=text],select{font:inherit;border:1px solid #b9c2d0;border-radius:8px;padding:8px 10px;width:100%;background:#fff}
+textarea{min-height:70px}
+label{font-weight:600;font-size:14px}
+.chip{background:#fff;border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.chip:hover{background:var(--brand-soft)}
+.chip[aria-pressed=true]{background:var(--brand);color:#fff}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);align-items:center}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:5px;border:2px solid #fff;box-shadow:0 0 0 1px #9aa6b8}
+.sw.d{background:#fff;border:2px dashed var(--brand);box-shadow:none}
+svg text{font-family:inherit}
+.bub{cursor:pointer}
+.bub:focus-visible{outline:none}
+.bub:focus-visible circle.main{stroke:#0f2a4d;stroke-width:4}
+.optcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;position:relative}
+.optcard .sampletag{position:absolute;right:10px;top:10px}
+.modal-bg{position:fixed;inset:0;background:rgba(15,25,45,.5);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;border-radius:12px;padding:22px;max-width:560px;width:92%;max-height:86vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f2a4d;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:60}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(520px,100%);background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);padding:20px;overflow:auto;z-index:40}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{padding:6px 0 6px 26px;position:relative;font-size:14px;color:var(--muted)}
+.steps li::before{content:"";position:absolute;left:4px;top:11px;width:12px;height:12px;border-radius:50%;border:2px solid #b9c2d0;background:#fff}
+.steps li.done{color:var(--ink)}
+.steps li.done::before{background:var(--brand);border-color:var(--brand)}
+.steps li.now{color:var(--ink);font-weight:700}
+.steps li.now::before{border-color:var(--brand)}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:13px}
+@media (max-width:860px){.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">Career Mapper</div>
+  <span class="pill sample">Concept mockup</span>
+  <div class="spacer"></div>
+  <div class="who" id="who"></div>
+</header>
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
+<div class="banner">Made-up sample user and sample text where marked. Numbers shown come from BLS, BEA and the Anthropic Economic Index files (sources at the bottom). <strong>School build</strong> tags mark what the Dec 14 app does today; <strong>Roadmap</strong> tags mark future phases.</div>
+<main id="app"></main>
+<footer id="foot"></footer>
+<div id="overlay"></div>
+
+<script>
+const D = {"occupations": [{"soc": "11-3111", "title": "Compensation and Benefits Managers", "group": "HR", "growth": 1.1, "emp2025": 23.7, "median": 149230, "openings": 1.6, "edu": "Bachelor's degree", "skills_top3": ["Adaptability", "Writing and reading", "Problem solving and decision making"], "pct": {"Adaptability": 73, "Computers and information technology": 64, "Creativity and innovation": 56, "Critical and analytical thinking": 75, "Customer service": 46, "Detail oriented": 33, "Fine motor": 5, "Interpersonal": 67, "Leadership": 84, "Mathematics": 85, "Mechanical": 1, "Physical strength and stamina": 6, "Problem solving and decision making": 81, "Project management": 92, "Science": 1, "Speaking and listening": 76, "Writing and reading": 82}, "label": "Augment", "label_reason": "Augmentation is 69% of classified AI use", "tasks_classified": "4", "use_pct": 0.02, "autonomy": 2.82, "t_alone_h": 7.56, "t_ai_min": 48.07, "work": 87.71, "auto26": 37.38, "aug26": 62.62, "crosswalk": "", "tasks_total": "24", "tasks_seen": "9", "autom25": "0.31", "augm25": "0.69"}, {"soc": "11-3121", "title": "Human Resources Managers", "group": "HR", "growth": 5.5, "emp2025": 224.9, "median": 149280, "openings": 16.8, "edu": "Bachelor's degree", "skills_top3": ["Adaptability", "Leadership", "Writing and reading"], "pct": {"Adaptability": 93, "Computers and information technology": 76, "Creativity and innovation": 77, "Critical and analytical thinking": 86, "Customer service": 82, "Detail oriented": 54, "Fine motor": 11, "Interpersonal": 87, "Leadership": 99, "Mathematics": 75, "Mechanical": 12, "Physical strength and stamina": 20, "Problem solving and decision making": 96, "Project management": 96, "Science": 13, "Speaking and listening": 94, "Writing and reading": 95}, "label": "Augment", "label_reason": "Augmentation is 67% of classified AI use", "tasks_classified": "5", "use_pct": 0.02, "autonomy": 2.7, "t_alone_h": 6.44, "t_ai_min": 71.58, "work": 78.13, "auto26": 40.54, "aug26": 59.46, "crosswalk": "", "tasks_total": "26", "tasks_seen": "9", "autom25": "0.33", "augm25": "0.67"}, {"soc": "13-1071", "title": "Human Resources Specialists", "group": "HR", "growth": 6.4, "emp2025": 939.7, "median": 75940, "openings": 73.7, "edu": "Bachelor's degree", "skills_top3": ["Adaptability", "Interpersonal", "Writing and reading"], "pct": {"Adaptability": 81, "Computers and information technology": 76, "Creativity and innovation": 53, "Critical and analytical thinking": 56, "Customer service": 68, "Detail oriented": 51, "Fine motor": 24, "Interpersonal": 83, "Leadership": 76, "Mathematics": 24, "Mechanical": 2, "Physical strength and stamina": 18, "Problem solving and decision making": 62, "Project management": 75, "Science": 4, "Speaking and listening": 86, "Writing and reading": 75}, "label": "Replace-leaning", "label_reason": "Automation is 51% of classified AI use", "tasks_classified": "6", "use_pct": 0.03, "autonomy": 2.62, "t_alone_h": 3.46, "t_ai_min": 27.57, "work": 78.58, "auto26": 42.05, "aug26": 57.95, "crosswalk": "", "tasks_total": "25", "tasks_seen": "16", "autom25": "0.51", "augm25": "0.49"}, {"soc": "13-1141", "title": "Compensation, Benefits, and Job Analysis Specialists", "group": "HR", "growth": 6, "emp2025": 118.1, "median": 78210, "openings": 9, "edu": "Bachelor's degree", "skills_top3": ["Adaptability", "Detail oriented", "Problem solving and decision making"], "pct": {"Adaptability": 44, "Computers and information technology": 58, "Creativity and innovation": 42, "Critical and analytical thinking": 77, "Customer service": 42, "Detail oriented": 59, "Fine motor": 20, "Interpersonal": 52, "Leadership": 32, "Mathematics": 87, "Mechanical": 8, "Physical strength and stamina": 8, "Problem solving and decision making": 58, "Project management": 47, "Science": 35, "Speaking and listening": 64, "Writing and reading": 62}, "label": "Augment", "label_reason": "Augmentation is 62% of classified AI use", "tasks_classified": "6", "use_pct": 0.02, "autonomy": 2.8, "t_alone_h": 8.39, "t_ai_min": 40.15, "work": 63.06, "auto26": 42.3, "aug26": 57.7, "crosswalk": "", "tasks_total": "24", "tasks_seen": "8", "autom25": "0.38", "augm25": "0.62"}, {"soc": "13-1151", "title": "Training and Development Specialists", "group": "HR", "growth": 10.8, "emp2025": 472.5, "median": 69280, "openings": 46, "edu": "Bachelor's degree", "skills_top3": ["Adaptability", "Writing and reading", "Speaking and listening"], "pct": {"Adaptability": 87, "Computers and information technology": 53, "Creativity and innovation": 86, "Critical and analytical thinking": 79, "Customer service": 61, "Detail oriented": 1, "Fine motor": 9, "Interpersonal": 79, "Leadership": 89, "Mathematics": 40, "Mechanical": 15, "Physical strength and stamina": 16, "Problem solving and decision making": 57, "Project management": 83, "Science": 25, "Speaking and listening": 96, "Writing and reading": 85}, "label": "Augment", "label_reason": "Augmentation is 73% of classified AI use", "tasks_classified": "3", "use_pct": 0.13, "autonomy": 3.08, "t_alone_h": 10.12, "t_ai_min": 42.7, "work": 76.02, "auto26": 47.86, "aug26": 52.88, "crosswalk": "", "tasks_total": "20", "tasks_seen": "4", "autom25": "0.27", "augm25": "0.73"}, {"soc": "13-1082", "title": "Project Management Specialists", "group": "Business", "growth": 6.7, "emp2025": 1094.3, "median": 102320, "openings": 76.5, "edu": "Bachelor's degree", "skills_top3": ["Adaptability", "Leadership", "Writing and reading"], "pct": {"Adaptability": 93, "Computers and information technology": 96, "Creativity and innovation": 73, "Critical and analytical thinking": 90, "Customer service": 74, "Detail oriented": 29, "Fine motor": 6, "Interpersonal": 77, "Leadership": 99, "Mathematics": 77, "Mechanical": 26, "Physical strength and stamina": 11, "Problem solving and decision making": 76, "Project management": 100, "Science": 52, "Speaking and listening": 84, "Writing and reading": 90}, "label": "Not enough data", "label_reason": "No O*NET task list for this occupation in the Index", "tasks_classified": "0", "use_pct": 0.18, "autonomy": 2.94, "t_alone_h": 5.96, "t_ai_min": 42.81, "work": 61.06, "auto26": 52.68, "aug26": 47.32, "crosswalk": "", "tasks_total": "0", "tasks_seen": "0", "autom25": "", "augm25": ""}, {"soc": "13-1111", "title": "Management Analysts", "group": "Business", "growth": 10.1, "emp2025": 1077.1, "median": 101860, "openings": 94.1, "edu": "Bachelor's degree", "skills_top3": ["Adaptability", "Writing and reading", "Problem solving and decision making"], "pct": {"Adaptability": 88, "Computers and information technology": 85, "Creativity and innovation": 85, "Critical and analytical thinking": 98, "Customer service": 70, "Detail oriented": 46, "Fine motor": 7, "Interpersonal": 75, "Leadership": 89, "Mathematics": 82, "Mechanical": 16, "Physical strength and stamina": 13, "Problem solving and decision making": 94, "Project management": 88, "Science": 37, "Speaking and listening": 87, "Writing and reading": 94}, "label": "Not enough data", "label_reason": "Only 2 tasks could be classified", "tasks_classified": "2", "use_pct": 0.15, "autonomy": 2.85, "t_alone_h": 8.75, "t_ai_min": 48.58, "work": 78.5, "auto26": 45.46, "aug26": 54.54, "crosswalk": "", "tasks_total": "11", "tasks_seen": "5", "autom25": "0.41", "augm25": "0.59"}, {"soc": "13-1161", "title": "Market Research Analysts and Marketing Specialists", "group": "Business", "growth": 7, "emp2025": 952.7, "median": 78760, "openings": 82, "edu": "Bachelor's degree", "skills_top3": ["Writing and reading", "Critical and analytical thinking", "Adaptability"], "pct": {"Adaptability": 53, "Computers and information technology": 87, "Creativity and innovation": 84, "Critical and analytical thinking": 98, "Customer service": 63, "Detail oriented": 46, "Fine motor": 5, "Interpersonal": 28, "Leadership": 56, "Mathematics": 92, "Mechanical": 5, "Physical strength and stamina": 1, "Problem solving and decision making": 77, "Project management": 81, "Science": 29, "Speaking and listening": 78, "Writing and reading": 94}, "label": "Replace-leaning", "label_reason": "Automation is 44% of classified AI use", "tasks_classified": "8", "use_pct": 0.21, "autonomy": 2.96, "t_alone_h": 9.4, "t_ai_min": 40.27, "work": 62.65, "auto26": 45.63, "aug26": 54.37, "crosswalk": "", "tasks_total": "13", "tasks_seen": "8", "autom25": "0.44", "augm25": "0.56"}, {"soc": "15-2031", "title": "Operations Research Analysts", "group": "Data and technology", "growth": 11.9, "emp2025": 113.1, "median": 88940, "openings": 7.5, "edu": "Bachelor's degree", "skills_top3": ["Mathematics", "Critical and analytical thinking", "Writing and reading"], "pct": {"Adaptability": 57, "Computers and information technology": 94, "Creativity and innovation": 88, "Critical and analytical thinking": 100, "Customer service": 13, "Detail oriented": 36, "Fine motor": 1, "Interpersonal": 13, "Leadership": 40, "Mathematics": 99, "Mechanical": 14, "Physical strength and stamina": 2, "Problem solving and decision making": 80, "Project management": 69, "Science": 63, "Speaking and listening": 58, "Writing and reading": 90}, "label": "Augment", "label_reason": "Augmentation is 69% of classified AI use", "tasks_classified": "9", "use_pct": 0.34, "autonomy": 2.79, "t_alone_h": 6.95, "t_ai_min": 54.72, "work": 58.06, "auto26": 53.13, "aug26": 46.87, "crosswalk": "", "tasks_total": "14", "tasks_seen": "9", "autom25": "0.31", "augm25": "0.69"}, {"soc": "15-2051", "title": "Data Scientists", "group": "Data and technology", "growth": 34.6, "emp2025": 275.6, "median": 120230, "openings": 24.8, "edu": "Bachelor's degree", "skills_top3": ["Mathematics", "Computers and information technology", "Writing and reading"], "pct": {"Adaptability": 55, "Computers and information technology": 98, "Creativity and innovation": 70, "Critical and analytical thinking": 97, "Customer service": 9, "Detail oriented": 45, "Fine motor": 13, "Interpersonal": 8, "Leadership": 40, "Mathematics": 100, "Mechanical": 4, "Physical strength and stamina": 1, "Problem solving and decision making": 65, "Project management": 29, "Science": 79, "Speaking and listening": 63, "Writing and reading": 93}, "label": "Not enough data", "label_reason": "No O*NET task list for this occupation in the Index", "tasks_classified": "0", "use_pct": 0.61, "autonomy": 3.1, "t_alone_h": 7.93, "t_ai_min": 40.05, "work": 56.0, "auto26": 47.43, "aug26": 52.57, "crosswalk": "", "tasks_total": "0", "tasks_seen": "0", "autom25": "", "augm25": ""}, {"soc": "15-1232", "title": "Computer User Support Specialists", "group": "Data and technology", "growth": -3.5, "emp2025": 750.6, "median": 61860, "openings": 39.7, "edu": "Some college, no degree", "skills_top3": ["Computers and information technology", "Adaptability", "Writing and reading"], "pct": {"Adaptability": 77, "Computers and information technology": 98, "Creativity and innovation": 67, "Critical and analytical thinking": 65, "Customer service": 30, "Detail oriented": 64, "Fine motor": 60, "Interpersonal": 57, "Leadership": 51, "Mathematics": 33, "Mechanical": 72, "Physical strength and stamina": 34, "Problem solving and decision making": 67, "Project management": 42, "Science": 30, "Speaking and listening": 73, "Writing and reading": 77}, "label": "Augment", "label_reason": "Augmentation is 63% of classified AI use", "tasks_classified": "7", "use_pct": 2.17, "autonomy": 2.4, "t_alone_h": 1.54, "t_ai_min": 33.29, "work": 45.74, "auto26": 64.67, "aug26": 35.33, "crosswalk": "O*NET 2010-SOC code for the same occupation, Computer User Support Specialists", "tasks_total": "16", "tasks_seen": "8", "autom25": "0.37", "augm25": "0.63"}, {"soc": "41-3091", "title": "Sales Representatives of Services, Except Advertising, Insurance, Financial Services, and Travel", "group": "Sales and service", "growth": 2.7, "emp2025": 1272.7, "median": 69990, "openings": 115.7, "edu": "High school diploma or equivalent", "skills_top3": ["Adaptability", "Customer service", "Detail oriented"], "pct": {"Adaptability": 83, "Computers and information technology": 62, "Creativity and innovation": 31, "Critical and analytical thinking": 40, "Customer service": 97, "Detail oriented": 37, "Fine motor": 42, "Interpersonal": 67, "Leadership": 55, "Mathematics": 56, "Mechanical": 21, "Physical strength and stamina": 27, "Problem solving and decision making": 28, "Project management": 42, "Science": 11, "Speaking and listening": 67, "Writing and reading": 54}, "label": "Not enough data", "label_reason": "No O*NET task list for this occupation in the Index", "tasks_classified": "0", "use_pct": 0.34, "autonomy": 2.62, "t_alone_h": 3.24, "t_ai_min": 30.78, "work": 47.09, "auto26": 45.69, "aug26": 54.31, "crosswalk": "", "tasks_total": "0", "tasks_seen": "0", "autom25": "", "augm25": ""}, {"soc": "43-1011", "title": "First-Line Supervisors of Office and Administrative Support Workers", "group": "Office", "growth": 0.1, "emp2025": 1506.1, "median": 69500, "openings": 127.4, "edu": "High school diploma or equivalent", "skills_top3": ["Adaptability", "Leadership", "Writing and reading"], "pct": {"Adaptability": 76, "Computers and information technology": 74, "Creativity and innovation": 68, "Critical and analytical thinking": 71, "Customer service": 71, "Detail oriented": 44, "Fine motor": 21, "Interpersonal": 81, "Leadership": 94, "Mathematics": 60, "Mechanical": 29, "Physical strength and stamina": 30, "Problem solving and decision making": 74, "Project management": 91, "Science": 7, "Speaking and listening": 70, "Writing and reading": 75}, "label": "Replace-leaning", "label_reason": "Automation is 41% of classified AI use", "tasks_classified": "6", "use_pct": 0.38, "autonomy": 2.64, "t_alone_h": 4.87, "t_ai_min": 24.14, "work": 52.7, "auto26": 56.53, "aug26": 43.47, "crosswalk": "", "tasks_total": "29", "tasks_seen": "10", "autom25": "0.41", "augm25": "0.59"}, {"soc": "43-4051", "title": "Customer Service Representatives", "group": "Sales and service", "growth": -5.3, "emp2025": 2666, "median": 44770, "openings": 289.5, "edu": "High school diploma or equivalent", "skills_top3": ["Adaptability", "Customer service", "Detail oriented"], "pct": {"Adaptability": 83, "Computers and information technology": 62, "Creativity and innovation": 31, "Critical and analytical thinking": 40, "Customer service": 97, "Detail oriented": 37, "Fine motor": 42, "Interpersonal": 67, "Leadership": 55, "Mathematics": 56, "Mechanical": 21, "Physical strength and stamina": 27, "Problem solving and decision making": 28, "Project management": 42, "Science": 11, "Speaking and listening": 67, "Writing and reading": 54}, "label": "Augment", "label_reason": "Augmentation is 72% of classified AI use", "tasks_classified": "9", "use_pct": 0.07, "autonomy": 2.54, "t_alone_h": 0.78, "t_ai_min": 11.72, "work": 11.05, "auto26": 34.34, "aug26": 65.66, "crosswalk": "", "tasks_total": "28", "tasks_seen": "12", "autom25": "0.28", "augm25": "0.72"}, {"soc": "43-6014", "title": "Secretaries and Administrative Assistants, Except Legal, Medical, and Executive", "group": "Office", "growth": -6, "emp2025": 1889.8, "median": 47540, "openings": 163.9, "edu": "High school diploma or equivalent", "skills_top3": ["Writing and reading", "Computers and information technology", "Adaptability"], "pct": {"Adaptability": 33, "Computers and information technology": 76, "Creativity and innovation": 23, "Critical and analytical thinking": 22, "Customer service": 56, "Detail oriented": 25, "Fine motor": 34, "Interpersonal": 69, "Leadership": 10, "Mathematics": 29, "Mechanical": 17, "Physical strength and stamina": 17, "Problem solving and decision making": 17, "Project management": 36, "Science": 15, "Speaking and listening": 66, "Writing and reading": 65}, "label": "Replace-leaning", "label_reason": "Automation is 42% of classified AI use", "tasks_classified": "11", "use_pct": 0.58, "autonomy": 2.97, "t_alone_h": 5.43, "t_ai_min": 30.25, "work": 70.42, "auto26": 70.62, "aug26": 28.54, "crosswalk": "", "tasks_total": "32", "tasks_seen": "14", "autom25": "0.42", "augm25": "0.58"}], "skills": ["Adaptability", "Computers and information technology", "Creativity and innovation", "Critical and analytical thinking", "Customer service", "Detail oriented", "Fine motor", "Interpersonal", "Leadership", "Mathematics", "Mechanical", "Physical strength and stamina", "Problem solving and decision making", "Project management", "Science", "Speaking and listening", "Writing and reading"], "baseline": 3.5, "rpp": 112.317};
+const RPP = D.rpp, BASE = D.baseline;
+const OCC = Object.fromEntries(D.occupations.map(o=>[o.soc,o]));
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money = n=>'$'+Math.round(n).toLocaleString('en-US');
+const adj = m=>Math.round(m/(RPP/100));
+const short = t=>t.replace(/, Except.*$/,'').replace('Sales Representatives of Services','Sales Reps of Services').replace('First-Line Supervisors of Office and Administrative Support Workers','First-Line Office Supervisors').replace('Market Research Analysts and Marketing Specialists','Market Research Analysts').replace('Secretaries and Administrative Assistants','Secretaries and Admin Assistants').replace('Compensation, Benefits, and Job Analysis Specialists','Comp, Benefits and Job Analysis Specialists');
+
+/* ---------- Priya Placeholder: made-up sample record, revealed by interview stage ---------- */
+const JOBS = [
+ {id:'job1',title:'High School Teacher',employer:'Sample County Schools',start:'2017-08',end:'present',mode:'Quick',stage:3,
+  items:[
+   {id:'ex1',kind:'resume line',stage:3,text:'Taught math to about 150 students a year'},
+   {id:'ex2',kind:'example',stage:5,text:'Led the department’s move to a new gradebook system. I was the one leading it for the department. (No result or number given.)'},
+   {id:'ex3',kind:'example',stage:6,text:'Analyzed test results to plan review sessions. After each unit test I grouped questions by topic to see which topics students missed, then planned the next review around them.'}],
+  joy:'Finding patterns in test results',drain:'Grading volume',confirmed:8},
+ {id:'job2',title:'Tutor',employer:'Example Learning Center',start:'2015-01',end:'2017-06',mode:'Quick',stage:3,items:[],note:'Listed on the resume. Not expanded yet.'},
+ {id:'job3',title:'Event registration (two summers)',employer:'Not provided',start:'',end:'',mode:'Quick',stage:4,items:[],thin:true,note:'Event registration work. Marked thin: asked, and no detail given.'}
+];
+const BASESKILLS = {
+ 'Mathematics':{stage:9,context:'workplace',indep:'on own',energy:'neutral',ev:[{ex:'ex1',job:'job1',kind:'resume line',lvl:1,q:'Taught math to about 150 students a year'},{ex:'ex3',job:'job1',kind:'example',lvl:2,q:'After each unit test I grouped questions by topic to see which topics students missed'}]},
+ 'Speaking and listening':{stage:9,context:'workplace',indep:'taught others',energy:'neutral',ev:[{ex:'ex1',job:'job1',kind:'resume line',lvl:1,q:'Taught math to about 150 students a year'},{ex:'list1',job:'resume',kind:'listing',lvl:0,q:'Skills list: public speaking'}]},
+ 'Critical and analytical thinking':{stage:9,context:'workplace',indep:'on own',energy:'energizes',ev:[{ex:'ex3',job:'job1',kind:'example',lvl:2,q:'I grouped questions by topic to see which topics students missed, then planned the next review around them'}]},
+ 'Computers and information technology':{stage:9,context:'workplace',indep:'led others',energy:'neutral',ev:[{ex:'ex2',job:'job1',kind:'example',lvl:2,q:'Led the department’s move to a new gradebook system'},{ex:'list2',job:'resume',kind:'listing',lvl:0,q:'Skills list: Excel'}]},
+ 'Leadership':{stage:9,context:'workplace',indep:'led others',energy:'neutral',ev:[{ex:'ex2',job:'job1',kind:'example',lvl:2,q:'I was the one leading it for the department'}]},
+ 'Creativity and innovation':{stage:9,context:'not stated',indep:'not stated',energy:'not asked',ev:[{ex:'list3',job:'resume',kind:'listing',lvl:0,q:'Skills list: curriculum design'}]}
+};
+const SLOTS=[[120,120],[270,190],[170,320],[480,120],[630,215],[480,310],[360,55],[650,70],[330,345],[60,235],[580,345],[250,55]];
+const LVL = ['Listed','Self-reported','Example','Example with result'];
+const STEPS = [
+ {id:'reason',part:'Reason for visit',agent:'Career Coach',qs:['What brings you here today: a new direction, higher pay, moving up, getting started again, or something else?'],opts:['A new direction','Higher pay','Moving up','Getting started again','Something else'],note:'Priya picks one. Every question can be skipped.'},
+ {id:'resume',part:'Resume',agent:'Career Coach',qs:['Do you have a current resume? You can upload it, paste it, or skip.'],opts:['Upload a resume (simulated)','Paste resume text','Skip and start from scratch'],note:'Upload is simulated with Priya’s made-up resume. A real build would read the file in the browser and show the text for checking.'},
+ {id:'jobs',part:'Job list',agent:'Career Coach',qs:['From the resume I see two jobs: High School Teacher (Aug 2017 to now) and Tutor (Jan 2015 to Jun 2017). Is that right?','Are there any jobs that are not listed?'],sample:'Yes, that’s right. I also did two summers of event registration work.'},
+ {id:'event',part:'Event registration',agent:'Career Coach',qs:['What was one thing you did in the event registration work?'],sample:'',skipFirst:true,note:'Priya skips. The Coach records it as <b>thin</b> and moves on. It never fills in what she might have done.'},
+ {id:'b1',part:'Teacher: part B',agent:'Career Coach',qs:['Back to teaching. What did you make, run or improve there?','Pick up to two to go deeper on.'],sample:'I led the move to a new gradebook system, and I used test results to plan review sessions.'},
+ {id:'b2',part:'Teacher: part B',agent:'Career Coach',qs:['Tell me about planning review sessions. What did you do personally, and what changed?'],sample:'After each unit test I grouped questions by topic to see which topics students missed, then planned the next review around them. I don’t have a number for what changed.',note:'No number given, so this example stays at level 2 (Example), not level 3. The Coach does not ask a third time.'},
+ {id:'c',part:'Teacher: part C',agent:'Career Coach',qs:['What was one job joy there?','And one job drain?'],sample:'Joy: finding patterns in test results. Drain: grading volume.',parked:true},
+ {id:'confirm',part:'Teacher: summary',agent:'Career Coach',qs:['Here is what I have for this job. Is it right?'],confirm:true},
+ {id:'skills',part:'Skills check',agent:'Career Coach',qs:['These skills are drawn only from what you told me. Confirm each one, or tell me it’s not right.'],skillcheck:true},
+ {id:'goals',part:'Goals',agent:'Career Coach',qs:['Where do you want to be in two years?','What matters most: pay, stability, flexibility, growth, meaning, or schedule?'],sample:'An analyst or training role. Growth first, then meaning, then pay. I can’t take a large pay cut.'},
+];
+
+/* ---------- state ---------- */
+function fresh(){return {route:'home',stage:0,istep:0,transcript:[],act:[{d:'Dec 12',t:'Profile created (sample)'}],rejected:{},added:[],marks:{},chosen:null,sel:null,mapView:'map',planTab:'plan',planRan:false,chat:[],gaps:{},postingChoice:{},sort:'default',drawer:null,modal:null,toast:null,addFor:null,addDraft:null,addTags:null,
+  plan:{track:null,hours:'5',budget:'low',when:'now',types:{stretch:true,project:true,training:true},skills:null},reasons:null,keyresume:null};}
+let S = fresh();
+const log = t=>{S.act.unshift({d:'Dec 12',t});};
+const go = r=>{S.route=r;S.drawer=null;location.hash=r;render();window.scrollTo(0,0);};
+
+/* ---------- derived record ---------- */
+function visibleJobs(){return JOBS.filter(j=>S.stage>=j.stage);}
+function skillsNow(){
+  const out={};
+  Object.entries(BASESKILLS).forEach(([k,v])=>{ if(S.stage>=v.stage) out[k]=JSON.parse(JSON.stringify(v)); });
+  S.added.forEach(a=>a.tags.forEach(t=>{
+    if(!out[t.skill]) out[t.skill]={context:'workplace',indep:'on own',energy:'not asked',ev:[],stage:0};
+    out[t.skill].ev.push({ex:a.id,job:a.job,kind:'example',lvl:t.lvl,q:a.text});
+  }));
+  Object.keys(out).forEach(k=>{
+    out[k].ev.forEach(e=>{ e.rejected=!!S.rejected[k+'|'+e.ex]; });
+    const live=out[k].ev.filter(e=>!e.rejected);
+    out[k].allRejected = live.length===0;
+    out[k].level = live.length?Math.max(...live.map(e=>e.lvl)):0;
+    out[k].size = live.filter(e=>e.kind!=='listing').length;
+  });
+  Object.keys(out).forEach(k=>{ if(out[k].allRejected) out[k].hidden=true; });
+  return out;
+}
+function status(skill, sk){
+  if(S.gaps[skill]) return 'Gap';
+  const s=sk[skill]; if(!s||s.hidden) return 'Not asked';
+  return s.level>=2?'Shown':'Partly shown';
+}
+function matchCounts(o, sk){
+  const c={Shown:0,'Partly shown':0,Gap:0,'Not asked':0};
+  o.skills_top3.forEach(s=>c[status(s,sk)]++); return c;
+}
+function growing(o){return o.growth>BASE;}
+
+/* ---------- chrome ---------- */
+const TABS=[['home','Home','school'],['interview','Interview','school'],['record','My Record','school'],['map','Skills Map','school'],['paths','Paths','school'],['agents','Agents','road'],['plan','Gap Plan','road']];
+function chrome(){
+  $('#tabs').innerHTML=TABS.map(([id,l,p])=>`<button data-go="${id}" ${S.route===id?'aria-current="page"':''}>${l}<span class="pill ${p}">${p==='school'?'School build':'Roadmap'}</span></button>`).join('');
+  $('#who').innerHTML=`Profile: <strong>Priya Placeholder</strong> <span class="pill sample">Sample</span><button data-act="switch">Switch</button>`;
+  $('#foot').innerHTML=`<hr style="border:0;border-top:1px solid var(--line);margin:24px 0 12px"><a href="#" data-act="sources">Sources and notes</a> &nbsp;·&nbsp; <a href="#" data-act="reset">Reset the demo</a> &nbsp;·&nbsp; Profiles in the real app stay in the user’s browser; this mockup stores nothing.`;
+}
+
+/* ---------- screens ---------- */
+function vHome(){
+  const total=STEPS.length, done=Math.min(S.stage,total);
+  const ch=S.chosen?OCC[S.chosen]:null;
+  return `<h1>Welcome, Priya</h1>
+  <p class="sub">Career Mapper turns what you tell us into a map of your skills, with the evidence behind each one, and compares career paths using government data. <span class="pill school">School build</span></p>
+  <div class="grid2">
+   <div class="card"><h2>Your interview</h2>
+     <div class="progress" aria-label="Interview progress"><div style="width:${Math.round(done/total*100)}%"></div></div>
+     <p class="small muted">${done===0?'Not started':done>=total?'Complete. You can add to it any time.':`Step ${done} of ${total} done`}</p>
+     <div class="row"><button class="btn" data-go="interview">${done===0?'Start the interview':done>=total?'Review the interview':'Continue the interview'}</button>
+     ${done<total?`<button class="btn quiet" data-act="skip">Skip ahead (demo shortcut)</button>`:''}</div>
+   </div>
+   <div class="card"><h2>Chosen path</h2>
+     ${ch?`<p><strong>${esc(short(ch.title))}</strong></p><p class="small muted">You chose this on Paths. Agents show trade-offs; the decision is yours.</p><div class="row"><button class="btn ghost sm" data-go="plan">Plan how to close gaps</button><button class="btn quiet sm" data-go="paths">Change</button></div>`
+        :`<p class="muted">No path chosen yet.</p><button class="btn ghost" data-go="paths">Compare paths</button>`}
+   </div>
+  </div>
+  <div class="grid2">
+   <div class="card"><h2>Recent activity</h2><ul style="margin:0;padding-left:18px">${S.act.slice(0,6).map(a=>`<li class="small"><span class="muted">${a.d}</span> ${esc(a.t)}</li>`).join('')}</ul></div>
+   <div class="card"><h2>Privacy</h2><p class="small">Profiles stay in this browser and are never sent anywhere. Anyone using this browser can open them, so on a shared computer, download your record and delete your profile when you’re done.</p>
+   <p class="small muted">Rule for every agent: nothing is assumed about your skills or experience beyond what you provide. Numbers come from data files, not from a model.</p></div>
+  </div>
+  <div class="card"><h2>Where this is going <span class="pill road">Roadmap</span></h2>
+   <p class="small">The Interview, My Record, Skills Map and Paths screens are what the school build does today, with no AI inside. The <b>Agents</b> and <b>Gap Plan</b> tabs show later phases: a team of agents you can talk to, and a plan for closing skill gaps with stretch assignments, projects or training.</p></div>`;
+}
+
+function vInterview(){
+  const i=S.istep, st=STEPS[i];
+  const rail=STEPS.map((s,k)=>`<li class="${k<i?'done':k===i?'now':''}">${esc(s.part)}</li>`).join('');
+  const seen=[...new Set(STEPS.map(s=>s.part))];
+  let body='';
+  S.transcript.forEach(t=>{
+    body+=`<div class="msg"><div class="who2">${esc(t.agent)}</div>${t.qs.map(q=>`<div>${esc(q)}</div>`).join('')}</div>`;
+    body+=t.skipped?`<div class="msg user"><div class="who2">Priya</div><em>Skipped</em> <span class="tag thin">thin</span></div>`:`<div class="msg user"><div class="who2">Priya</div>${esc(t.a)}</div>`;
+    if(t.note)body+=`<div class="msg route">${t.note}</div>`;
+  });
+  let input='';
+  if(i>=STEPS.length){
+    input=`<div class="card"><h2>Interview complete</h2><p>Every listed job has parts A and C, the skills are confirmed and your goal is recorded. Nothing changes in your record without your approval.</p><div class="row"><button class="btn" data-go="record">View My Record</button><button class="btn ghost" data-go="map">See the Skills Map</button></div></div>`;
+  } else {
+    body+=`<div class="msg"><div class="who2">${esc(st.agent)}</div>${st.qs.map(q=>`<div>${esc(q)}</div>`).join('')}</div>`;
+    if(st.opts){
+      input=`<div class="row">${st.opts.map(o=>`<button class="chip" data-act="ans" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button class="btn quiet sm" data-act="iskip">Skip</button></div>`;
+    } else if(st.confirm){
+      input=`<div class="card" style="margin:6px 0"><strong>High School Teacher, Sample County Schools, Aug 2017 to present</strong><ul class="small"><li>Led the department’s move to a new gradebook system.</li><li>Used test results to group missed topics and plan review sessions.</li><li>Joy: finding patterns in test results. Drain: grading volume.</li></ul><p class="small muted">Priya’s words only. No title, pay or skill was added by the Coach.</p></div>
+      <div class="row"><button class="btn" data-act="ans" data-v="Yes, that’s right.">Confirm</button><button class="btn quiet" data-act="ans" data-v="Mostly. Let me correct one thing later.">Correct something</button></div>`;
+    } else if(st.skillcheck){
+      const rows=Object.entries(BASESKILLS).map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td>${v.ev.map(e=>`<div class="small">${esc(e.kind)}: “${esc(e.q)}”</div>`).join('')}</td><td><span class="tag">Level ${Math.max(...v.ev.map(e=>e.lvl))}: ${LVL[Math.max(...v.ev.map(e=>e.lvl))]}</span></td></tr>`).join('');
+      input=`<div class="card" style="margin:6px 0;overflow:auto"><table><thead><tr><th>Skill (BLS list)</th><th>Where it came from</th><th>Suggested level</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="small muted">Code suggests the level. Only Priya confirms it. Skills she never described, like Writing and reading, are not on this list.</p></div>
+      <div class="row"><button class="btn" data-act="ans" data-v="All confirmed.">Confirm all</button><button class="btn quiet" data-act="ans" data-v="Confirmed. I’ll fix levels in My Record.">Confirm, edit later</button></div>`;
+    } else {
+      input=`<textarea id="ianswer" aria-label="Your answer" placeholder="Type an answer, or use the sample answer">${''}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="submit">Send</button>${st.sample?`<button class="btn ghost" data-act="sample">Use sample answer</button>`:''}<button class="btn quiet" data-act="iskip">Skip</button></div>`;
+    }
+    if(st.note&&st.skipFirst) body+=`<div class="msg route">${st.note}</div>`;
+  }
+  return `<h1>Interview <span class="pill school">School build</span></h1>
+  <p class="sub">A guided conversation: one or two questions at a time, skip on every question, and a summary to confirm after each job. The mockup replays Priya’s interview with pre-written answers. <span class="pill road">Roadmap</span> adds AI follow-up questions that still never add a skill she didn’t describe.</p>
+  <div class="grid2" style="grid-template-columns:240px 1fr">
+   <div><div class="card"><h3>Progress</h3><ol class="steps">${rail}</ol></div>
+   <div class="card"><h3>Parking lot</h3><p class="small muted">Off-topic or later-stage remarks wait here.</p><p class="small"><b>“What would this pay in Fort Lauderdale?”</b><br><span class="muted">Parked for the Analyst after the interview. No advice during the interview.</span></p></div></div>
+   <div><div class="card"><div class="chat">${S.stage===0&&i===0?`<div class="note">Priya starts with no record. As she answers, My Record and the Skills Map fill in.</div>`:''}${body}</div><div style="margin-top:14px">${input}</div></div></div>
+  </div>`;
+}
+
+function vRecord(){
+  const jobs=visibleJobs(), sk=skillsNow();
+  if(!jobs.length) return `<h1>My Record</h1><div class="card"><p>Nothing here yet. Priya’s record fills in as she answers the interview.</p><div class="row"><button class="btn" data-go="interview">Go to the interview</button><button class="btn quiet" data-act="skip">Skip ahead (demo shortcut)</button></div></div>`;
+  const jobHtml=jobs.map(j=>{
+    const added=S.added.filter(a=>a.job===j.id);
+    return `<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(j.title)} ${j.thin?'<span class="tag thin">thin</span>':''}</h2><div class="small muted">${esc(j.employer)}${j.start?` · ${j.start} to ${j.end}`:''} · ${j.mode} mode ${S.stage>=(j.confirmed||99)?'· <span class="tag shown">Confirmed by Priya</span>':''}</div></div>
+      <div class="row"><button class="btn ghost sm" data-act="addmore" data-job="${j.id}">Add more</button><button class="btn quiet sm" data-act="edit">Edit</button></div></div>
+      ${j.items.filter(x=>S.stage>=x.stage).map(x=>`<div style="margin-top:10px"><span class="tag">${x.kind}</span> ${esc(x.text)}</div>`).join('')}
+      ${added.map(a=>`<div style="margin-top:10px"><span class="tag">added ${a.date}</span> ${esc(a.text)} <span class="small muted">(tags: ${a.tags.map(t=>esc(t.skill)).join(', ')})</span></div>`).join('')}
+      ${j.joy&&S.stage>=7?`<div class="small" style="margin-top:10px"><b>Joy:</b> ${esc(j.joy)} &nbsp; <b>Drain:</b> ${esc(j.drain)}</div>`:''}
+      ${j.note?`<div class="small muted" style="margin-top:8px">${esc(j.note)}</div>`:''}
+      ${S.addFor===j.id?addForm(j):''}
+    </div>`;}).join('');
+  const skRows=Object.entries(sk).filter(([k,v])=>!v.hidden).map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td>Level ${v.level}: ${LVL[v.level]}</td><td>${esc(v.context)}</td><td>${esc(v.indep)}</td><td>${esc(v.energy)}</td><td>${v.size}${v.ev.some(e=>e.kind==='listing'&&!e.rejected)?' + listed':''}</td></tr>`).join('');
+  return `<h1>My Record <span class="pill school">School build</span></h1>
+  <p class="sub">Everything Priya told us, in her words. She can come back any time to expand an answer, add a job, or add a project. The record is the shared file for every agent, and nothing changes without her approval.</p>
+  <div class="row" style="margin-bottom:12px"><button class="btn ghost" data-act="addjob">Add a job or project</button><button class="btn quiet" data-act="download">Download record (JSON)</button></div>
+  ${S.addFor==='new'?newJobForm():''}
+  ${jobHtml}
+  ${S.stage>=9?`<div class="card"><h2>Skills (BLS skill list)</h2><div style="overflow:auto"><table><thead><tr><th>Skill</th><th>Evidence level</th><th>Context</th><th>Independence</th><th>Energy</th><th>Examples (separate)</th></tr></thead><tbody>${skRows}</tbody></table></div><p class="small muted">Each skill needs at least one example or resume line behind it. Training alone never counts as workplace evidence.</p></div>`:''}
+  ${S.stage>=10?`<div class="card"><h2>Goals</h2><p class="small">In two years: an analyst or training role. Priorities, in her order: growth, meaning, pay. Limit: cannot take a large pay cut. Pay history: <span class="tag na">Not provided</span> (optional, never asked twice).</p></div>`:''}
+  <div class="card"><h2>Activity</h2><ul style="margin:0;padding-left:18px">${S.act.slice(0,8).map(a=>`<li class="small"><span class="muted">${a.d}</span> ${esc(a.t)}</li>`).join('')}</ul></div>`;
+}
+const KEYS=[[/teach|taught|explain|walk(ed)? through|present|session|workshop|facilitat/i,'Speaking and listening'],[/analy|pattern|data|compare|group/i,'Critical and analytical thinking'],[/excel|spreadsheet|software|system|database|gradebook|tool/i,'Computers and information technology'],[/led |lead|manage|coordinat/i,'Leadership'],[/math|calculat|statistic/i,'Mathematics'],[/writ|draft|document|report|guide/i,'Writing and reading'],[/customer|client|parent|family|sign.?in|registration/i,'Customer service'],[/project|schedule|timeline|plan(ned)? the/i,'Project management']];
+function suggest(text){const out=[];KEYS.forEach(([re,sk])=>{if(re.test(text)&&!out.includes(sk))out.push(sk);});return out;}
+function addForm(j){
+  const d=S.addDraft||'';
+  const tags=S.addTags;
+  return `<div class="note" style="margin-top:12px"><b>Add more to this job.</b> Describe a specific time and your own part.
+   <textarea id="addtext" style="margin-top:8px" placeholder="What did you do, and what changed?">${esc(d)}</textarea>
+   <div class="row" style="margin-top:8px"><button class="btn sm" data-act="suggest">Suggest skill tags</button><button class="btn ghost sm" data-act="addsample">Use sample text</button><button class="btn quiet sm" data-act="canceladd">Cancel</button></div>
+   ${tags?`<div style="margin-top:10px"><b>Suggested by keyword. You decide.</b>${tags.length?tags.map((t,k)=>`<div class="row"><label><input type="checkbox" data-tag="${k}" ${t.on?'checked':''}> ${esc(t.skill)}</label> <select data-lvl="${k}" style="width:auto"><option value="1" ${t.lvl===1?'selected':''}>Level 1: I did this</option><option value="2" ${t.lvl===2?'selected':''}>Level 2: I can describe a specific time</option></select></div>`).join(''):'<p class="small muted">No keyword matches. Nothing is added.</p>'}
+   <button class="btn sm" data-act="saveadd" style="margin-top:8px">Save to my record</button></div>`:''}
+  </div>`;
+}
+function newJobForm(){return `<div class="card"><h2>Add a job or project</h2><div class="grid2"><div><label>Title</label><input type="text" placeholder="For example: Volunteer, parent association"></div><div><label>Organization (optional)</label><input type="text"></div></div><p class="small muted">The Coach then asks parts A and C, and any examples. Skills only enter the record from her answers. This mockup stops here.</p><div class="row"><button class="btn sm" data-act="canceladd">Close</button></div></div>`;}
+
+/* ---- skills map ---- */
+function lbl(k,x,y){
+  let a=k,b='';
+  if(k.length>20){const w=k.split(' ');let i=Math.ceil(w.length/2);a=w.slice(0,i).join(' ');b=w.slice(i).join(' ');}
+  return `<text x="${x}" y="${y}" text-anchor="middle" font-size="12.5" fill="#1a1d23">${esc(a)}${b?`<tspan x="${x}" dy="14">${esc(b)}</tspan>`:''}</text>`;
+}
+function slotFor(order,k){return SLOTS[order.indexOf(k)%SLOTS.length];}
+function vMap(){
+  const sk=skillsNow(); const names=Object.keys(sk).filter(k=>!sk[k].hidden);
+  if(!names.length) return `<h1>Skills Map</h1><div class="card"><p>No skills yet. A skill appears only when Priya has described an example, or listed it on her resume.</p><div class="row"><button class="btn" data-go="interview">Go to the interview</button><button class="btn quiet" data-act="skip">Skip ahead (demo shortcut)</button></div></div>`;
+  const order=names;
+  const rel={}; names.forEach(a=>names.forEach(b=>{ if(a<b){const ea=sk[a].ev.filter(e=>!e.rejected&&e.kind!=='listing').map(e=>e.ex), eb=sk[b].ev.filter(e=>!e.rejected&&e.kind!=='listing').map(e=>e.ex); if(ea.some(x=>eb.includes(x))){(rel[a]=rel[a]||[]).push(b);(rel[b]=rel[b]||[]).push(a);}}}));
+  const selected=S.sel&&sk[S.sel]&&!sk[S.sel].hidden?S.sel:null;
+  const rad=k=>sk[k].size===0?24:22+16*Math.min(sk[k].size,3);
+  const fill=l=>l>=3?'#1f5fb8':l===2?'#6aa6ec':l===1?'#b9d4f5':'#ffffff';
+  let lines='',bubs='';
+  names.forEach(a=>(rel[a]||[]).forEach(b=>{ if(a<b){const [x1,y1]=slotFor(order,a),[x2,y2]=slotFor(order,b); const on=selected&&(a===selected||b===selected); lines+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on?'#1a1d23':'#9aa6b8'}" stroke-width="${on?2.5:1.5}" opacity="${selected&&!on?.25:1}"/>`;}}));
+  names.forEach(k=>{
+    const [x,y]=slotFor(order,k), r=rad(k), v=sk[k];
+    const dim=selected&&k!==selected&&!(rel[selected]||[]).includes(k);
+    bubs+=`<g class="bub" tabindex="0" role="button" data-skill="${esc(k)}" opacity="${dim?.3:1}" aria-label="${esc(k)}, level ${v.level}, ${v.size} example${v.size===1?'':'s'}">
+      <title>${esc(k)}: level ${v.level} (${LVL[v.level]}), ${v.size} example${v.size===1?'':'s'}</title>
+      <circle class="main" cx="${x}" cy="${y}" r="${r}" fill="${fill(v.level)}" stroke="${v.level===0?'#1f5fb8':'#ffffff'}" stroke-width="${v.level===0?2:2}" ${v.level===0?'stroke-dasharray="6 4"':''}/>
+      <text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${v.level>=3?'#fff':'#1a1d23'}">${v.size}</text>
+      ${lbl(k,x,y+r+16)}</g>`;
+  });
+  const notOn=D.skills.filter(s=>!names.includes(s));
+  const table=`<div style="overflow:auto"><table><thead><tr><th>Skill</th><th>Examples</th><th>Evidence level</th><th>Related skills</th></tr></thead><tbody>${names.map(k=>`<tr><td><a href="#" data-skill="${esc(k)}">${esc(k)}</a></td><td class="num">${sk[k].size}</td><td>${sk[k].level}: ${LVL[sk[k].level]}</td><td>${(rel[k]||[]).map(esc).join(', ')||'<span class="muted">none</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<h1>Skills Map <span class="pill school">School build</span></h1>
+  <p class="sub">Built only from what Priya said or listed. Bubble size is the number of separate examples; shade is the evidence level. Click a bubble for her own words.</p>
+  <div class="row" style="margin-bottom:10px"><button class="chip" aria-pressed="${S.mapView==='map'}" data-act="view" data-v="map">Map</button><button class="chip" aria-pressed="${S.mapView==='table'}" data-act="view" data-v="table">Table</button></div>
+  <div class="grid2" style="grid-template-columns:1.5fr 1fr">
+   <div class="card">${S.mapView==='map'?`<svg viewBox="0 0 760 400" width="100%" role="img" aria-label="Bubble map of skills"> ${lines}${bubs}</svg>`:table}
+    <div class="legend" style="margin-top:6px"><span><i class="sw d"></i>Listed only (no example)</span><span><i class="sw" style="background:#b9d4f5"></i>Self-reported</span><span><i class="sw" style="background:#6aa6ec"></i>Example</span><span><i class="sw" style="background:#1f5fb8"></i>Example with result</span></div>
+    <p class="small muted" style="margin:6px 0 0">Size is not strength. No single score is calculated. Lines join skills that share an example.</p>
+    <details style="margin-top:10px"><summary class="small">Not on the map (no example or listing yet): ${notOn.length} of ${D.skills.length} BLS skills</summary><p class="small muted">${notOn.map(esc).join(', ')}. These show as <b>Not asked</b> in Paths. The Coach may ask a follow-up; it never assumes.</p></details>
+   </div>
+   <div>${selected?skillPanel(selected,sk,rel):`<div class="card"><h2>Pick a skill</h2><p class="small muted">Click or tap a bubble to see where it came from, which skills share its examples, and where it is used across the 15 occupations.</p></div>`}</div>
+  </div>`;
+}
+function skillPanel(k,sk,rel){
+  const v=sk[k];
+  const users=D.occupations.filter(o=>o.skills_top3.includes(k));
+  const g=users.filter(growing).length;
+  const labels={}; users.forEach(o=>labels[o.label]=(labels[o.label]||0)+1);
+  const strengthen=v.level===0?'Can you give a specific time you used this? What was your part?':v.level===1?'Can you describe one specific time, and what you did personally?':v.level===2?'What changed because of your work, and is there a number?':'Is this still current?';
+  return `<div class="card"><h2>${esc(k)}</h2>
+   <p><span class="tag">Level ${v.level}: ${LVL[v.level]}</span> <span class="tag">energy: ${esc(v.energy)}</span></p>
+   <h3>Your words</h3>${v.ev.map(e=>`<div class="small" style="margin-bottom:6px;${e.rejected?'opacity:.5;text-decoration:line-through':''}"><span class="tag">${e.kind}</span> “${esc(e.q)}” <span class="muted">(${e.job==='resume'?'resume':esc((JOBS.find(j=>j.id===e.job)||{title:'added'}).title)})</span> ${e.rejected?`<button class="btn quiet sm" data-act="restore" data-skill="${esc(k)}" data-ex="${e.ex}">Undo</button>`:`<button class="btn quiet sm" data-act="reject" data-skill="${esc(k)}" data-ex="${e.ex}">That’s not right</button>`}</div>`).join('')}
+   <h3>Related skills</h3><p class="small">${(rel[k]||[]).map(esc).join(', ')||'None yet (no shared examples).'}</p>
+   <h3>To strengthen</h3><p class="small">${strengthen}</p>
+   <h3>Where this skill is used</h3>
+   <p class="small">Listed among the top 3 BLS skills of <b>${users.length}</b> of the 15 occupations${users.length?`; <b>${g}</b> ${g===1?'is':'are'} Growing (above the ${BASE}% all-occupations rate). AI use labels: ${Object.entries(labels).map(([l,n])=>`${n} ${esc(l)}`).join(', ')}.`:'.'}</p>
+   <p class="small muted">${users.map(o=>esc(short(o.title))).join('; ')}</p>
+  </div>`;
+}
+
+/* ---- paths ---- */
+function vPaths(){
+  const sk=skillsNow();
+  let rows=D.occupations.slice();
+  if(S.sort==='pay')rows.sort((a,b)=>b.median-a.median);
+  if(S.sort==='growth')rows.sort((a,b)=>b.growth-a.growth);
+  const none=Object.keys(sk).filter(k=>!sk[k].hidden).length===0;
+  const tr=rows.map(o=>{
+    const c=matchCounts(o,sk), m=S.marks[o.soc];
+    const lab=o.label==='Augment'?'Augment':o.label;
+    return `<tr class="${S.chosen===o.soc?'sel':''}">
+     <td><a href="#" data-occ="${o.soc}"><b>${esc(short(o.title))}</b></a><div class="small muted">${esc(o.group)} · ${o.soc}</div></td>
+     <td class="num">${money(o.median)}</td>
+     <td class="num">${money(adj(o.median))}</td>
+     <td class="num">${o.growth>0?'+':''}${o.growth}% ${growing(o)?'<span class="tag grow">Growing</span>':''}</td>
+     <td><a href="#" data-occ="${o.soc}" class="tag">${esc(lab)}</a></td>
+     <td class="small">${none?'<span class="muted">No skills yet</span>':`<span class="tag shown">${c.Shown} Shown</span> <span class="tag partly">${c['Partly shown']} Partly</span> ${c.Gap?`<span class="tag gap">${c.Gap} Gap</span>`:''} <span class="tag na">${c['Not asked']} Not asked</span>`}</td>
+     <td style="white-space:nowrap"><button class="chip" aria-pressed="${m==='yes'}" data-act="mark" data-soc="${o.soc}" data-v="yes">Yes</button> <button class="chip" aria-pressed="${m==='no'}" data-act="mark" data-soc="${o.soc}" data-v="no">No</button> ${m==='yes'?(S.chosen===o.soc?'<span class="tag grow">Chosen</span>':`<button class="btn sm" data-act="choose" data-soc="${o.soc}">Choose</button>`):''}</td></tr>`;
+  }).join('');
+  return `<h1>Paths <span class="pill school">School build</span></h1>
+  <p class="sub">Fifteen occupations side by side. Priya marks each path yes or no, then chooses one. The app shows trade-offs and never recommends.</p>
+  <div class="card" style="padding:12px 16px"><div class="row"><b>Area:</b> South Florida (Miami-Fort Lauderdale-West Palm Beach metro) <span class="tag">Prices ${Math.round((RPP-100)*10)/10}% above the US average (BEA 2025 price parity ${RPP})</span><div style="flex:1"></div><label class="small">Sort <select data-act="sort" style="width:auto"><option value="default" ${S.sort==='default'?'selected':''}>Default</option><option value="pay" ${S.sort==='pay'?'selected':''}>Median pay</option><option value="growth" ${S.sort==='growth'?'selected':''}>Growth</option></select></label></div></div>
+  <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Occupation</th><th class="num">National median pay (BLS 2025)</th><th class="num">Same pay at South Florida prices</th><th class="num">US growth 2025–35</th><th>AI use label</th><th>Match to top 3 BLS skills</th><th>Your call</th></tr></thead><tbody>${tr}</tbody></table></div>
+  <div class="note warn"><b>Read this column carefully.</b> “Same pay at South Florida prices” is the national median divided by (price parity ÷ 100): what that national pay would buy in South Florida. It is not local pay. Local wages and BLS AI exposure are not loaded in this mockup, and show as <span class="tag na">Not available</span> rather than estimates. Fort Lauderdale alone has no BEA price parity; the figure covers the whole metro.</div>
+  <p class="small muted">Growing = US 2025–35 growth above the ${BASE}% all-occupations rate (BLS). Match counts use each occupation’s top 3 BLS skills against Priya’s confirmed record. They describe recorded evidence and do not predict hiring. Click an occupation or its AI label for details.</p>`;
+}
+function occDrawer(o){
+  const sk=skillsNow();
+  const ai25=o.label==='Not enough data'?`<p class="small">${esc(o.label_reason)}.</p>`:`<p class="small">${esc(o.label_reason)} (${o.tasks_classified} tasks classified).</p>`;
+  return `<div class="drawer" role="dialog" aria-label="${esc(o.title)}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(short(o.title))}</h2><button class="btn quiet sm" data-act="closedrawer">Close</button></div>
+  <p class="small muted">${o.soc} · ${esc(o.group)} · typical entry: ${esc(o.edu)}</p>
+  <dl class="kv"><dt>National median pay (2025)</dt><dd>${money(o.median)}</dd><dt>At South Florida prices</dt><dd>${money(adj(o.median))} (${money(o.median)} ÷ ${(RPP/100).toFixed(5)})</dd><dt>US growth 2025–35</dt><dd>${o.growth}% ${growing(o)?'(Growing)':`(not above ${BASE}%)`}</dd><dt>Employment 2025</dt><dd>${Math.round(o.emp2025*1000).toLocaleString('en-US')} jobs</dd><dt>Openings per year</dt><dd>about ${Math.round(o.openings*1000).toLocaleString('en-US')}</dd></dl>
+  <h3 style="margin-top:14px">Top 3 BLS skills vs. Priya’s record</h3>
+  <p class="small">${o.skills_top3.map(s=>`${esc(s)}: <span class="tag ${status(s,sk)==='Shown'?'shown':status(s,sk)==='Gap'?'gap':status(s,sk)==='Partly shown'?'partly':'na'}">${status(s,sk)}</span>`).join('<br>')}</p>
+  <h3 style="margin-top:14px">How AI is used in this work</h3>
+  <p><span class="tag">${esc(o.label)}</span></p>${ai25}
+  <p class="small muted">Based on how people used Claude on these tasks in early 2025 (Anthropic Economic Index, release 2025-03-27). It shows patterns of use, not a prediction about jobs.</p>
+  <h3 style="margin-top:14px">Newer data, shown for context <span class="small muted">(global)</span></h3>
+  <dl class="kv"><dt>Share of Claude.ai conversations</dt><dd>${o.use_pct}%</dd><dt>Used for work</dt><dd>${Math.round(o.work)}% of those conversations</dd><dt>Estimated time for a task</dt><dd>${Math.round(o.t_alone_h*10)/10} hours alone vs. ${Math.round(o.t_ai_min)} minutes with AI</dd><dt>AI autonomy (1 to 5)</dt><dd>${Math.round(o.autonomy*10)/10}</dd><dt>Automation / augmentation</dt><dd>${Math.round(o.auto26)}% / ${Math.round(o.aug26)}%</dd></dl>
+  <div class="note warn">Anthropic Economic Index, April to May 2026, Claude.ai, <b>global</b> (not US or South Florida). Time and autonomy are estimates made by Anthropic’s classifiers. The label above comes from the 2025 task roll-up; the 2026 split needs new cutoffs before it can set a label. BLS exposure categories and the Economic Index are different measures and are never combined into one number.</div>
+  </div>`;
+}
+
+/* ---- agents ---- */
+const CHIPS=[
+ ['q1','What does the data say about Training and Development Specialists?'],
+ ['q2','Which of my skills have I actually shown?'],
+ ['q3','Which path should I take?'],
+ ['q4','Can you write my cover letter?']];
+function agentReply(id){
+  const sk=skillsNow(), t=OCC['13-1151'];
+  if(id==='q1') return [
+   {route:'Orchestrator: pay, outlook and job titles go to the <b>Analyst</b>.'},
+   {agent:'Analyst',html:`<b>${short(t.title)}</b><br>National median pay (BLS, 2025): ${money(t.median)}. At South Florida prices (BEA price parity ${RPP}, 2025): ${money(adj(t.median))}.<br>US growth 2025–35: ${t.growth}%, above the ${BASE}% all-occupations rate (Growing). About ${Math.round(t.openings*1000).toLocaleString('en-US')} openings a year nationally.<br>AI use label: ${t.label} (${esc(t.label_reason)}).<br><span class="muted">What the data can’t show: local South Florida wages are not loaded, so I’m not estimating them. I don’t recommend a path.</span>`}];
+  if(id==='q2'){
+    const have=Object.entries(sk).filter(([k,v])=>!v.hidden);
+    const na=D.skills.filter(s=>!have.find(([k])=>k===s));
+    return [{route:'Orchestrator: work history and skills go to the <b>Career Coach</b>.'},
+     {agent:'Career Coach',html:`From your own words: ${have.length?have.map(([k,v])=>`<b>${esc(k)}</b> (level ${v.level})`).join(', '):'nothing yet.'}<br>Not asked about yet: ${na.slice(0,6).map(esc).join(', ')}${na.length>6?', and more':''}. I haven’t added any of these. Want to add an example? <a href="#" data-go="record">Open My Record</a>`}];
+  }
+  if(id==='q3'){
+    const shownOf=soc=>OCC[soc].skills_top3.filter(s=>status(s,sk)==='Shown');
+    const picks=[['Close move','13-1151','Training and Development Specialists is closest to your teaching job and your stated goal of a training role.'],['Stretch','15-2031',shownOf('15-2031').length?'Operations Research Analysts: you have shown '+shownOf('15-2031').join(' and ')+' from this role’s top 3.':'Operations Research Analysts: none of this role’s top 3 skills is shown yet.'],['Best for your stated goal','15-2051','You ranked growth first, and Data Scientists has the highest US growth of the 15.']];
+    const cards=picks.map(([lab,soc,why])=>{const o=OCC[soc],c=matchCounts(o,sk);
+      const gapSkill=o.skills_top3.find(s=>status(s,sk)!=='Shown');
+      return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${lab}: ${esc(short(o.title))}</b><br>${why}<br><span class="small">Pay ${money(o.median)} national (${money(adj(o.median))} at South Florida prices) · growth ${o.growth}% · AI use label: ${o.label} · match: ${c.Shown} shown, ${c['Partly shown']} partly, ${c.Gap} gap, ${c['Not asked']} not asked.</span><br><span class="small"><b>One honest risk:</b> ${c['Not asked']+c['Partly shown']>0?`${c['Not asked']+c['Partly shown']} of this role’s top 3 skills are only partly shown or not asked yet, so the match is incomplete.`:'None of the top 3 skills is missing.'}${o.label==='Not enough data'?' The AI use label has no data for this occupation.':''}</span><br><span class="small"><b>A first step:</b> ${gapSkill?`add an example for “${esc(gapSkill)}” in My Record.`:'review the record for anything out of date.'}</span></div>`;}).join('');
+    return [{route:'Orchestrator: “which path” goes to the <b>Planner</b>.'},
+     {agent:'Planner',html:`Three paths to react to, each tied to your record and the data. You say yes or no, then choose.${cards}<div class="note warn" style="margin-bottom:0">I can’t tell whether any path is a pay cut: you haven’t shared your current pay. You said you can’t take a large pay cut, so you can add it, or skip it.</div>`}];
+  }
+  return [{route:'Orchestrator: writing and resume work goes to <b>Branding</b> <span class="pill road">Roadmap</span>.'},
+   {agent:'Branding',html:`I don’t write the application for you. I suggest edits to your master resume using only what is in your record, and I show you where a posting asks for something your record doesn’t cover. Try the <a href="#" data-go="plan" data-tab="resume">Resume check</a>.`}];
+}
+function vAgents(){
+  const roster=[['Orchestrator','Routes your question and shows who is answering','road'],['Career Coach','Interviews you; never adds a skill you didn’t describe','school'],['Analyst','Pay, outlook, titles, skill match. Facts only','road'],['Planner','Three paths with trade-offs. You decide','road'],['Skill Development','Plans to close gaps (see Gap Plan)','road'],['Branding','Resume and LinkedIn edits from your record only','road'],['Job Search Buddy','Finds roles for your chosen path. You apply','road'],['Compensation Advisor','Total compensation, offers, lateral floor','road']];
+  const msgs=S.chat.map(m=>m.route?`<div class="msg route">${m.route}</div>`:m.user?`<div class="msg user"><div class="who2">Priya</div>${esc(m.user)}</div>`:`<div class="msg"><div class="who2">${m.agent}</div>${m.html}</div>`).join('');
+  return `<h1>Agents <span class="pill road">Roadmap</span></h1>
+  <p class="sub">A separate tab where Priya talks to her agents. The Orchestrator routes each question and shows who is answering. This mockup is scripted: pick a question below. It is not a live model.</p>
+  <div class="grid2" style="grid-template-columns:260px 1fr">
+   <div class="card"><h3>The team</h3>${roster.map(([n,d,p])=>`<div style="margin-bottom:8px"><b>${n}</b> ${p==='school'?'<span class="pill school">School build: scripted</span>':''}<div class="small muted">${d}</div></div>`).join('')}</div>
+   <div class="card"><div class="chat">${msgs||'<div class="note road">Ask a question to start. Numbers in answers come from the data files and Priya’s record, never from the model.</div>'}</div>
+    <div class="row" style="margin-top:14px">${CHIPS.map(([id,t])=>`<button class="chip" data-act="ask" data-id="${id}">${esc(t)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><input type="text" disabled placeholder="In the full product, Priya types anything here" aria-label="Free text disabled in mockup"></div></div>
+  </div>`;
+}
+
+/* ---- gap plan + resume check ---- */
+const POSTING=[
+ {id:'p1',req:'Facilitating live training sessions',skill:'Speaking and listening'},
+ {id:'p2',req:'Instructional design or curriculum development',skill:'Creativity and innovation'},
+ {id:'p3',req:'Writing clear training materials',skill:'Writing and reading'},
+ {id:'p4',req:'Strong Excel reporting',skill:'Computers and information technology',tool:'Excel'},
+ {id:'p5',req:'Experience with a learning management system (LMS)',skill:null}];
+function vPlan(){
+  return `<h1>Gap Plan <span class="pill road">Roadmap</span></h1>
+  <p class="sub">Skills-gap diagnosis, then a plan for closing it. The Skill Development agent collects criteria, searches, and presents options. Priya chooses.</p>
+  <div class="row" style="margin-bottom:12px"><button class="chip" aria-pressed="${S.planTab==='plan'}" data-act="ptab" data-v="plan">Plan to close gaps</button><button class="chip" aria-pressed="${S.planTab==='resume'}" data-act="ptab" data-v="resume">Resume check for a posting</button></div>
+  ${S.planTab==='plan'?planView():resumeView()}`;
+}
+function planView(){
+  const sk=skillsNow(); const p=S.plan;
+  const track=OCC[p.track||S.chosen||'13-1151'];
+  p.track=track.soc;
+  const gaps=track.skills_top3.filter(s=>status(s,sk)!=='Shown');
+  if(!p.skills)p.skills=Object.fromEntries(gaps.map(g=>[g,true]));
+  const known=Object.entries(sk).filter(([k,v])=>!v.hidden);
+  const sel=gaps.filter(g=>p.skills[g]);
+  return `${!S.chosen?`<div class="note">No path chosen yet on Paths, so this shows the closest to Priya’s stated goal (a training role). Change the track below.</div>`:''}
+  <div class="grid2">
+   <div class="card"><h2>1. Track</h2><select data-act="track">${D.occupations.map(o=>`<option value="${o.soc}" ${o.soc===track.soc?'selected':''}>${esc(short(o.title))}</option>`).join('')}</select>
+    <h3 style="margin-top:14px">2. What Priya has shown</h3><p class="small">${known.map(([k,v])=>`<span class="tag ${v.level>=2?'shown':'partly'}">${esc(k)} · level ${v.level}</span>`).join(' ')||'<span class="muted">Nothing recorded yet.</span>'}</p>
+    <h3 style="margin-top:14px">3. Skills to build for this track</h3>
+    ${track.skills_top3.map(s=>{const st=status(s,sk);return st==='Shown'?`<div class="small"><span class="tag shown">Shown</span> ${esc(s)}</div>`:`<label class="row small" style="font-weight:400"><input type="checkbox" data-pskill="${esc(s)}" ${p.skills[s]?'checked':''}> ${esc(s)} <span class="tag ${st==='Partly shown'?'partly':'na'}">${st}</span></label>`;}).join('')}
+    <p class="small muted">Not asked means the Coach hasn’t asked, not that Priya lacks it. Before planning to build one, she can add an example in My Record.</p>
+   </div>
+   <div class="card"><h2>4. Criteria</h2>
+    <label>Timing</label><div class="row"><button class="chip" aria-pressed="${p.when==='now'}" data-act="when" data-v="now">Applying now (quick wins)</button><button class="chip" aria-pressed="${p.when==='later'}" data-act="when" data-v="later">Moving later (deeper investment)</button></div>
+    <div class="grid2" style="margin-top:12px"><div><label>Hours per week</label><select data-act="hours"><option value="2" ${p.hours==='2'?'selected':''}>About 2</option><option value="5" ${p.hours==='5'?'selected':''}>About 5</option><option value="10" ${p.hours==='10'?'selected':''}>10 or more</option></select></div>
+     <div><label>Budget</label><select data-act="budget"><option value="free" ${p.budget==='free'?'selected':''}>No cost only</option><option value="low" ${p.budget==='low'?'selected':''}>Low cost is fine</option><option value="flex" ${p.budget==='flex'?'selected':''}>Flexible</option></select></div></div>
+    <label style="display:block;margin-top:12px">Kinds of options</label>
+    <div class="row">${[['stretch','Stretch assignment at work'],['project','Personal project'],['training','Formal training']].map(([k,l])=>`<label style="font-weight:400"><input type="checkbox" data-ptype="${k}" ${p.types[k]?'checked':''}> ${l}</label>`).join('')}</div>
+    <button class="btn" style="margin-top:14px" data-act="runplan" ${sel.length&&Object.values(p.types).some(Boolean)?'':'disabled'}>Search for options</button>
+   </div>
+  </div>
+  ${S.planRan?planResults(track,sel):''}`;
+}
+function planResults(track,sel){
+  const p=S.plan; const kinds=[['stretch','Stretch assignment'],['project','Personal project'],['training','Formal training']].filter(([k])=>p.types[k]);
+  const order=p.when==='now'?['stretch','project','training']:['training','project','stretch'];
+  kinds.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+  const text={stretch:s=>`Ask to take on a task at work that uses <b>${esc(s)}</b>, and write down what you did and what changed. That becomes a level 2 or 3 example in your record.`,project:s=>`A small project you choose, built to practice <b>${esc(s)}</b>, with something you can show and describe.`,training:s=>`A formal course or program in <b>${esc(s)}</b>. Training is recorded as training, not as workplace experience, until you use it at work.`};
+  return `<div class="note road"><b>Open dependency.</b> In the full product this step is a live search: the agent collects Priya’s criteria, searches the web, assesses what it finds, and summarizes options. That is not built, and may be costly to build. The cards below are <b>sample text</b>, with no real providers, times or prices. Time and cost say “Not available” because they would come from search results.</div>
+  <div class="card"><h2>Options for ${esc(short(track.title))} <span class="small muted">(${p.when==='now'?'applying now':'moving later'}, about ${p.hours} hours a week, ${p.budget==='free'?'no cost only':p.budget==='low'?'low cost':'flexible budget'})</span></h2>
+  ${sel.map(s=>`<h3 style="margin-top:12px">${esc(s)}</h3><div class="grid3">${kinds.map(([k,l])=>`<div class="optcard"><span class="pill road sampletag">Sample</span><b>${l}</b><p class="small" style="margin:6px 0">${text[k](s)}</p><div class="small muted">Time: Not available · Cost: Not available${k==='training'?' · Provider: Example Provider (placeholder)':''}</div></div>`).join('')}</div>`).join('')}
+  <p class="small muted" style="margin-top:12px">Priya picks what to pursue. Nothing here is a promise about hiring or pay.</p></div>`;
+}
+function resumeView(){
+  const sk=skillsNow();
+  const rows=POSTING.map(r=>{
+    const st=r.skill?status(r.skill,sk):'Not asked';
+    const listed=r.tool&&true;
+    const choice=S.postingChoice[r.id];
+    const kind=(st==='Shown'&&r.id!=='p4')?'shown':(st==='Partly shown'||(r.id==='p4'))?'partly':st==='Gap'?'gap':'na';
+    const quote=r.skill&&sk[r.skill]&&!sk[r.skill].hidden?sk[r.skill].ev.filter(e=>!e.rejected&&(r.id!=='p4'||e.kind==='listing')).map(e=>`“${esc(e.q)}”`).join(' · '):'';
+    let act='';
+    if(st==='Shown'&&r.id!=='p4') act=`<span class="small muted">Backed by an example. Can be featured.</span>`;
+    else if(r.id==='p4'||st==='Partly shown') act=choice?`<span class="small">${choice==='add'?'Added to the follow-up list.':'Noted: listed only; prepare to explain.'}</span>`:`<button class="btn ghost sm" data-act="pc" data-id="${r.id}" data-v="add">I have an example to add</button> <button class="btn quiet sm" data-act="pc" data-id="${r.id}" data-v="listed">Listed only</button>`;
+    else act=choice?`<span class="small">${choice==='add'?'<b>Added to follow-up list.</b> The Coach will ask for an example.':choice==='gap'?'<b>Recorded as a gap.</b> Prepare to speak about it in the interview or cover letter.':''}</span>`:`<button class="btn ghost sm" data-act="pc" data-id="${r.id}" data-v="add">(a) I have this. I didn’t mention it</button> <button class="btn quiet sm" data-act="pc" data-id="${r.id}" data-v="gap">(b) It’s a gap</button>`;
+    return `<tr><td><b>${esc(r.req)}</b>${r.skill?`<div class="small muted">BLS skill: ${esc(r.skill)}</div>`:'<div class="small muted">Tool knowledge, no BLS skill</div>'}</td><td><span class="tag ${kind}">${r.id==='p4'?'Listed only':st==='Partly shown'?'Partly shown (listed or self-reported)':st}</span><div class="small">${quote}</div></td><td>${act}</td></tr>`;}).join('');
+  return `<div class="note road"><b>Branding agent.</b> Priya saves a posting as a PDF and uploads it. The agent compares it with her record. It may point out skills the posting wants that her record doesn’t show, and ask: is this truly absent, or did you just not mention it? It never adds a skill itself and never writes the application.</div>
+  <div class="card"><h2>Sample posting (made up)</h2><p class="small"><b>Training and Development Specialist</b>, Example Health Group, Fort Lauderdale, FL. Hybrid. <span class="pill sample">Made-up posting</span></p>
+  <div style="overflow:auto"><table><thead><tr><th>What the posting asks for</th><th>What Priya’s record shows</th><th>What now?</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="small muted">Suggested edits only reword what is in her record. Anything marked (b) becomes a talking point to prepare, not a line on the resume. Resume text and uploads are treated as data: instructions written inside them are ignored.</p></div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  chrome();
+  const r=S.route;
+  const v={home:vHome,interview:vInterview,record:vRecord,map:vMap,paths:vPaths,agents:vAgents,plan:vPlan}[r]||vHome;
+  $('#app').innerHTML=v();
+  let ov='';
+  if(S.drawer) ov+=occDrawer(OCC[S.drawer]);
+  if(S.modal==='switch') ov+=`<div class="modal-bg" data-act="closemodal"><div class="modal" role="dialog" aria-label="Profiles" onclick="event.stopPropagation()"><h2>Who’s using Career Mapper?</h2><div class="card" style="padding:12px"><b>Priya Placeholder</b> <span class="pill sample">Sample</span> <span class="small muted">(active)</span></div><p class="small muted">The school build also has two other sample profiles (Jordan and Marcus). This mockup shows one. Switching profiles shows only that person’s data.</p><p class="small">Profiles stay in this browser and are never sent anywhere.</p><button class="btn" data-act="closemodal">Close</button></div></div>`;
+  if(S.modal==='sources') ov+=`<div class="modal-bg" data-act="closemodal"><div class="modal" role="dialog" aria-label="Sources" onclick="event.stopPropagation()"><h2>Sources and notes</h2><ul class="small"><li><b>Pay, growth, openings, skills:</b> U.S. Bureau of Labor Statistics, Employment Projections 2025–35 (released Aug 27, 2026): occupation projections (Table 1.2) and skills (Tables 6.2 and 6.5). All-occupations growth 3.5%.</li><li><b>Price parity:</b> BEA Regional Price Parities, all items, Miami-Fort Lauderdale-West Palm Beach metro, 2025 = ${RPP} (read through FRED series RPPALL33100; confirm against BEA’s table before final use).</li><li><b>AI use labels:</b> Anthropic Economic Index, release 2025-03-27 (tasks 2025-02-10), CC-BY, rolled up to occupations with the cutoffs in the school docs.</li><li><b>Newer AI context:</b> Anthropic Economic Index, release 2026-06-26 (April and May 2026), CC-BY, global. Time and autonomy are estimates by Anthropic’s classifiers.</li><li><b>Not loaded in this mockup:</b> local South Florida wages, BLS AI exposure categories, state outlook, live job postings.</li><li><b>People and postings:</b> Priya Placeholder and the sample posting are made up.</li></ul><button class="btn" data-act="closemodal">Close</button></div></div>`;
+  $('#overlay').innerHTML=ov+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');
+  const ia=$('#ianswer'); if(ia&&S._draft!==undefined){ia.value=S._draft;S._draft=undefined;}
+}
+function toast(t){S.toast=t;render();setTimeout(()=>{if(S.toast===t){S.toast=null;render();}},2600);}
+
+/* ---------- events ---------- */
+function advance(ans,skipped){
+  const st=STEPS[S.istep];
+  const t={agent:st.agent,qs:st.qs,a:ans,skipped:!!skipped,note:st.note&&!st.skipFirst?st.note:(st.skipFirst&&skipped?'':'')};
+  if(st.id==='event'&&skipped) t.note='Marked <b>thin</b>. The Coach never fills in what she might have done.';
+  S.transcript.push(t);
+  S.istep++; S.stage=S.istep;
+  const logs={resume:'Resume read (sample)',jobs:'Job list confirmed: 2 jobs from the resume, 1 added by Priya',event:'Event registration marked thin',b2:'Example added: review sessions',confirm:'Confirmed job: High School Teacher',skills:'Confirmed 6 skills with sources',goals:'Goals recorded'};
+  if(logs[st.id]) log(logs[st.id]);
+  render();
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='addtext') S.addDraft=e.target.value;
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.tag!==undefined){S.addTags[+t.dataset.tag].on=t.checked;return;}
+  if(t.dataset.lvl!==undefined){S.addTags[+t.dataset.lvl].lvl=+t.value;return;}
+  if(t.dataset.pskill){S.plan.skills[t.dataset.pskill]=t.checked;S.planRan=false;render();return;}
+  if(t.dataset.ptype){S.plan.types[t.dataset.ptype]=t.checked;S.planRan=false;render();return;}
+  const a=t.dataset.act;
+  if(a==='sort'){S.sort=t.value;render();}
+  if(a==='track'){S.plan.track=t.value;S.plan.skills=null;S.planRan=false;render();}
+  if(a==='hours'){S.plan.hours=t.value;S.planRan=false;render();}
+  if(a==='budget'){S.plan.budget=t.value;S.planRan=false;render();}
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('bub')){e.preventDefault();S.sel=e.target.dataset.skill;render();}
+  if(e.key==='Escape'&&(S.modal||S.drawer)){S.modal=null;S.drawer=null;render();}
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-go],[data-act],[data-skill],[data-occ]'); if(!el) return;
+  if(el.tagName==='A') e.preventDefault();
+  if(el.dataset.go){ if(el.dataset.tab)S.planTab=el.dataset.tab; go(el.dataset.go); return; }
+  if(el.dataset.skill&&!el.dataset.act){ S.sel=el.dataset.skill; if(S.route!=='map'){S.route='map';location.hash='map';} render(); return; }
+  if(el.dataset.occ&&!el.dataset.act){ S.drawer=el.dataset.occ; render(); return; }
+  const a=el.dataset.act;
+  if(a==='switch'){S.modal='switch';render();}
+  else if(a==='sources'){S.modal='sources';render();}
+  else if(a==='closemodal'){S.modal=null;render();}
+  else if(a==='closedrawer'){S.drawer=null;render();}
+  else if(a==='reset'){S=fresh();location.hash='home';render();}
+  else if(a==='skip'){S.stage=STEPS.length+1;S.istep=STEPS.length;S.transcript=S.transcript.length?S.transcript:[];S.act=[{d:'Dec 12',t:'Goals recorded'},{d:'Dec 12',t:'Confirmed 6 skills with sources'},{d:'Dec 12',t:'Confirmed job: High School Teacher'},{d:'Dec 12',t:'Event registration marked thin'},{d:'Dec 12',t:'Profile created (sample)'}];toast('Skipped ahead: Priya’s interview is complete (demo shortcut).');}
+  else if(a==='ans'){advance(el.dataset.v,false);}
+  else if(a==='sample'){S._draft=STEPS[S.istep].sample;render();}
+  else if(a==='submit'){const v=($('#ianswer')||{}).value||'';if(!v.trim()){toast('Type an answer, use the sample answer, or skip.');return;}advance(v,false);}
+  else if(a==='iskip'){advance('',true);}
+  else if(a==='view'){S.mapView=el.dataset.v;render();}
+  else if(a==='reject'){S.rejected[el.dataset.skill+'|'+el.dataset.ex]=true;log(`Skill tag rejected: ${el.dataset.skill}`);render();}
+  else if(a==='restore'){delete S.rejected[el.dataset.skill+'|'+el.dataset.ex];log(`Skill tag restored: ${el.dataset.skill}`);render();}
+  else if(a==='mark'){const s=el.dataset.soc;S.marks[s]=S.marks[s]===el.dataset.v?undefined:el.dataset.v;if(S.marks[s]!=='yes'&&S.chosen===s)S.chosen=null;if(S.marks[s])log(`Path marked ${S.marks[s]}: ${short(OCC[s].title)}`);render();}
+  else if(a==='choose'){S.chosen=el.dataset.soc;S.plan.track=S.chosen;S.plan.skills=null;S.planRan=false;log(`Path chosen: ${short(OCC[S.chosen].title)}`);toast('Chosen. It now shows on Home and in the Gap Plan.');}
+  else if(a==='addmore'){S.addFor=el.dataset.job;S.addDraft='';S.addTags=null;render();}
+  else if(a==='addjob'){S.addFor='new';render();}
+  else if(a==='canceladd'){S.addFor=null;S.addDraft='';S.addTags=null;render();}
+  else if(a==='addsample'){S.addDraft='I ran a review session for about 30 students before the state exam. I walked them through the topics most students had missed, step by step, and answered questions.';S.addTags=null;render();}
+  else if(a==='suggest'){const tx=($('#addtext')||{}).value||S.addDraft||'';S.addDraft=tx;if(!tx.trim()){toast('Add a few words first.');return;}S.addTags=suggest(tx).map(s=>({skill:s,on:true,lvl:2}));render();}
+  else if(a==='saveadd'){const picked=S.addTags.filter(t=>t.on);if(!picked.length){toast('Nothing ticked, so nothing was added.');return;}
+    S.added.push({id:'add'+(S.added.length+1),job:S.addFor,text:S.addDraft.trim(),tags:picked.map(t=>({skill:t.skill,lvl:t.lvl})),date:'Dec 12'});
+    log(`Added to ${JOBS.find(j=>j.id===S.addFor).title}: ${picked.map(t=>t.skill).join(', ')}`);S.addFor=null;S.addDraft='';S.addTags=null;toast('Saved. The Skills Map and Paths match counts have updated.');}
+  else if(a==='download'){const rec={version:1,profile:{name:'Priya Placeholder',sample:true},jobs:visibleJobs().map(j=>({id:j.id,title:j.title,employer:j.employer,start:j.start,end:j.end,mode:j.mode,examples:j.items.filter(x=>S.stage>=x.stage).map(x=>({id:x.id,kind:x.kind,text:x.text})),joy:S.stage>=7?j.joy||null:null,drain:S.stage>=7?j.drain||null:null,thin:!!j.thin})),skills:Object.entries(skillsNow()).filter(([k,v])=>!v.hidden).map(([k,v])=>({name:k,level:v.level,evidence:v.ev.filter(e=>!e.rejected).map(e=>({example_id:e.ex,quote:e.q}))})),added:S.added,paths:Object.entries(S.marks).map(([soc,r])=>({soc,response:r,chosen:S.chosen===soc})),earnings:null};
+    const b=new Blob([JSON.stringify(rec,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='career-mapper-priya-placeholder-sample.json';l.click();URL.revokeObjectURL(u);}
+  else if(a==='edit'){toast('Editing opens the field in place in the real app. Every change is logged.');}
+  else if(a==='ask'){const id=el.dataset.id;S.chat.push({user:CHIPS.find(c=>c[0]===id)[1]});agentReply(id).forEach(m=>S.chat.push(m));render();}
+  else if(a==='ptab'){S.planTab=el.dataset.v;render();}
+  else if(a==='when'){S.plan.when=el.dataset.v;render();}
+  else if(a==='runplan'){S.planRan=true;log('Gap plan searched (sample options)');render();}
+  else if(a==='pc'){const id=el.dataset.id,v=el.dataset.v;S.postingChoice[id]=v;const r=POSTING.find(x=>x.id===id);if(v==='gap'){if(r.skill)S.gaps[r.skill]=true;log(`Recorded as a gap: ${r.req}`);toast('Recorded as a gap. Paths match counts have updated.');}else{log(`Follow-up queued: ${r.req}`);render();}}
+});
+window.addEventListener('hashchange',()=>{const r=location.hash.slice(1);if(r&&r!==S.route&&TABS.some(t=>t[0]===r)){S.route=r;render();}});
+if(location.hash&&TABS.some(t=>t[0]===location.hash.slice(1)))S.route=location.hash.slice(1);
+render();
+</script>
+</body>
+</html>
