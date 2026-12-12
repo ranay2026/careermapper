@@ -54,6 +54,7 @@
       var t = thinText(text); if (!t.text) return; any = true;
       card.appendChild(h("div", { class: "quote" }, tag(kind), " ", t.text, t.thin ? [" ", tag("thin", "thin")] : null));
     }
+    [["first month", "first_month"], ["team and manager", "team_climate"], ["learned from", "learned_from"], ["proudest of", "proudest"], ["went unrecognized", "undersold"], ["what went wrong", "lessons"], ["keep and drop", "keep_drop"], ["benefits", "benefits"], ["pay, looking back", "money_lessons"], ["took with me", "took_with"]].forEach(function (p) { item(p[0], j[p[1]]); });
     item("organization", j.org); item("hired for vs. did", j.hired_vs_did); item("made, ran or improved", j.work_products);
     (j.duties || []).forEach(function (d) { item("in your words", d); });
     (j.accomplishments || []).forEach(function (a) { item("example", [a.problem, a.my_part, a.result].filter(Boolean).join(" ")); });
@@ -173,6 +174,8 @@
       h("label", { for: "gp", text: "What matters most, in order (separate with commas)" }), pri,
       h("label", { for: "gl", text: "What limits your choices (separate with commas)" }), lim,
       h("p", {}, "Pay history: ", paid ? "given in the jobs above" : tag("Not provided", "thin")),
+      [["Role you could land", "level"], ["Timing", "timing"], ["Best environment", "environment"], ["Dealbreakers", "dealbreakers"], ["Pay bars", "money"], ["How you got into this work", "origin_story"], ["Patterns across jobs", "patterns"]]
+        .filter(function (p) { return g[p[1]]; }).map(function (p) { return h("div", { class: "quote" }, tag(p[0]), " ", g[p[1]]); }),
       h("div", { class: "row" }, btn("Save goals", "", function () {
         var split = function (s) { return s.split(",").map(function (x) { return x.trim(); }).filter(Boolean); };
         if (A.editRec(function (r) { r.goals = r.goals || {}; r.goals.two_years = two.value.trim(); r.goals.priorities = split(pri.value); r.goals.limits = split(lim.value); })) A.toast("Saved.");
