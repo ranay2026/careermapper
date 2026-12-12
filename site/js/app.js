@@ -207,7 +207,6 @@
   window.addEventListener("hashchange", function () { window.scrollTo(0, 0); render(); });
 
   /* ---------- 2.1 Profile picker ---------- */
-  var showNew = false;
   function openProfile(id) {
     var s = CM.storage.setActive(id);
     if (!s.ok) { toast(s.error); return; }
@@ -217,39 +216,38 @@
   }
   function picker(app) {
     var list = CM.storage.list();
-    var mode = showNew || !list.length;
     app.appendChild(h("h1", { text: "Who's using Career Mapper?" }));
-    app.appendChild(h("p", { class: "sub", text: "Pick your profile, or make a new one." }));
+    app.appendChild(h("p", { class: "sub", text: "Start your own profile, or open one you made earlier." }));
+    var err = h("div", { class: "err", role: "alert" });
+    var inp = h("input", { type: "text", id: "newname", maxlength: "60", autocomplete: "off" });
+    var create = function () {
+      if (!inp.value.trim()) { err.textContent = "Please type a display name first."; inp.focus(); return; }
+      var r = CM.storage.createProfile(inp.value);
+      if (!r.ok) { err.textContent = r.error; return; }
+      openProfile(r.record.profile.id);
+    };
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") create(); });
+    app.appendChild(h("div", { class: "card start-own" },
+      h("h2", { text: "Start your own profile" }),
+      h("p", { text: "Build a record from scratch. Nothing is pre-filled." }),
+      h("label", { for: "newname", text: "Display name" }), inp,
+      h("p", { class: "small muted", text: "A name is all we need. No password, email, age, address or phone." }),
+      err, h("div", { class: "row" }, btn("Create my own profile", "", create))));
     var card = h("div", { class: "card" });
-    if (list.length) {
+    var addList = function (title, items) {
+      if (!items.length) return;
+      card.appendChild(h("h2", { text: title }));
       var ul = h("ul", { class: "profile-list" });
-      list.forEach(function (p) {
+      items.forEach(function (p) {
         ul.appendChild(h("li", {},
           h("div", {}, h("strong", { text: p.name }), " ", p.sample ? h("span", { class: "pill sample", text: "Sample" }) : null,
             h("div", { class: "small muted", text: "Last used " + (p.updated || "Not available") })),
           btn("Open", "", function () { openProfile(p.id); }, { "aria-label": "Open " + p.name })));
       });
       card.appendChild(ul);
-    }
-    if (mode) {
-      var err = h("div", { class: "err", role: "alert" });
-      var inp = h("input", { type: "text", id: "newname", maxlength: "60", autocomplete: "off" });
-      var create = function () {
-        var r = CM.storage.createProfile(inp.value);
-        if (!r.ok) { err.textContent = r.error; return; }
-        showNew = false; openProfile(r.record.profile.id);
-      };
-      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") create(); });
-      card.appendChild(h("h2", { text: "New profile" }));
-      card.appendChild(h("label", { for: "newname", text: "Display name" }));
-      card.appendChild(inp);
-      card.appendChild(h("p", { class: "small muted", text: "A name is all we need. No password, email, age, address or phone." }));
-      card.appendChild(err);
-      card.appendChild(h("div", { class: "row" }, btn("Create", "", create),
-        list.length ? btn("Cancel", "quiet", function () { showNew = false; render(); }) : null));
-    } else {
-      card.appendChild(h("div", { class: "row" }, btn("New profile", "", function () { showNew = true; render(); })));
-    }
+    };
+    addList("Your profiles", list.filter(function (p) { return !p.sample; }));
+    addList("Sample profiles (made-up people, for trying the app)", list.filter(function (p) { return p.sample; }));
     var more = h("div", { class: "row", style: "margin-top:12px" });
     more.appendChild(fileButton("Load from file", "quiet", function (f) {
       loadFile(f, function (r) { if (!r.ok) toast(r.error); else openProfile(r.id || r.record.profile.id); });

@@ -126,3 +126,4 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
 .gridmap>*,.gridiv>*,.grid2>*{min-width:0}
 .tag.wrap{white-space:normal}
 [hidden]{display:none!important}
+body{overflow-wrap:anywhere}
