@@ -2,7 +2,7 @@
    All logic (calc, storage, matching) lives in CM (core.js). This file only draws and calls CM. */
 (function () {
   "use strict";
-  var App = window.App = { data: null, rec: null, screens: {}, iv: { mode: "full", tries: {}, chat: [], draft: {}, skippedGaps: [], part: {}, thinWarned: null } };
+  var App = window.App = { data: null, rec: null, screens: {}, iv: { mode: "full", tries: {}, chat: [], draft: {}, skippedGaps: [], part: {}, thinWarned: null, goals2Done: false } };
 
   /* ---------- small DOM helpers (text only, never innerHTML) ---------- */
   function h(tag, attrs) {
@@ -177,7 +177,7 @@
   }
   function switchProfile() {
     CM.storage.clearActive(); App.rec = null;
-    App.iv = { mode: "full", tries: {}, chat: [], draft: {}, skippedGaps: [], part: {}, thinWarned: null };
+    App.iv = { mode: "full", tries: {}, chat: [], draft: {}, skippedGaps: [], part: {}, thinWarned: null, goals2Done: false };
     App.screens.mapSel = null;
     location.hash = "#/picker";
     render();
@@ -211,7 +211,7 @@
     var s = CM.storage.setActive(id);
     if (!s.ok) { toast(s.error); return; }
     App.rec = CM.storage.get(id);
-    App.iv = { mode: "full", tries: {}, chat: [], draft: {}, skippedGaps: [], part: {}, thinWarned: null };
+    App.iv = { mode: "full", tries: {}, chat: [], draft: {}, skippedGaps: [], part: {}, thinWarned: null, goals2Done: false };
     location.hash = "#/home"; render();
   }
   function picker(app) {
@@ -439,13 +439,25 @@
       { key: "negotiated", kind: "yesno", text: "Optional: did you negotiate it?" },
       { key: "earnings_end", kind: "money", text: "Optional: what was your pay at the end? If it changed, you can say how in the first box above." }
     ] },
+    E: { title: "Part E: go deeper (optional)", mins: [5, 0], full: 1, optional: 1, qs: [
+      { key: "first_month", text: "What did your first month look like? Was there anyone who helped you get your footing?" },
+      { key: "team_climate", text: "How was your working relationship with your manager and team? What made it easier or harder?" },
+      { key: "learned_from", text: "Did you learn from anyone there? If so, who (by role, not name) and what did they teach you? \"No one\" is a fine answer." },
+      { key: "proudest", text: "What are you proudest of from this job, and why?" },
+      { key: "undersold", text: "Was there work you did that nobody really recognized?" },
+      { key: "lessons", text: "Did anything not go well there? If so, what did you take from it?" },
+      { key: "keep_drop", text: "If you could keep one thing from this job and drop one thing, what would they be?" },
+      { key: "benefits", text: "Which benefits did the job offer, and which did you use or wish you had used differently?" },
+      { key: "money_lessons", text: "Optional: looking back, is there anything about the offer or your pay there you would handle differently?" },
+      { key: "took_with", text: "What did you take with you from this job, and is there anything you would do differently?" }
+    ] },
     D: { title: "Part D: how a reader sees it (optional)", mins: [1, 0], full: 1, qs: [
       { key: "points_toward", thin: 1, text: "Where was this job pointing you at the time, and where does it point now?" },
       { key: "surprise", thin: 1, text: "What would surprise someone who only saw your title?" },
       { key: "resume_hides", thin: 1, text: "What should an employer understand about this job that a resume would not show?" }
     ] }
   };
-  var PART_ORDER = ["A", "B", "C", "D"];
+  var PART_ORDER = ["A", "B", "C", "D", "E"];
   function jobMode(job) { return job.mode === "quick" ? "quick" : "full"; }
   function partQs(job, p) {
     var P = PARTS[p];
@@ -472,7 +484,7 @@
   function hasVal(job, q) { var v = getVal(job, q); return !!v && (typeof v === "object" || v.trim() !== ""); }
   function qDone(job, q) { return hasVal(job, q) || isSkipped(job, q); }
   function partDone(job, p) { return partQs(job, p).every(function (q) { return qDone(job, q); }); }
-  function firstOpenPart(job) { return jobParts(job).filter(function (p) { return !partDone(job, p); })[0] || null; }
+  function firstOpenPart(job) { return jobParts(job).filter(function (p) { return !PARTS[p].optional && !partDone(job, p); })[0] || null; }
   function jobCounts(job) {
     var total = 0, got = 0, skipped = 0;
     jobParts(job).forEach(function (p) { partQs(job, p).forEach(function (q) { total++; if (hasVal(job, q)) got++; else if (isSkipped(job, q)) skipped++; }); });
@@ -536,7 +548,7 @@
     jobs.forEach(function (j, i) { steps.push("Job " + (i + 1) + ": " + (j.title || "Untitled")); });
     steps.push("Goals");
     var nowIdx = stage === "opening" || stage === "resume" || stage === "resumeText" ? 0 : stage === "joblist" || stage === "morejobs" ? 1
-      : job ? 2 + jobs.indexOf(job) : stage === "goals" ? steps.length - 1 : steps.length;
+      : job ? 2 + jobs.indexOf(job) : (stage === "goals" || stage === "goals2") ? steps.length - 1 : steps.length;
     var rail = h("div", {},
       h("div", { class: "card" }, h("h2", { text: "Progress" }),
         h("p", { class: "small only-phone", text: "Step " + Math.min(nowIdx + 1, steps.length) + " of " + steps.length + ": " + steps[Math.min(nowIdx, steps.length - 1)] }),
@@ -629,7 +641,7 @@
     var full = btn("Full", App.iv.mode === "full" ? "" : "ghost", function () { App.iv.mode = "full"; render(); }, { "aria-pressed": String(App.iv.mode === "full") });
     var quick = btn("Quick", App.iv.mode === "quick" ? "" : "ghost", function () { App.iv.mode = "quick"; render(); }, { "aria-pressed": String(App.iv.mode === "quick") });
     area.appendChild(h("div", { class: "row" }, full, quick));
-    area.appendChild(h("p", { class: "small muted", text: "Full: four parts per job, about 9 minutes each (rough estimate). Quick: the core questions only, about 6 minutes each, with no optional parts." }));
+    area.appendChild(h("p", { class: "small muted", text: "Full: four parts per job, about 9 minutes each (rough estimate), plus an optional \"go deeper\" part (about 5 more). Quick: the core questions only, about 6 minutes each, with no optional parts." }));
     var next = function () { App.iv.openingDone = true; App.iv.stage = "resume"; App.iv.lastAsked = null; render(); };
     answerBox(area, {
       onSend: function (t) { say("You", t); App.editRec(function (r) { r.reason_for_visit = t; }); next(); },
@@ -854,6 +866,7 @@
         if (next) { iv.part[job.id] = next; render(); }
         else { iv.part[job.id] = null; iv.lastAsked = null; jobStage(jobById(job.id), "summary"); }
       }),
+      P.optional ? btn("Skip this part and review", "quiet", function () { iv.part[job.id] = null; iv.lastAsked = null; jobStage(jobById(job.id), "summary"); }) : null,
       btn("Save and finish later", "quiet", function () { if (!collect(false)) return; toast("Saved. Pick up where you left off from Home."); go("home"); })));
     area.appendChild(h("p", { class: "small muted", text: "Leaving a box empty counts as skipped (Not provided), and you can come back to any part until you confirm the job. Skipping does not mean you lack it." }));
   };
@@ -982,6 +995,33 @@
     area.appendChild(btn("Continue without answering", "quiet", function () { App.iv.stage = null; App.iv.skippedGaps = App.iv.skippedGaps.concat(CM.record.gapQuestions(App.rec, App.data, gapSocs())); render(); }));
   };
 
+  /* Career-wide extras, one screen, all optional. Saved under goals. */
+  var GOAL_EXTRAS = [
+    { key: "level", text: "What kind of role do you think you could land today with confidence? What is the lowest-level role you would accept? \"Not sure\" is fine." },
+    { key: "timing", text: "When would you realistically want to move: now, within a year, or later? Is anything holding a date in place (a contract, a vesting date)?" },
+    { key: "environment", text: "What size and kind of organization do you do your best work in, and why?" },
+    { key: "dealbreakers", text: "What would make you say no to a job, no matter the pay?" },
+    { key: "money", text: "Optional: what is the lowest pay that covers your life, and what would an offer need to pay to be worth leaving by choice?" },
+    { key: "origin_story", text: "How did you end up in this line of work? Was it a plan, or did it happen?" },
+    { key: "patterns", text: "Looking across all your jobs, what keeps showing up, good or bad?" }
+  ];
+  stages.goals2 = function (area) {
+    var iv = App.iv, g = App.rec.goals || {}, boxes = {}, skip = {};
+    area.appendChild(h("h2", { text: "A few more about where you are headed (optional)" }));
+    area.appendChild(h("p", { class: "small muted", text: "About 3 minutes (a rough estimate). Every box can be skipped. Pay figures are never estimated for you." }));
+    GOAL_EXTRAS.forEach(function (q) {
+      var id = "ge_" + q.key, ta = h("textarea", { id: id, style: "min-height:56px" }); ta.value = g[q.key] || "";
+      var sk = btn("Skip this one", "quiet sm", function () { skip[q.key] = !skip[q.key]; if (skip[q.key]) ta.value = ""; ta.disabled = !!skip[q.key]; sk.textContent = skip[q.key] ? "Undo skip" : "Skip this one"; });
+      boxes[q.key] = ta;
+      area.appendChild(h("div", { class: "qbox" }, h("label", { for: id, text: q.text }), ta, h("div", { class: "row" }, sk)));
+    });
+    var done = function (save) {
+      if (save) App.editRec(function (r) { r.goals = r.goals || {}; GOAL_EXTRAS.forEach(function (q) { if (!skip[q.key]) r.goals[q.key] = boxes[q.key].value.trim(); }); });
+      iv.goals2Done = true; iv.stage = null; render();
+    };
+    area.appendChild(h("div", { class: "row", style: "margin-top:12px" }, btn("Save and finish", "", function () { done(true); }), btn("Skip all of these", "quiet", function () { done(false); })));
+  };
+
   /* Goals */
   stages.goals = function (area) {
     var iv = App.iv;
@@ -1002,7 +1042,7 @@
       });
       area.appendChild(row);
       area.appendChild(h("p", { class: "small muted", text: "In the order you tap: " + (picked.join(", ") || "none yet") }));
-      var finish = function () { iv.goalsDone = true; iv.goalStep = 0; iv.stage = null; render(); };
+      var finish = function () { iv.goalsDone = true; iv.goalStep = 0; iv.stage = iv.goals2Done ? null : "goals2"; render(); };
       area.appendChild(h("div", { class: "row" },
         btn("Save", "", function () { say("You", picked.join(", ") || "Skipped"); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.priorities = picked.slice(); }); finish(); }),
         btn("Skip", "quiet", function () { say("You", "Skipped", true); finish(); })));

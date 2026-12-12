@@ -445,6 +445,8 @@
       start: monthOrNull(j.start), end: monthOrNull(j.end),
       found_how: str(j.found_how), why_taken: str(j.why_taken), duties: strList(j.duties),
       org: str(j.org), hired_vs_did: str(j.hired_vs_did), work_products: str(j.work_products),
+      first_month: str(j.first_month), benefits: str(j.benefits), money_lessons: str(j.money_lessons), proudest: str(j.proudest), undersold: str(j.undersold),
+      lessons: str(j.lessons), keep_drop: str(j.keep_drop), learned_from: str(j.learned_from), team_climate: str(j.team_climate), took_with: str(j.took_with),
       accomplishments: (Array.isArray(j.accomplishments) ? j.accomplishments.slice(0, 200) : []).filter(function (a) { return a && typeof a === 'object'; }).map(function (a, k) {
         return { id: /^[A-Za-z0-9_-]{1,40}$/.test(a.id) ? a.id : 'ex' + (i + 1) + '_' + (k + 1), problem: str(a.problem), my_part: str(a.my_part), tools: strList(a.tools, 200), result: str(a.result) };
       }),
@@ -499,7 +501,8 @@
       jobs: (Array.isArray(obj.jobs) ? obj.jobs.slice(0, 100) : []).map(sanitizeJob),
       skills: (Array.isArray(obj.skills) ? obj.skills.slice(0, 300) : []).map(sanitizeSkill).filter(Boolean),
       training: plain(Array.isArray(obj.training) ? obj.training : [], 0),
-      goals: { two_years: str(g.two_years), priorities: strList(g.priorities, 200), limits: strList(g.limits, 500), metros: [CM.METRO.cbsa] },
+      goals: { two_years: str(g.two_years), priorities: strList(g.priorities, 200), limits: strList(g.limits, 500), metros: [CM.METRO.cbsa],
+        timing: str(g.timing), level: str(g.level), environment: str(g.environment), dealbreakers: str(g.dealbreakers), money: str(g.money), origin_story: str(g.origin_story), patterns: str(g.patterns) },
       parking_lot: plain(Array.isArray(obj.parking_lot) ? obj.parking_lot : [], 0),
       paths: (Array.isArray(obj.paths) ? obj.paths.slice(0, 50) : []).filter(function (x) { return x && typeof x === 'object' && isStr(x.soc); }).map(function (x) {
         var chosen = x.chosen === true && !chosenSeen && x.user_response === 'yes';

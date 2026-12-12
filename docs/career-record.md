@@ -26,6 +26,8 @@ One record per profile. Stored in the browser under that profile; the user can d
       "org": "",
       "hired_vs_did": "",
       "work_products": "",
+      "first_month": "", "team_climate": "", "learned_from": "", "proudest": "", "undersold": "",
+      "lessons": "", "keep_drop": "", "benefits": "", "money_lessons": "", "took_with": "",
       "joy": "",
       "drain": "",
       "would_repeat": "",
@@ -43,7 +45,7 @@ One record per profile. Stored in the browser under that profile; the user can d
       "evidence": [ { "example_id": "ex1", "job_id": "job1", "quote": "", "rejected": false } ] }
   ],
   "training": [],
-  "goals": { "two_years": "", "priorities": [], "limits": [], "metros": [] },
+  "goals": { "two_years": "", "priorities": [], "limits": [], "metros": [], "timing": "", "level": "", "environment": "", "dealbreakers": "", "money": "", "origin_story": "", "patterns": "" },
   "parking_lot": [],
   "paths": [
     { "soc": "", "title": "", "why": "", "trade_offs": "", "user_response": "yes, no or none", "chosen": false }
