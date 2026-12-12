@@ -419,7 +419,8 @@
     ],
     "metros": [
       "33100"
-    ]
+    ],
+    "new_path_note": "Something that mixes data work with teaching adults, maybe learning and development analytics. I'm not sure what it's called."
   },
   "parking_lot": [],
   "paths": [
@@ -458,6 +459,10 @@
   ],
   "skill_checks": [],
   "activity": [
+    {
+      "date": "2026-12-12",
+      "action": "New-path note saved"
+    },
     {
       "date": "2026-12-12",
       "action": "Path chosen: Training and Development Specialists"

@@ -499,7 +499,7 @@
       jobs: (Array.isArray(obj.jobs) ? obj.jobs.slice(0, 100) : []).map(sanitizeJob),
       skills: (Array.isArray(obj.skills) ? obj.skills.slice(0, 300) : []).map(sanitizeSkill).filter(Boolean),
       training: plain(Array.isArray(obj.training) ? obj.training : [], 0),
-      goals: { two_years: str(g.two_years), priorities: strList(g.priorities, 200), limits: strList(g.limits, 500), metros: [CM.METRO.cbsa] },
+      goals: { two_years: str(g.two_years), new_path_note: str(g.new_path_note, 2000), priorities: strList(g.priorities, 200), limits: strList(g.limits, 500), metros: [CM.METRO.cbsa] },
       parking_lot: plain(Array.isArray(obj.parking_lot) ? obj.parking_lot : [], 0),
       paths: (Array.isArray(obj.paths) ? obj.paths.slice(0, 50) : []).filter(function (x) { return x && typeof x === 'object' && isStr(x.soc); }).map(function (x) {
         var chosen = x.chosen === true && !chosenSeen && x.user_response === 'yes';
@@ -674,6 +674,11 @@
     if (response !== 'yes') p.chosen = false;
     if (response === 'yes' || response === 'no') r = rec.addActivity(r, 'Path marked ' + response + ': ' + p.title);
     return { ok: true, record: r };
+  };
+  rec.setNewPathNote = function (record, text) {
+    var r = clone(record); r.goals = r.goals || {};
+    r.goals.new_path_note = str(text, 2000).trim();
+    return { ok: true, record: r.goals.new_path_note ? rec.addActivity(r, 'New-path note saved') : r };
   };
   rec.choosePath = function (record, soc) {
     var r = clone(record), p = (r.paths || []).filter(function (x) { return x.soc === soc; })[0];
