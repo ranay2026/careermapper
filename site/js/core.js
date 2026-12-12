@@ -444,13 +444,14 @@
       employer: str(j.employer, 500), title: str(j.title, 500), title_changes: str(j.title_changes, 2000),
       start: monthOrNull(j.start), end: monthOrNull(j.end),
       found_how: str(j.found_how), why_taken: str(j.why_taken), duties: strList(j.duties),
+      org: str(j.org), hired_vs_did: str(j.hired_vs_did), work_products: str(j.work_products),
       accomplishments: (Array.isArray(j.accomplishments) ? j.accomplishments.slice(0, 200) : []).filter(function (a) { return a && typeof a === 'object'; }).map(function (a, k) {
         return { id: /^[A-Za-z0-9_-]{1,40}$/.test(a.id) ? a.id : 'ex' + (i + 1) + '_' + (k + 1), problem: str(a.problem), my_part: str(a.my_part), tools: strList(a.tools, 200), result: str(a.result) };
       }),
       joy: str(j.joy), drain: str(j.drain), would_repeat: str(j.would_repeat), how_ended: str(j.how_ended),
       earnings_start: earn(j.earnings_start), negotiated: (j.negotiated === 'yes' || j.negotiated === 'no') ? j.negotiated : null,
       earnings_end: earn(j.earnings_end),
-      reader_view: { points_toward: str(rv.points_toward), provable: str(rv.provable), attention: str(rv.attention), possible_confusion: str(rv.possible_confusion) },
+      reader_view: { points_toward: str(rv.points_toward), provable: str(rv.provable), attention: str(rv.attention), possible_confusion: str(rv.possible_confusion), surprise: str(rv.surprise), resume_hides: str(rv.resume_hides) },
       mode: j.mode === 'quick' ? 'quick' : 'full', skipped: strList(j.skipped, 100), confirmed: j.confirmed === true
     };
   }

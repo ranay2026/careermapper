@@ -23,6 +23,9 @@ One record per profile. Stored in the browser under that profile; the user can d
       "accomplishments": [
         { "id": "ex1", "problem": "", "my_part": "", "tools": [], "result": "" }
       ],
+      "org": "",
+      "hired_vs_did": "",
+      "work_products": "",
       "joy": "",
       "drain": "",
       "would_repeat": "",
@@ -30,7 +33,7 @@ One record per profile. Stored in the browser under that profile; the user can d
       "earnings_start": null,
       "negotiated": null,
       "earnings_end": null,
-      "reader_view": { "points_toward": "", "provable": "", "attention": "", "possible_confusion": "" },
+      "reader_view": { "points_toward": "", "provable": "", "attention": "", "possible_confusion": "", "surprise": "", "resume_hides": "" },
       "mode": "full or quick",
       "confirmed": false
     }

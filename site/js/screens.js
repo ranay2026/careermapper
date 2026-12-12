@@ -54,10 +54,12 @@
       var t = thinText(text); if (!t.text) return; any = true;
       card.appendChild(h("div", { class: "quote" }, tag(kind), " ", t.text, t.thin ? [" ", tag("thin", "thin")] : null));
     }
+    item("organization", j.org); item("hired for vs. did", j.hired_vs_did); item("made, ran or improved", j.work_products);
     (j.duties || []).forEach(function (d) { item("in your words", d); });
     (j.accomplishments || []).forEach(function (a) { item("example", [a.problem, a.my_part, a.result].filter(Boolean).join(" ")); });
     if (j.joy || j.drain) { any = true; card.appendChild(h("p", { class: "small", text: (j.joy ? "Joy: " + thinText(j.joy).text + "  " : "") + (j.drain ? "Drain: " + thinText(j.drain).text : "") })); }
-    (j.skipped || []).forEach(function () { });
+    var rv = j.reader_view || {};
+    item("where it pointed", rv.points_toward); item("would surprise a reader", rv.surprise); item("a resume would not show", rv.resume_hides);
     if ((j.skipped || []).length) card.appendChild(h("p", { class: "small muted" }, "Skipped: " + j.skipped.join(", ") + " ", tag("thin", "thin")));
     if (!any) card.appendChild(h("p", { class: "muted", text: "Listed on the resume. Not expanded yet." }));
     if (S.openAddMore === j.id) card.appendChild(addMore(j));
