@@ -125,7 +125,7 @@
       ]
     },
     {
-      "name": "Negotiation",
+      "name": "Computers and information technology",
       "type": "skill",
       "level": 0,
       "context": "workplace",
@@ -138,64 +138,7 @@
           "example_id": "",
           "job_id": "",
           "source": "resume",
-          "quote": "negotiation",
-          "rejected": false
-        }
-      ]
-    },
-    {
-      "name": "HRIS",
-      "type": "tool",
-      "level": 0,
-      "context": "workplace",
-      "independence": "",
-      "last_used": null,
-      "energy": "not asked",
-      "confirmed": false,
-      "evidence": [
-        {
-          "example_id": "",
-          "job_id": "",
-          "source": "resume",
-          "quote": "HRIS",
-          "rejected": false
-        }
-      ]
-    },
-    {
-      "name": "Excel",
-      "type": "tool",
-      "level": 0,
-      "context": "workplace",
-      "independence": "",
-      "last_used": null,
-      "energy": "not asked",
-      "confirmed": false,
-      "evidence": [
-        {
-          "example_id": "",
-          "job_id": "",
-          "source": "resume",
-          "quote": "Excel",
-          "rejected": false
-        }
-      ]
-    },
-    {
-      "name": "Scheduling",
-      "type": "skill",
-      "level": 0,
-      "context": "workplace",
-      "independence": "",
-      "last_used": null,
-      "energy": "not asked",
-      "confirmed": false,
-      "evidence": [
-        {
-          "example_id": "",
-          "job_id": "",
-          "source": "resume",
-          "quote": "scheduling",
+          "quote": "HRIS, Excel",
           "rejected": false
         }
       ]

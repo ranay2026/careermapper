@@ -58,7 +58,7 @@ Field rules:
 | `earnings_*` | `null` unless the user gives a figure. Given: `{ "amount": number, "unit": "hourly" or "yearly" }`. Hourly and yearly are never converted. `negotiated` is `"yes"`, `"no"` or `null`. |
 | `skipped` | Array of question keys the user skipped for that job (for example `"earnings"`). Skipped questions are not asked again for that job. Skipped is different from `null` earnings that were never reached. |
 | `accomplishments[].id` | Unique across the whole record (`ex1`, `ex2`, ...). |
-| `skills[].name` | A `skill` normally uses one of the 17 names in `bls-skill-names.csv`. Other names (tools, knowledge, or resume words such as "Negotiation") are allowed and kept, but they match no occupation because only the 17 names appear in `bls-skills.csv`. |
+| `skills[].name` | Every skill name must be one of the 17 names in `bls-skill-names.csv` (exact spelling). Tools, knowledge and resume words that are not one of the 17 (for example Negotiation, Scheduling, Curriculum design) are not stored as skills. `type` is `skill` for all stored skills. A word is mapped to a BLS name only where the user's own text clearly supports it (for example Excel or an HR system to Computers and information technology); otherwise the word is dropped, never mapped by guess. A mapped skill from a resume word keeps level 0, `confirmed: false`, and the resume words as the quote. |
 | `skills[].evidence` | One entry per separate example or resume line. `source` is `example` (a described time; `example_id` and `job_id` set), `self` (user says they did it; `job_id` set, `example_id` empty) or `resume` (a resume line; both ids empty). The quote is the user's words. Repeating a word inside one example does not add entries. A skill with no entry is not saved. |
 | rejected evidence | Stays in the file with `rejected: true`, is not proposed again, can be restored. Rejected entries do not count anywhere. A skill whose entries are all rejected is not on the map. |
 | `training` | Kept separate. Training alone is never workplace evidence; a skill whose only context is `formal training` or `personal or volunteer` cannot be Shown. |
@@ -70,9 +70,10 @@ Field rules:
 
 Sample files: `site/data/samples/jordan-sample.json`, `priya-placeholder.json`, `marcus-example.json`, plus `index.json` listing them (used by Load and Reset demo profiles). All three: `profile.sample: true`, `goals.metros: ["33100"]`, one chosen path from the 15 occupations, made-up names (employers are "Example"/"Sample" names). Conversion notes:
 - Jordan: no resume; "I just help people" is kept as a `thin:` duty on job 2 and creates no skill. Job 1 earnings were skipped (`skipped: ["earnings"]`, `earnings_*` null).
-- Priya: resume text stored as given. Resume-only skills (public speaking, Excel, curriculum design) are level 0, source `resume`. Event registration has no employer, dates or details, so those stay empty or null. Earnings declined on all three jobs.
-- Marcus: "Negotiation" is resume-only, level 0, no example. `negotiated` stays null because he gave none. Pay is yearly 48000 then 52000. The age remark is not stored.
+- Priya: resume text stored as given. Resume-only skills are level 0, source `resume`: public speaking (Speaking and listening) and Excel, mapped to Computers and information technology. "Curriculum design" matches none of the 17 and is dropped from `skills` (it stays in the resume text). Event registration has no employer, dates or details, so those stay empty or null. Earnings declined on all three jobs.
+- Marcus: HRIS and Excel (one resume line, quote "HRIS, Excel") are one resume-only Computers and information technology skill, level 0, unconfirmed. "Negotiation" and "Scheduling" match none of the 17 and are dropped from `skills` (they stay in the resume text); no evidence is invented. `negotiated` stays null because he gave none. Pay is yearly 48000 then 52000. The age remark is not stored. His chosen path (13-1141) is unaffected.
 - Nothing was inferred beyond the text. Skill tags such as Leadership for training four cashiers are the persona's ticks and some are `confirmed: false` on purpose so Partly shown is visible in the demo.
+- All sample skill names were checked against `bls-skill-names.csv` (Dec 12): every name is one of the 17, every record keeps its chosen path, and each skill has at least one non-rejected evidence entry.
 
 ## 2. Profile index and storage keys
 
@@ -116,7 +117,7 @@ Oddities found by the check (reported, nothing changed):
 3. `aei-2026-context.csv`: automation_pct + augmentation_pct is 100 except 13-1151 (100.74) and 43-6014 (99.16). Show values as given; never normalize.
 4. `bls-skills.csv`: 6 of the 17 skills are in no occupation's top 3 (Creativity and innovation, Fine motor, Mechanical, Physical strength and stamina, Project management, Science); their "where used" list is empty and says so. Counts: Adaptability 13, Writing and reading 12, four skills with exactly 3 (Problem solving and decision making, Leadership, Detail oriented, Computers and information technology), Critical and analytical thinking 2, Mathematics 2, Customer service 2, Interpersonal 1, Speaking and listening 1.
 5. `national-occupations.csv` and `ai-exposure-outlook.csv` agree on soc order and growth for all 15 rows.
-6. `docs/data-sources.md` still describes wages.csv, outlook.csv and occupation-skills.csv as if loaded; updates-dec12 says they are empty. It needs the Dec 12 edit (RPP note) from the owner or product-manager.
+6. `docs/data-sources.md` was updated for Dec 12 (wages.csv, outlook.csv and occupation-skills.csv marked empty; bls files and RPP note added).
 
 ## 4. Calculations (exact)
 
@@ -172,3 +173,6 @@ Blank, whitespace-only, non-numeric where a number is expected, or an occupation
 
 ## 5. Keyword suggestions (starting point for front-end)
 Code may pre-tick suggestions from an example's words; the user decides, and a rejected tag is never proposed again. Suggest only 17-name skills, for example: "taught", "trained", "led" for Leadership; "checklist", "wrote", "report" for Writing and reading; "customer", "member", "guest" for Customer service; "analy", "pattern", "data" for Critical and analytical thinking; "math", "budget" for Mathematics; "Excel", "system", "software" for Computers and information technology. This list is a proposal; the matching of a word to a skill is never treated as evidence on its own.
+
+## Energy is not collected in v1
+The `skills[].energy` field exists in the record, but version 1 screens never ask for it. Code writes `"not asked"` for every new skill, and no calculation or screen reads it. Sample files may hold other values only as made-up persona entries (Marcus: `energizes` on one skill); these are not shown or used. Do not infer energy from the joy or drain answers.

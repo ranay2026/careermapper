@@ -196,8 +196,8 @@
       ]
     },
     {
-      "name": "Excel",
-      "type": "tool",
+      "name": "Computers and information technology",
+      "type": "skill",
       "level": 0,
       "context": "workplace",
       "independence": "",
@@ -210,25 +210,6 @@
           "job_id": "",
           "source": "resume",
           "quote": "Excel",
-          "rejected": false
-        }
-      ]
-    },
-    {
-      "name": "Curriculum design",
-      "type": "knowledge",
-      "level": 0,
-      "context": "workplace",
-      "independence": "",
-      "last_used": null,
-      "energy": "not asked",
-      "confirmed": false,
-      "evidence": [
-        {
-          "example_id": "",
-          "job_id": "",
-          "source": "resume",
-          "quote": "curriculum design",
           "rejected": false
         }
       ]

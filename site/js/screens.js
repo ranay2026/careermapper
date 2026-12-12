@@ -142,7 +142,8 @@
       var tb = h("tbody");
       skills.forEach(function (s) {
         var sel = h("select", { "aria-label": "Evidence level for " + s.name, onchange: function () { A.apply(CM.record.setSkillLevel(A.rec, s.name, Number(sel.value))); A.render(); } });
-        [0, 1, 2, 3].forEach(function (l) { sel.appendChild(h("option", { value: String(l), text: levelText(l), selected: s.level === l })); });
+        var maxL = CM.record.maxLevel ? CM.record.maxLevel(s, A.rec) : CM.calc.suggestLevel(s, A.rec);
+        [0, 1, 2, 3].filter(function (l) { return l <= Math.max(maxL, s.level); }).forEach(function (l) { sel.appendChild(h("option", { value: String(l), text: levelText(l), selected: s.level === l })); });
         tb.appendChild(h("tr", {}, h("th", { scope: "row", text: s.name }), h("td", {}, sel), h("td", { text: s.context || "Not provided" }),
           h("td", { text: s.independence || "Not provided" }), h("td", { text: s.energy || "not asked" }), h("td", { text: String(CM.calc.countExamples(s)) })));
       });

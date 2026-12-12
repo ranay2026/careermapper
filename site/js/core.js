@@ -440,6 +440,13 @@
       mode: j.mode === 'quick' ? 'quick' : 'full', skipped: strList(j.skipped, 100), confirmed: j.confirmed === true
     };
   }
+  // Highest level the evidence allows: resume-only or no active entry 0; self-reported without an example 1; any active example entry 3.
+  function maxLevelOf(skill) {
+    var ev = (skill && Array.isArray(skill.evidence) ? skill.evidence : []).filter(function (e) { return e && e.rejected !== true; });
+    if (ev.some(function (e) { return e.source === 'example'; })) return 3;
+    if (ev.some(function (e) { return e.source === 'self'; })) return 1;
+    return 0;
+  }
   function sanitizeSkill(s) {
     if (!s || typeof s !== 'object' || !cleanName(s.name)) return null;
     var ev = (Array.isArray(s.evidence) ? s.evidence.slice(0, 200) : []).filter(function (e) {
@@ -449,9 +456,10 @@
     });
     if (!ev.length) return null; // a skill with no entry is not saved
     var lvl = util.toNum(s.level);
+    var cap = maxLevelOf({ evidence: ev });
     return {
       name: cleanName(s.name).slice(0, 100), type: ['skill', 'tool', 'knowledge'].indexOf(s.type) >= 0 ? s.type : 'skill',
-      level: lvl !== null && lvl >= 0 && lvl <= 3 ? Math.floor(lvl) : 0,
+      level: Math.min(lvl !== null && lvl >= 0 && lvl <= 3 ? Math.floor(lvl) : 0, cap),
       context: CONTEXT.indexOf(s.context) >= 0 ? s.context : 'workplace',
       independence: INDEP.indexOf(s.independence) >= 0 ? s.independence : '',
       last_used: util.toNum(s.last_used), energy: ENERGY.indexOf(s.energy) >= 0 ? s.energy : 'not asked',
@@ -554,6 +562,7 @@
     return { ok: true, record: r, id: id };
   };
 
+  rec.maxLevel = maxLevelOf;
   function intLevel(v) { var n = util.toNum(v); return n !== null && n >= 0 && n <= 3 ? Math.floor(n) : null; }
   rec.addSkillEvidence = function (record, f) {
     f = f || {};
@@ -584,7 +593,7 @@
     });
     if (!dup) skill.evidence.push({ example_id: exId, job_id: jobId, source: f.source, quote: quote, rejected: false });
     var lvl = intLevel(f.level);
-    if (lvl !== null) { skill.level = lvl; if (f.confirmed === true) skill.confirmed = true; }
+    if (lvl !== null) { skill.level = Math.min(lvl, maxLevelOf(skill)); if (f.confirmed === true) skill.confirmed = true; }
     else if (!skill.confirmed) skill.level = calc.suggestLevel(skill, r);
     return { ok: true, record: r, added: !dup };
   };
@@ -593,7 +602,7 @@
     if (lvl === null) return fail('Level must be 0, 1, 2 or 3.');
     var r = clone(record), s = (r.skills || []).filter(function (x) { return x.name === name; })[0];
     if (!s) return fail('That skill is not in this record.');
-    s.level = lvl; s.confirmed = true;
+    s.level = Math.min(lvl, maxLevelOf(s)); s.confirmed = true;
     return { ok: true, record: r };
   };
   function flipEvidence(record, name, index, rejected) {

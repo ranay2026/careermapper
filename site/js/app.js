@@ -125,6 +125,10 @@
   App.download = download;
 
   /* Load a record from a chosen file, asking Replace / Keep both when the id exists. */
+  function copyName(text) { /* Keep both: the new profile is named "<name> (copy)". Bad files fall through to importJSON's own check. */
+    try { var o = JSON.parse(text); if (o && o.profile && typeof o.profile.name === "string") { o.profile.name += " (copy)"; return JSON.stringify(o); } } catch (e) { /* ignore */ }
+    return text;
+  }
   function loadFile(file, done) {
     var rd = new FileReader();
     rd.onload = function () {
@@ -134,7 +138,7 @@
       if (r.conflict) {
         dialog("This profile is already here", h("p", { text: "This profile is already here. Replace this profile or keep both?" }), [
           { label: "Replace", cls: "", fn: function () { done(CM.storage.importJSON(text, "replace")); } },
-          { label: "Keep both", cls: "ghost", fn: function () { done(CM.storage.importJSON(text, "keep")); } },
+          { label: "Keep both", cls: "ghost", fn: function () { done(CM.storage.importJSON(copyName(text), "keep")); } },
           { label: "Cancel", cls: "quiet" }]);
         return;
       }
@@ -336,8 +340,8 @@
     { key: "ex_problem", part: "B", full: 1, quick: 1, text: "Think of one thing you made, ran or improved. What was the problem?" },
     { key: "ex_my_part", part: "B", full: 1, quick: 1, text: "What did you do personally?" },
     { key: "ex_result", part: "B", full: 1, quick: 1, text: "What changed, and is there a number?" },
-    { key: "joy", part: "C", full: 1, quick: 1, text: "What was one job joy there?" },
-    { key: "drain", part: "C", full: 1, quick: 1, text: "What was one job drain?" },
+    { key: "joy", part: "C", full: 1, quick: 0, text: "What was one job joy there?" },
+    { key: "drain", part: "C", full: 1, quick: 0, text: "What was one job drain?" },
     { key: "would_repeat", part: "C", full: 1, text: "Would you take that job again? Why or why not?" },
     { key: "how_ended", part: "C", full: 1, text: "How did it end?" },
     { key: "earnings_start", part: "C", full: 1, text: "Optional: what was your pay at the start? You can skip this." }
@@ -360,6 +364,15 @@
   }
   function nextQ(job) { return jobQs(job).filter(function (q) { return !answered(job, q); })[0] || null; }
   function wordCount(s) { return s.trim().split(/\s+/).filter(Boolean).length; }
+  /* Thin answer: fewer than 2 words that carry detail. A word carries detail if it is a number or
+     is not a short/filler/vague word (e.g. "I just help people" has none). Simple rule, not a language model. */
+  var VAGUE = " i me my we you it the a an and or but to of in on at for with just really very so some any all stuff things thing work worked working job jobs help helped helps helping people person customers everyone anything something do did does done make made ok okay good great fine nice many lot lots would was were is are be been am have had has ";
+  function isThin(s) {
+    var detail = s.toLowerCase().split(/[^a-z0-9$%]+/).filter(function (w) {
+      return w && (/\d/.test(w) || (w.length > 2 && VAGUE.indexOf(" " + w + " ") < 0));
+    });
+    return detail.length < 2;
+  }
 
   function interview(app) {
     var rec = App.rec, iv = App.iv;
@@ -385,14 +398,15 @@
         h("p", { class: "small muted", text: "Off-topic or later-stage remarks wait here." }),
         (rec.parking_lot || []).map(function (p) { return h("div", { class: "small" }, h("em", { text: "“" + (p.text || p) + "”" }), h("div", { class: "muted", text: "Parked for later. No advice during the interview." })); })));
     var main = h("div", {});
-    var chat = h("div", { class: "card" }, h("div", { class: "chat", "aria-live": "polite" }, iv.chat.map(function (m) {
-      return h("div", { class: "msg " + (m.who === "Coach" ? "" : "user") }, h("div", { class: "who2", text: m.who === "Coach" ? "Coach" : rec.profile.name }), m.text, m.thin ? [" ", tag("thin", "thin")] : null);
-    })));
-    main.appendChild(chat);
+    var chatBox = h("div", { class: "chat", "aria-live": "polite" });
+    main.appendChild(h("div", { class: "card" }, chatBox));
     var area = h("div", { class: "card" });
     main.appendChild(area);
     app.appendChild(h("div", { class: "gridiv" }, rail, main));
-    stages[stage](area, job, q);
+    stages[stage](area, job, q); /* may add the Coach question to iv.chat, so draw the chat after it */
+    iv.chat.forEach(function (m) {
+      chatBox.appendChild(h("div", { class: "msg " + (m.who === "Coach" ? "" : "user") }, h("div", { class: "who2", text: m.who === "Coach" ? "Coach" : rec.profile.name }), m.text, m.thin ? [" ", tag("thin", "thin")] : null));
+    });
   }
 
   function ivStage(job) {
@@ -402,6 +416,7 @@
     if (!(rec.jobs || []).length) return "resume";
     if (iv.stageForJob && iv.jobStage === "skills") return "skills";
     if (job) return iv.stageForJob === job.id ? iv.jobStage : "question";
+    if (!iv.goalsDone && iv.goalStep === 2) return "goals"; /* ask "what matters most" after the two-year answer */
     if (!iv.goalsDone && !(rec.goals && (rec.goals.two_years || (rec.goals.priorities || []).length))) return "goals";
     return "complete";
   }
@@ -535,12 +550,12 @@
       onSend: function (t) {
         var tries = iv.tries[job.id + q.key] || 0;
         say("You", t);
-        if (wordCount(t) < 4 && tries < 2) {
+        if (isThin(t) && tries < 2) {
           iv.tries[job.id + q.key] = tries + 1;
           iv.lastAsked = null; say("Coach", "Can you give one specific time, and what you did yourself?"); iv.lastAsked = job.id + q.key;
           return render();
         }
-        var thin = wordCount(t) < 4;
+        var thin = isThin(t);
         if (thin) iv.chat[iv.chat.length - 1].thin = true;
         saveAnswer(job, q, thin ? "thin: " + t : t);
       },
@@ -681,7 +696,8 @@
     rows.forEach(function (r, i) {
       var cb = h("input", { type: "checkbox", id: "sk" + i, "aria-label": "Tick " + r.sg.skill });
       var sel = h("select", { "aria-label": "Level for " + r.sg.skill });
-      var opts = r.item.source === "resume" ? [0] : [1, 2, 3];
+      /* only levels the evidence allows: r.level is the code's suggestion, which is the ceiling */
+      var opts = r.item.source === "resume" ? [0] : [1, 2, 3].filter(function (l) { return l <= Math.max(1, r.level); });
       opts.forEach(function (l) { var o = h("option", { value: String(l), text: "Level " + l + ": " + LEVELS[l] }); if (l === r.level) o.selected = true; sel.appendChild(o); });
       r.cb = cb; r.sel = sel;
       body.appendChild(h("tr", {}, h("td", {}, cb), h("td", { text: r.sg.skill }),
@@ -782,7 +798,7 @@
       h("p", { text: "One area: South Florida (Miami-Fort Lauderdale-West Palm Beach, CBSA " + CM.METRO.cbsa + "). Fort Lauderdale alone has no BEA price parity, so the price parity covers the whole metro." })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Tools used" }),
       h("p", { text: "Static HTML, CSS and JavaScript; browser storage. No account, no server." }),
-      h("p", {}, h("a", { href: "../README.md", text: "Build team README" })),
+      h("p", {}, h("a", { href: "https://github.com/ranay2026/careermapper", text: "Build team README" })),
       h("p", { class: "muted", text: "Sample profiles and the sample resume are made up." })));
     app.appendChild(note(CM.NOTES.BLS_EXPOSURE));
     app.appendChild(note(CM.NOTES.AI_LABEL));

@@ -354,6 +354,30 @@ const data = built.data;
     assert(/^p-[a-z0-9]{8}$/.test(CM.util.newProfileId()));
   });
 
+  await t('T08 maxLevel caps levels by evidence', () => {
+    const ev = (source, rejected) => ({ example_id: source === 'example' ? 'ex1' : '', job_id: source === 'resume' ? '' : 'job1', source, quote: 'q', rejected: !!rejected });
+    assert.strictEqual(CM.record.maxLevel({ evidence: [ev('resume')] }), 0);
+    assert.strictEqual(CM.record.maxLevel({ evidence: [ev('resume'), ev('self')] }), 1);
+    assert.strictEqual(CM.record.maxLevel({ evidence: [ev('self'), ev('example', true)] }), 1);
+    assert.strictEqual(CM.record.maxLevel({ evidence: [ev('self'), ev('example')] }), 3);
+    assert.strictEqual(CM.record.maxLevel({ evidence: [] }), 0); assert.strictEqual(CM.record.maxLevel(null), 0);
+    let r = CM.record.newRecord('T');
+    r = CM.record.addJob(r, { title: 'Clerk' }).record;
+    let a = CM.record.addSkillEvidence(r, { name: 'Speaking', source: 'self', jobId: 'job1', quote: 'I did it', level: 3, confirmed: true });
+    assert(a.ok); assert.strictEqual(a.record.skills[0].level, 1);
+    const s = CM.record.setSkillLevel(a.record, 'Speaking', 3); assert(s.ok); assert.strictEqual(s.record.skills[0].level, 1);
+    assert.strictEqual(CM.record.setSkillLevel(a.record, 'Speaking', 0).record.skills[0].level, 0);
+    let b = CM.record.addSkillEvidence(r, { name: 'Excel', source: 'resume', quote: 'Excel', level: 2 });
+    assert.strictEqual(b.record.skills[0].level, 0);
+    const ex = CM.record.addExample(r, 'job1', { my_part: 'I fixed it', result: 'faster' });
+    const c = CM.record.addSkillEvidence(ex.record, { name: 'Fixing', source: 'example', jobId: 'job1', exampleId: ex.id, quote: 'fixed', level: 3 });
+    assert.strictEqual(c.record.skills[0].level, 3);
+    const raw = JSON.parse(JSON.stringify(a.record)); raw.skills[0].level = 3;
+    assert.strictEqual(CM.record.validate(raw).record.skills[0].level, 1);
+    const low = JSON.parse(JSON.stringify(c.record)); low.skills[0].level = 1;
+    assert.strictEqual(CM.record.validate(low).record.skills[0].level, 1);
+  });
+
   console.log(failed ? `${failed} FAILED, ${pass} passed` : `All ${pass} checks passed`);
   process.exit(failed ? 1 : 0);
 })();
