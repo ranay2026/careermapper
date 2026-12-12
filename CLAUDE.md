@@ -1,6 +1,6 @@
 # Career Mapper: build team
 
-Career Mapper is a web app where a person builds a record of their work history, sees their skills as a clickable map, and compares career paths against market data. **Version 1 has no AI inside the app.** The AI team below builds it. Class assignment: build any app with your own AI agent team, deployed on Netlify (due Dec 14, 2026).
+Career Mapper is a web app where a person builds a record of their work history, sees their skills as a clickable map, and compares career paths against market data. **Version 1 has no AI inside the app, except one optional "Suggest a follow-up question" button (Netlify function, key in a Netlify environment variable; it hides if there is no key).** The AI team below builds it. Class assignment: build any app with your own AI agent team, deployed on Netlify (due Dec 14, 2026).
 
 ## Read first
 1. `docs/project-brief.md` (what to build), then `docs/updates-dec12.md` (it wins where they differ).

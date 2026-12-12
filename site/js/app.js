@@ -405,7 +405,7 @@
     app.appendChild(h("div", { class: "gridiv" }, rail, main));
     stages[stage](area, job, q); /* may add the Coach question to iv.chat, so draw the chat after it */
     iv.chat.forEach(function (m) {
-      chatBox.appendChild(h("div", { class: "msg " + (m.who === "Coach" ? "" : "user") }, h("div", { class: "who2", text: m.who === "Coach" ? "Coach" : rec.profile.name }), m.text, m.thin ? [" ", tag("thin", "thin")] : null));
+      chatBox.appendChild(h("div", { class: "msg " + (m.who === "Coach" || m.ai ? "" : "user") }, h("div", { class: "who2", text: m.ai ? m.who : m.who === "Coach" ? "Coach" : rec.profile.name }), m.text, m.thin ? [" ", tag("thin", "thin")] : null, m.ai ? [" ", tag("AI suggestion", "shown")] : null));
     });
   }
 
@@ -438,7 +438,34 @@
     row.appendChild(btn("Skip", "quiet", o.onSkip));
     if (o.onPark) row.appendChild(btn("Park this for later", "quiet", function () { var t = ta.value.trim(); if (t) o.onPark(t); else ta.focus(); }));
     area.appendChild(row);
+    if (o.followUp && !followupOff) followUpControl(area, ta, o.followUp);
     setTimeout(function () { ta.focus({ preventScroll: true }); }, 0);
+  }
+  /* Optional AI follow-up suggestion: only after an answer is typed, only on click, never saved to the record. */
+  var followupOff = false;
+  function followUpControl(area, ta, question) {
+    var wrap = h("div", { class: "row", style: "margin-top:8px" });
+    var b = btn("Suggest a follow-up question", "ghost", function () {
+      var answer = ta.value.trim();
+      if (!answer) return;
+      b.disabled = true;
+      var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 10000);
+      fetch("/.netlify/functions/followup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question, answer: answer }), signal: ctl.signal })
+        .then(function (r) { if (!r.ok) throw new Error("status"); return r.json(); })
+        .then(function (d) {
+          clearTimeout(timer);
+          if (!d || d.ok !== true || typeof d.question !== "string" || !d.question.trim()) throw new Error("bad");
+          App.iv.chat.push({ who: "Suggested follow-up (AI)", ai: true, text: d.question.trim() });
+          var keep = ta.value; render();
+          var again = document.getElementById("ans"); if (again) again.value = keep;
+        })
+        .catch(function () { clearTimeout(timer); followupOff = true; wrap.hidden = true; wrap.textContent = ""; });
+    });
+    wrap.appendChild(b);
+    wrap.appendChild(h("span", { class: "small muted", text: "Sends only this answer to an AI service to suggest one question." }));
+    wrap.hidden = !ta.value.trim();
+    ta.addEventListener("input", function () { wrap.hidden = followupOff || !ta.value.trim(); });
+    area.appendChild(wrap);
   }
   function chips(area, items) {
     var row = h("div", { class: "row" });
@@ -547,6 +574,7 @@
     area.appendChild(h("p", { class: "small muted", text: (job.title || "Job") + " · " + PARTS[q.part] }));
     if (q.key === "earnings_start") return earningsBox(area, job, q);
     answerBox(area, {
+      followUp: q.text,
       onSend: function (t) {
         var tries = iv.tries[job.id + q.key] || 0;
         say("You", t);
