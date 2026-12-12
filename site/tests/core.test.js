@@ -273,6 +273,18 @@ const data = built.data;
     });
   });
 
+  await t('new-path note: saved, trimmed, capped, logged, survives validate', () => {
+    const base = CM.record.newRecord('Test');
+    const r1 = CM.record.setNewPathNote(base, '  explore training roles  ');
+    assert(r1.ok); assert.strictEqual(r1.record.goals.new_path_note, 'explore training roles');
+    assert.strictEqual(r1.record.activity[0].action, 'New-path note saved');
+    const v = CM.record.validate(JSON.parse(JSON.stringify(r1.record)));
+    assert(v.ok); assert.strictEqual(v.record.goals.new_path_note, 'explore training roles');
+    assert.strictEqual(CM.record.setNewPathNote(base, 'x'.repeat(5000)).record.goals.new_path_note.length, 2000);
+    assert.strictEqual(CM.record.setNewPathNote(base, '').record.activity.length, base.activity.length);
+    assert.strictEqual(CM.record.validate(JSON.parse(JSON.stringify(base))).record.goals.new_path_note, '');
+  });
+
   // ---- storage
   await t('storage: create, list order, get, rename, remove, active', () => {
     const b = memBackend(), st = CM.makeStorage(b);
