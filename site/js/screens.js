@@ -211,24 +211,19 @@
     return (A.rec.skills || []).filter(function (s) { return (s.evidence || []).length && !CM.calc.activeEvidence(s).length; });
   }
 
+  /* Fixed slots on a 760x400 canvas, same spread as the approved mockup (extra slots for up to 17 skills). */
+  var SLOTS = [[120,120],[270,190],[170,320],[480,120],[630,215],[480,310],[360,55],[650,70],[330,345],[60,235],[580,345],[250,55],[50,60],[720,150],[430,215],[100,380],[700,330]];
+  function labelLines(k) {
+    if (k.length <= 20) return [k];
+    var w = k.split(" "), i = Math.ceil(w.length / 2);
+    return [w.slice(0, i).join(" "), w.slice(i).join(" ")];
+  }
   function bubbleMap(skills, sel) {
-    var W = 700, pad = 12, rows = [], cur = [], x = pad;
-    var info = skills.map(function (s) {
-      var n = CM.calc.countExamples(s);
-      return { s: s, n: n, r: s.level === 0 ? 16 : 20 + 9 * Math.sqrt(Math.max(n, 1)) };
-    }).sort(function (a, b) { return b.r - a.r; });
-    info.forEach(function (b) {
-      if (x + 2 * b.r + pad > W && cur.length) { rows.push(cur); cur = []; x = pad; }
-      b.cx = x + b.r; x += 2 * b.r + 24; cur.push(b);
+    var W = 760, H = 400;
+    var info = skills.map(function (s, i) {
+      var n = CM.calc.countExamples(s), sl = SLOTS[i % SLOTS.length];
+      return { s: s, n: n, cx: sl[0], cy: sl[1], r: n === 0 ? 24 : 22 + 16 * Math.min(n, 3) };
     });
-    if (cur.length) rows.push(cur);
-    var y = pad, H;
-    rows.forEach(function (row) {
-      var mr = Math.max.apply(null, row.map(function (b) { return b.r; }));
-      row.forEach(function (b) { b.cy = y + mr; });
-      y += 2 * mr + 30;
-    });
-    H = y + pad;
     var NS = "http://www.w3.org/2000/svg";
     function s(name, attrs, kids) { var e = document.createElementNS(NS, name); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); (kids || []).forEach(function (c) { e.appendChild(c); }); return e; }
     var svg = s("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", role: "img", "aria-label": "Bubble map of skills. A table with the same information is under the Table button." });
@@ -238,7 +233,7 @@
       CM.calc.relatedSkills(A.rec, b.s.name).forEach(function (o) {
         if (o > b.s.name && byName[o]) {
           var on = sel && (b.s.name === sel || o === sel);
-          svg.appendChild(s("line", { x1: b.cx, y1: b.cy, x2: byName[o].cx, y2: byName[o].cy, stroke: "#9aa6b8", "stroke-width": on ? 3 : 1, opacity: sel && !on ? .15 : .7 }));
+          svg.appendChild(s("line", { x1: b.cx, y1: b.cy, x2: byName[o].cx, y2: byName[o].cy, stroke: on ? "#1a1d23" : "#9aa6b8", "stroke-width": on ? 2.5 : 1.5, opacity: sel && !on ? .25 : 1 }));
         }
       });
     });
@@ -247,9 +242,14 @@
       var dim = sel && b.s.name !== sel && related.indexOf(b.s.name) < 0;
       var open = function () { S.mapSel = b.s.name; A.render(); setTimeout(function () { var q = document.querySelector("[data-skill=\"" + b.s.name.replace(/"/g, "") + "\"]"); if (q) q.focus(); }, 0); };
       var g = s("g", { class: "bub", tabindex: "0", role: "button", "data-skill": b.s.name, "aria-label": b.s.name + ", level " + b.s.level + ", " + b.n + " example" + (b.n === 1 ? "" : "s"), opacity: dim ? .3 : 1 }, [
-        s("circle", { cx: b.cx, cy: b.cy, r: b.r, fill: fills[b.s.level], stroke: b.s.level === 0 ? "#1f5fb8" : (b.s.name === sel ? "#0f2a4d" : "#fff"), "stroke-width": b.s.name === sel ? 4 : 2, "stroke-dasharray": b.s.level === 0 ? "5 4" : "none" }),
-        (function () { var t = s("text", { x: b.cx, y: b.cy + 5, "text-anchor": "middle", "font-size": 14, fill: b.s.level === 3 || b.s.level === 2 ? "#fff" : "#1a1d23", "font-weight": 700 }); t.textContent = String(b.n); return t; })(),
-        (function () { var t = s("text", { x: b.cx, y: b.cy + b.r + 15, "text-anchor": "middle", "font-size": 12, fill: "#1a1d23" }); t.textContent = b.s.name.length > 24 ? b.s.name.slice(0, 22) + "…" : b.s.name; return t; })()
+        s("circle", { class: "main", cx: b.cx, cy: b.cy, r: b.r, fill: fills[b.s.level], stroke: b.s.level === 0 ? "#1f5fb8" : "#fff", "stroke-width": 2, "stroke-dasharray": b.s.level === 0 ? "6 4" : "none" }),
+        (function () { var t = s("text", { x: b.cx, y: b.cy + 5, "text-anchor": "middle", "font-size": 15, fill: b.s.level >= 3 ? "#fff" : "#1a1d23", "font-weight": 700 }); t.textContent = String(b.n); return t; })(),
+        (function () {
+          var ls = labelLines(b.s.name), t = s("text", { x: b.cx, y: b.cy + b.r + 16, "text-anchor": "middle", "font-size": 12.5, fill: "#1a1d23" });
+          ls.forEach(function (l, i) { var ts = s("tspan", { x: b.cx }); if (i) ts.setAttribute("dy", "14"); ts.textContent = l; t.appendChild(ts); });
+          return t;
+        })(),
+        (function () { var t = s("title", {}); t.textContent = b.s.name + ": level " + b.s.level + " (" + LEVELS[b.s.level] + "), " + b.n + " example" + (b.n === 1 ? "" : "s"); return t; })()
       ]);
       g.addEventListener("click", open);
       g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
@@ -293,8 +293,7 @@
     p.appendChild(h("h3", { style: "margin-top:12px", text: "Your words" }));
     (s.evidence || []).forEach(function (e, i) {
       p.appendChild(h("div", { class: "quote" + (e.rejected ? " rej" : "") },
-        h("div", {}, tag(kindOf(e)), " ", e.job_id ? jobTitle(rec, e.job_id) : "", e.rejected ? [" ", tag("Rejected", "gap")] : null),
-        h("div", { class: "qt", text: "“" + e.quote + "”" }),
+        tag(kindOf(e)), " ", h("span", { class: "qt", text: "“" + e.quote + "”" }), e.job_id ? h("span", { class: "muted", text: " (" + jobTitle(rec, e.job_id) + ") " }) : " ", e.rejected ? [tag("Rejected", "gap"), " "] : null,
         e.rejected ? btn("Undo", "quiet sm", function () { A.apply(CM.record.restoreEvidence(A.rec, s.name, i)); A.render(); })
           : btn("That's not right", "quiet sm", function () {
             var res = CM.record.rejectEvidence(A.rec, s.name, i);
