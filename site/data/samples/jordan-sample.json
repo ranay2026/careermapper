@@ -69,7 +69,17 @@
       },
       "mode": "full",
       "skipped": [],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "Learned the billing screens by shadowing; the opening routine took a week.",
+      "team_climate": "Friendly, small team; managers are easy to ask.",
+      "learned_from": "The weekend manager, who showed me how to handle upset members.",
+      "proudest": "The opening checklist, since coworkers still use it.",
+      "undersold": "That I fix billing problems, not only check people in.",
+      "lessons": "Write down a fix once so I don't repeat it.",
+      "keep_drop": "Keep the daytime hours and the people; drop the repeat billing fixes.",
+      "benefits": "Free gym membership; no health insurance.",
+      "money_lessons": "",
+      "took_with": "A habit of writing things down."
     },
     {
       "id": "job1",
@@ -129,7 +139,17 @@
       "skipped": [
         "earnings"
       ],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "Scared of the register at first; counted my drawer twice for a month.",
+      "team_climate": "Busy and a bit rushed.",
+      "learned_from": "A senior cashier who taught me returns.",
+      "proudest": "The manager stopped recounting my drawer.",
+      "undersold": "That I trained other cashiers.",
+      "lessons": "Ask about hours before taking a job.",
+      "keep_drop": "Keep regular customers; drop last-minute schedules.",
+      "benefits": "Store discount.",
+      "money_lessons": "",
+      "took_with": "Comfort with customers and cash."
     },
     {
       "id": "job3",
@@ -168,7 +188,17 @@
         "earnings",
         "reader view"
       ],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "",
+      "team_climate": "",
+      "learned_from": "",
+      "proudest": "",
+      "undersold": "",
+      "lessons": "",
+      "keep_drop": "",
+      "benefits": "",
+      "money_lessons": "",
+      "took_with": ""
     }
   ],
   "skills": [
@@ -428,7 +458,14 @@
     ],
     "metros": [
       "33100"
-    ]
+    ],
+    "timing": "Within the next two years; sooner if the hours are steady.",
+    "level": "Entry-level office role, with room to move up.",
+    "environment": "Indoors, daytime, a steady team.",
+    "dealbreakers": "Evening shifts, because I take classes at night.",
+    "money": "Enough to cover rent comfortably; stability matters more than the top number.",
+    "origin_story": "I started in retail because it was the first job that hired me and stayed because I liked the customers.",
+    "patterns": "I do best when I can solve a problem for a person in front of me."
   },
   "parking_lot": [],
   "paths": [

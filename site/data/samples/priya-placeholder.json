@@ -74,7 +74,17 @@
       "skipped": [
         "earnings"
       ],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "Learned the school's systems and the students' names; planning took most evenings.",
+      "team_climate": "Supportive department; busy during testing weeks.",
+      "learned_from": "A veteran teacher who showed me how to read test data.",
+      "proudest": "Leading the gradebook move without losing anyone along the way.",
+      "undersold": "That I analyze data and train other adults, not only teach.",
+      "lessons": "People adopt a tool when the guide is short and the first step is easy.",
+      "keep_drop": "Keep the data and the training; drop the grading volume.",
+      "benefits": "Public school health plan and pension.",
+      "money_lessons": "Steady pay with small raises; I can't take a large cut.",
+      "took_with": "Planning, patience and a comfort with data."
     },
     {
       "id": "job2",
@@ -120,7 +130,17 @@
       "skipped": [
         "earnings"
       ],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "Learned each student's gaps quickly by starting with a short quiz.",
+      "team_climate": "Small and friendly.",
+      "learned_from": "The center director.",
+      "proudest": "The review unit I designed.",
+      "undersold": "The progress sheet.",
+      "lessons": "A short quiz at the start saves time later.",
+      "keep_drop": "Keep one-on-one explaining.",
+      "benefits": "",
+      "money_lessons": "",
+      "took_with": "A structure for reviewing material."
     },
     {
       "id": "job3",
@@ -159,7 +179,17 @@
         "earnings",
         "reader view"
       ],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "",
+      "team_climate": "",
+      "learned_from": "",
+      "proudest": "",
+      "undersold": "",
+      "lessons": "",
+      "keep_drop": "",
+      "benefits": "",
+      "money_lessons": "",
+      "took_with": ""
     }
   ],
   "skills": [
@@ -420,7 +450,14 @@
     "metros": [
       "33100"
     ],
-    "new_path_note": "Something that mixes data work with teaching adults, maybe learning and development analytics. I'm not sure what it's called."
+    "new_path_note": "Something that mixes data work with teaching adults, maybe learning and development analytics. I'm not sure what it's called.",
+    "timing": "Within two years; I'd like to finish the school year first.",
+    "level": "Analyst or training specialist, not a manager yet.",
+    "environment": "A collaborative team, some flexibility, a mission I care about.",
+    "dealbreakers": "A large pay cut.",
+    "money": "Close to my current pay at minimum; growth after that.",
+    "origin_story": "I became a teacher because I liked math, and I stayed for the pattern-finding in student results.",
+    "patterns": "I get energy from finding patterns in data and from explaining them to others."
   },
   "parking_lot": [],
   "paths": [

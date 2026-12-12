@@ -81,7 +81,17 @@
       },
       "mode": "full",
       "skipped": [],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "Learned the HR system and shadowed the HR manager through two onboarding cycles.",
+      "team_climate": "Small HR team; deadline-driven.",
+      "learned_from": "The HR manager, on records and compliance.",
+      "proudest": "The turnover report that managers use every month.",
+      "undersold": "That I built the report and ran the records audit.",
+      "lessons": "Ask what the number will be used for before building the report.",
+      "keep_drop": "Keep the reports and analysis; drop the paperwork chasing.",
+      "benefits": "Health insurance, 401k match, paid time off.",
+      "money_lessons": "I took the first offer and didn't negotiate; I want to do better next time.",
+      "took_with": "Comfort with HR data and reporting."
     },
     {
       "id": "job2",
@@ -138,7 +148,17 @@
       "skipped": [
         "earnings"
       ],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "Learned the ticketing system and the escalation script on a shadow shift.",
+      "team_climate": "High pressure with weekly metrics reviews.",
+      "learned_from": "The center manager.",
+      "proudest": "Becoming the escalation person.",
+      "undersold": "That I wrote the schedule.",
+      "lessons": "Staying calm de-escalates the call.",
+      "keep_drop": "Keep helping customers; drop the metrics pressure.",
+      "benefits": "",
+      "money_lessons": "",
+      "took_with": "Calm under pressure and clear explanations."
     },
     {
       "id": "job3",
@@ -177,7 +197,17 @@
         "earnings",
         "reader view"
       ],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "",
+      "team_climate": "",
+      "learned_from": "",
+      "proudest": "",
+      "undersold": "",
+      "lessons": "",
+      "keep_drop": "",
+      "benefits": "",
+      "money_lessons": "",
+      "took_with": ""
     }
   ],
   "skills": [
@@ -407,7 +437,14 @@
     "limits": [],
     "metros": [
       "33100"
-    ]
+    ],
+    "timing": "Within two years.",
+    "level": "Specialist, with a path toward management later.",
+    "environment": "An HR or analytics team that values data.",
+    "dealbreakers": "",
+    "money": "Higher pay is my first priority; I want to prepare to negotiate.",
+    "origin_story": "I moved from customer service into HR because I wanted to work with people's records and reports.",
+    "patterns": "I'm happiest when I'm building a report that helps managers decide."
   },
   "parking_lot": [
     "Negotiation is on my resume but I can't give an example yet."
