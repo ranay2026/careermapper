@@ -514,10 +514,11 @@
     var n = Math.max(6, sk.length);
     for (var i = 0; i < n; i++) {
       var s = sk[i];
-      if (s) { var cnt = s.evidence.filter(function (e) { return !e.rejected; }).length, d = 34 + Math.min(cnt, 4) * 8; box.appendChild(h("span", { class: "bub on", style: "width:" + d + "px;height:" + d + "px", title: s.name + " (" + cnt + ")", text: s.name.split(" ")[0].slice(0, 6) })); }
+      if (s) { var cnt = s.evidence.filter(function (e) { return !e.rejected; }).length, d = 34 + Math.min(cnt, 4) * 8; box.appendChild(h("span", { class: "bub on", style: "width:" + d + "px;height:" + d + "px", title: s.name + " (" + cnt + ")" })); }
       else box.appendChild(h("span", { class: "bub", style: "width:34px;height:34px", "aria-hidden": "true" }));
     }
     card.appendChild(box);
+    if (sk.length) card.appendChild(h("p", { class: "small", text: sk.map(function (x) { return x.name; }).join(", ") }));
     card.appendChild(h("p", { class: "small muted", text: sk.length ? sk.length + " skill" + (sk.length === 1 ? "" : "s") + " on your map. Each one has your own example or resume line behind it." : "Empty for now. A bubble appears for each skill you confirm after a job. Nothing is added that you did not describe." }));
     return card;
   }
