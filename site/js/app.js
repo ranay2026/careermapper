@@ -523,7 +523,7 @@
     return { total: total, got: got, skipped: skipped };
   }
 
-  function say(who, text, thin) { App.iv.chat.push({ who: who, text: text, thin: thin }); }
+  function say(who, text, thin, redo) { App.iv.chat.push({ who: who, text: text, thin: thin, redo: redo }); }
   function jobById(id) { return App.rec.jobs.filter(function (j) { return j.id === id; })[0]; }
   function currentJob() { return (App.rec.jobs || []).filter(function (j) { return !j.confirmed; })[0] || null; }
   function jobIn(r, id) { return r.jobs.filter(function (j) { return j.id === id; })[0]; }
@@ -567,6 +567,12 @@
     return card;
   }
 
+  /* Reopen the question behind the last answer: drop that answer and what followed, then let its own handler redraw. */
+  function redoLast(i) {
+    var iv = App.iv, m = iv.chat[i];
+    iv.chat = iv.chat.slice(0, i);
+    m.redo();
+  }
   function editJobFromRail(j) {
     var iv = App.iv;
     iv.editJobId = j.id; iv.stage = null; iv.stageForJob = j.id; iv.jobStage = "part"; iv.part[j.id] = jobParts(j)[0];
@@ -608,8 +614,12 @@
     main.appendChild(area);
     app.appendChild(h("div", { class: "gridiv" }, rail, main));
     stages[stage](area, job, q); /* may add the Coach question to iv.chat, so draw the chat after it */
-    iv.chat.forEach(function (m) {
-      chatBox.appendChild(h("div", { class: "msg " + (m.who === "Coach" || m.ai ? "" : "user") }, h("div", { class: "who2", text: m.ai ? m.who : m.who === "Coach" ? "Coach" : rec.profile.name }), m.text, m.thin ? [" ", tag("thin", "thin")] : null, m.ai ? [" ", tag("AI suggestion", "shown")] : null));
+    var lastUser = -1;
+    iv.chat.forEach(function (m, i) { if (m.who !== "Coach" && !m.ai) lastUser = i; });
+    iv.chat.forEach(function (m, i) {
+      var canRedo = i === lastUser && typeof m.redo === "function" && stage !== "part";
+      chatBox.appendChild(h("div", { class: "msg " + (m.who === "Coach" || m.ai ? "" : "user") }, h("div", { class: "who2", text: m.ai ? m.who : m.who === "Coach" ? "Coach" : rec.profile.name }), m.text, m.thin ? [" ", tag("thin", "thin")] : null, m.ai ? [" ", tag("AI suggestion", "shown")] : null,
+        canRedo ? h("div", {}, btn("Edit this answer", "quiet sm", function () { redoLast(i); })) : null));
     });
   }
 
@@ -635,6 +645,7 @@
   function answerBox(area, o) {
     /* o: {label, multiline, onSend(text), onSkip(), onPark(text)} */
     var ta = h("textarea", { id: "ans", "aria-label": "Your answer" });
+    if (o.value) ta.value = o.value;
     area.appendChild(h("label", { for: "ans", text: "Your answer" }));
     area.appendChild(ta);
     var row = h("div", { class: "row", style: "margin-top:10px" });
@@ -677,6 +688,7 @@
     area.appendChild(row);
   }
 
+  function redoOpening() { var iv = App.iv; iv.redoOpening = true; iv.openingDone = false; iv.stage = "opening"; iv.lastAsked = "opening"; render(); }
   stages.opening = function (area) {
     askOnce("opening", "What brings you here today: a new direction, higher pay, moving up, getting started again, or something else?");
     area.appendChild(h("p", { class: "small muted", text: "Interview length" }));
@@ -686,7 +698,8 @@
     area.appendChild(h("p", { class: "small muted", text: "Full: four parts per job, about 9 minutes each (rough estimate), plus an optional \"go deeper\" part (about 5 more). Quick: the core questions only, about 6 minutes each, with no optional parts." }));
     var next = function () { App.iv.openingDone = true; App.iv.stage = "resume"; App.iv.lastAsked = null; render(); };
     answerBox(area, {
-      onSend: function (t) { say("You", t); App.editRec(function (r) { r.reason_for_visit = t; }); next(); },
+      value: App.iv.redoOpening ? (App.rec.reason_for_visit || "") : "",
+      onSend: function (t) { App.iv.redoOpening = false; say("You", t, false, redoOpening); App.editRec(function (r) { r.reason_for_visit = t; }); next(); },
       onSkip: function () { say("You", "Skipped", true); next(); }
     });
   };
@@ -1075,6 +1088,8 @@
     area.appendChild(h("div", { class: "row", style: "margin-top:12px" }, btn("Save and finish", "", function () { done(true); }), btn("Skip all of these", "quiet", function () { done(false); })));
   };
 
+  function redoGoal1() { var iv = App.iv; iv.redoGoal1 = true; iv.goalsDone = false; iv.goalStep = 1; iv.stage = "goals"; iv.lastAsked = "goal1"; render(); }
+  function redoGoal2() { var iv = App.iv; iv.goalsDone = false; iv.goalStep = 2; iv.goals2Done = false; iv.picked = ((App.rec.goals || {}).priorities || []).slice(); iv.stage = "goals"; iv.lastAsked = "goal2"; render(); }
   /* Goals */
   stages.goals = function (area) {
     var iv = App.iv;
@@ -1083,7 +1098,8 @@
       askOnce("goal1", "Where do you want to be in two years?");
       area.appendChild(h("p", { class: "small muted", text: "Area: South Florida (fixed)." }));
       answerBox(area, {
-        onSend: function (t) { say("You", t); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.two_years = t; }); iv.goalStep = 2; render(); },
+        value: iv.redoGoal1 ? ((App.rec.goals || {}).two_years || "") : "",
+        onSend: function (t) { iv.redoGoal1 = false; say("You", t, false, redoGoal1); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.two_years = t; }); iv.goalStep = 2; render(); },
         onSkip: function () { say("You", "Skipped", true); iv.goalStep = 2; render(); }
       });
     } else {
@@ -1097,7 +1113,7 @@
       area.appendChild(h("p", { class: "small muted", text: "In the order you tap: " + (picked.join(", ") || "none yet") }));
       var finish = function () { iv.goalsDone = true; iv.goalStep = 0; iv.stage = iv.goals2Done ? null : "goals2"; render(); };
       area.appendChild(h("div", { class: "row" },
-        btn("Save", "", function () { say("You", picked.join(", ") || "Skipped"); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.priorities = picked.slice(); }); finish(); }),
+        btn("Save", "", function () { say("You", picked.join(", ") || "Skipped", false, redoGoal2); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.priorities = picked.slice(); }); finish(); }),
         btn("Skip", "quiet", function () { say("You", "Skipped", true); finish(); })));
     }
   };
