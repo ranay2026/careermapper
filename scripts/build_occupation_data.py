@@ -100,7 +100,8 @@ if oews_x:
 
 # O*NET task statements for the occupations that have no Anthropic Economic Index task file (everything outside the original 15).
 # Per occupation: up to 8 Core tasks with the highest O*NET importance rating (scale IM). No AI-use mode is attached.
-aei_soc = {r['soc'] for r in csv.DictReader(open(os.path.join(out, 'ai-labels.csv'), encoding='utf-8'))}
+# the original 15 keep their Anthropic Economic Index task rows for suggestions; every other occupation gets O*NET 31.0 tasks
+aei_soc = {'11-3111', '11-3121', '13-1071', '13-1141', '13-1151', '13-1082', '13-1111', '13-1161', '15-2031', '15-2051', '15-1232', '41-3091', '43-1011', '43-4051', '43-6014'}
 imp = {}
 for r in rows(os.path.join(onet_dir, 'Task Ratings.xlsx'))[1:]:
     if r[4] == 'IM' and r[7] is not None: imp[(r[0], r[2])] = r[7]
