@@ -497,12 +497,12 @@
       return l.available ? h("button", { type: "button", class: "linkbtn", text: l.label, onclick: function () { occPanel(o.soc); } }) : na();
     }
     var t = h("table", { class: "tbl-wide" }, h("caption", { class: "sr", text: "Occupations, BLS 2025 national figures, US growth 2025 to 2035, Florida growth 2024 to 2034" }),
-      h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "Same pay at South Florida prices", "South Florida median pay (OEWS May 2025)", "US growth 2025-35", "Florida growth 2024-34 (openings a year)", "AI exposure (BLS)", "AI use label", "Match to top 3 BLS skills", "Good fit?"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
+      h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "South Florida median pay (OEWS May 2025)", "US growth 2025-35", "Florida growth 2024-34 (openings a year)", "AI exposure (BLS)", "AI use label", "Match to top 3 BLS skills", "Good fit?"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
     var tb = h("tbody");
     shown.forEach(function (o) {
       tb.appendChild(h("tr", { class: pathOf(o.soc).chosen ? "chosen" : "" },
         h("th", { scope: "row" }, h("button", { type: "button", class: "linkbtn", text: o.title, onclick: function () { occPanel(o.soc); } }), h("div", { class: "small muted", text: o.group + " · " + o.soc })),
-        h("td", { text: A.money(o.medianPay) }), h("td", { text: A.money(o.adjustedPay) }), h("td", {}, localPay(o)), h("td", {}, growth(o)), h("td", {}, flGrowth(o)), h("td", { text: CM.labels.exposure(data, o.soc) }), h("td", {}, aiLabel(o)), h("td", {}, matchTags(o)), h("td", {}, callCell(o))));
+        h("td", { text: A.money(o.medianPay) }), h("td", {}, localPay(o)), h("td", {}, growth(o)), h("td", {}, flGrowth(o)), h("td", { text: CM.labels.exposure(data, o.soc) }), h("td", {}, aiLabel(o)), h("td", {}, matchTags(o)), h("td", {}, callCell(o))));
     });
     t.appendChild(tb);
     app.appendChild(h("div", { class: "card scroll tbl-wide" }, t));
@@ -510,7 +510,6 @@
     shown.forEach(function (o) {
       list.appendChild(h("div", { class: "card" }, h("h3", {}, h("button", { type: "button", class: "linkbtn", text: o.title, onclick: function () { occPanel(o.soc); } })),
         h("dl", { class: "kv" }, h("dt", { text: "National median pay" }), h("dd", { text: A.money(o.medianPay) }),
-          h("dt", { text: "At South Florida prices" }), h("dd", { text: A.money(o.adjustedPay) }),
           h("dt", { text: "South Florida median pay (OEWS)" }), h("dd", {}, localPay(o)),
           h("dt", { text: "US growth 2025-35" }), h("dd", {}, growth(o)),
           h("dt", { text: "Florida growth 2024-34" }), h("dd", {}, flGrowth(o)),
@@ -524,7 +523,6 @@
       btn("Show 20 more (" + hidden + " not shown)", "ghost", function () { pathLimit += 20; A.render(); }, {}),
       btn("Show all", "ghost", function () { pathLimit = 100000; A.render(); }, {})));
     app.appendChild(newPathCard());
-    app.appendChild(h("div", { class: "note warn" }, h("strong", { text: "Read this column carefully. " }), CM.NOTES.LOCAL_PRICES));
     app.appendChild(note(CM.NOTES.BLS_EXPOSURE));
     app.appendChild(note(CM.NOTES.STATE_OUTLOOK));
     app.appendChild(h("p", { class: "small muted", text: "Growing = US 2025-35 growth above the " + data.baseline + "% all-occupations rate (BLS). Match counts use each occupation's top 3 BLS skills against your confirmed record. They describe recorded evidence and do not predict hiring. Click an occupation or its AI label for details." }));
