@@ -10,10 +10,3 @@
 
 [functions]
   directory = "netlify/functions"
-
-# Visitors land on the welcome page; the app itself is index.html.
-[[redirects]]
-  from = "/"
-  to = "/welcome.html"
-  status = 200
-  force = true

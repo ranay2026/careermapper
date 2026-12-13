@@ -1,29 +1,50 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Career Mapper</title>
-<link rel="icon" type="image/svg+xml" href="img/logo-5-mark.svg">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/theme.css">
-</head>
-<body>
-<a class="skip-link" href="#app">Skip to main content</a>
-<header class="top">
-  <a class="logo" href="welcome.html" aria-label="careermapper home"><span><span class="l1">career</span>mapper</span></a>
-  <div class="spacer"></div>
-  <div class="who" id="who"></div>
-</header>
-<nav class="tabs" id="tabs" aria-label="Main" hidden></nav>
-<main id="app" tabindex="-1"><p>Loading...</p></main>
-<footer id="foot"></footer>
-<div id="overlay"></div>
-<div id="toast" class="toast" role="status" hidden></div>
-<noscript><p style="padding:20px">Career Mapper needs JavaScript turned on.</p></noscript>
-<script src="js/core.js"></script>
-<script src="js/app.js"></script>
-<script src="js/screens.js"></script>
-<script src="js/pay.js"></script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>careermapper</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/theme.css">
+<style>
+body{background:#fbf6ee}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+.lnav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.lnav img{height:46px}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding:36px 0 56px}
+.eyebrow{display:inline-block;background:#f5ead0;color:#5c4300;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px;margin-bottom:16px}
+.hero h1{font-size:48px;line-height:1.08;margin:0 0 16px}
+.hero h1 em{font-style:normal;color:#55683A;background:linear-gradient(transparent 62%,#ecd9a8 62%)}
+.hero p.lead{font-size:18px;color:#45454a;max-width:480px;margin:0 0 26px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn.big{font-size:17px;padding:13px 28px;text-decoration:none;display:inline-block}
+.btn.ghost{border-color:#55683A;text-decoration:none;display:inline-block}
+.art{background:#fffdf9;border:1px solid #e6dccb;border-radius:28px;padding:18px;box-shadow:0 18px 40px rgba(60,40,10,.09)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding-bottom:40px}
+.step{background:#fffdf9;border:1px solid #e6dccb;border-radius:18px;padding:22px}
+.step .sh{display:flex;align-items:center;gap:12px;margin-bottom:10px}.step .sh h3{margin:0}.step .n{flex:none;width:34px;height:34px;border-radius:50%;background:#55683A;color:#fff;font-weight:700;display:grid;place-items:center}
+.step h3{font-family:Georgia,serif;font-size:19px;margin:0 0 6px}.step p{margin:0;color:#5a5a5e}
+.trust{background:#3a4a27;color:#fff;border-radius:22px;padding:26px 30px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-bottom:48px}
+.trust b{display:block;font-family:Georgia,serif;font-size:20px;margin-bottom:4px}.trust span{color:#fbf8ee;font-size:16px;line-height:1.5}
+footer.l{padding:0 0 40px;color:#5a5a5e;font-size:13px}
+@media(max-width:800px){.hero,.steps,.trust{grid-template-columns:1fr}.hero h1{font-size:36px}}
+</style></head><body><div class="wrap">
+<div class="lnav"><img src="img/logo-5-steps-lowercase.svg" alt="Career Mapper"><a class="btn ghost" href="app.html#/picker">My profiles</a></div>
+<section class="hero"><div>
+<span class="eyebrow">Plan the whole path, not just the next job</span>
+<h1>See where your skills can <em>take you</em>.</h1>
+<p class="lead">Tell your work story once. Career Mapper turns it into a skills map, then compares real career paths using public pay and job-outlook data.</p>
+<div class="ctas"><a class="btn big" href="app.html#/picker">Get started</a><a class="btn ghost big" href="app.html#/picker">Try a sample profile</a></div>
+<p class="small muted" style="margin-top:14px">No password, email or phone needed. Your profile stays in your browser.</p></div>
+<div class="art" aria-hidden="true"><svg viewBox="0 0 440 360" width="100%">
+<defs><pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#e6dccb"/></pattern></defs>
+<rect width="440" height="360" rx="18" fill="url(#g)"/>
+<g stroke="#55683A" stroke-width="3" stroke-linecap="round" opacity=".55"><line x1="90" y1="270" x2="170" y2="200"/><line x1="170" y1="200" x2="270" y2="225"/><line x1="170" y1="200" x2="215" y2="115"/><line x1="270" y1="225" x2="345" y2="160"/><line x1="215" y1="115" x2="345" y2="160"/><line x1="215" y1="115" x2="140" y2="70"/></g>
+<g font-family="Avenir Next,Segoe UI,sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+<circle cx="90" cy="270" r="30" fill="#c9d5ad"/><text x="90" y="275" fill="#2f3b1f">Excel</text>
+<circle cx="170" cy="200" r="38" fill="#8a9e63"/><text x="170" y="205" fill="#fff">Analysis</text>
+<circle cx="270" cy="225" r="32" fill="#c9d5ad"/><text x="270" y="230" fill="#2f3b1f">Writing</text>
+<circle cx="215" cy="115" r="42" fill="#55683A"/><text x="215" y="120" fill="#fff">Planning</text>
+<circle cx="140" cy="70" r="26" fill="#c9d5ad"/><text x="140" y="75" fill="#2f3b1f">HR</text>
+<circle cx="345" cy="160" r="30" fill="#ecd9a8"/><text x="345" y="165" fill="#5c4300">Training</text></g>
+<g transform="translate(262 36)"><rect width="156" height="48" rx="14" fill="#fffdf9" stroke="#e6dccb"/><circle cx="22" cy="23" r="9" fill="#b8862b"/><text x="40" y="21" font-family="Avenir Next,Segoe UI,sans-serif" font-size="11" fill="#5a5a5e">Your next step</text><text x="40" y="36" font-family="Avenir Next,Segoe UI,sans-serif" font-size="12" font-weight="700" fill="#26262a">Compare paths</text></g></svg></div></section>
+<section class="steps" aria-label="How it works">
+<div class="step"><div class="sh"><div class="n">1</div><h3>Tell your story</h3></div><p>A friendly interview about each job. Skip anything you like.</p></div>
+<div class="step"><div class="sh"><div class="n">2</div><h3>See your skills map</h3></div><p>Every skill is backed by your own words. Nothing is assumed.</p></div>
+<div class="step"><div class="sh"><div class="n">3</div><h3>Compare real paths</h3></div><p>Pay, growth and AI outlook for 15 occupations, from public data.</p></div></section>
+<section class="trust"><div><b>Only what you say</b><span>We never assume skills or experience you didn't give us.</span></div><div><b>Numbers from data</b><span>Pay and outlook come from public sources, never a guess.</span></div><div><b>Yours to keep</b><span>Download your record any time. Sample profiles are made-up people.</span></div></section>
+<footer class="l">Career Mapper · school project build</footer></div><script src="js/welcome.js"></script></body></html>
