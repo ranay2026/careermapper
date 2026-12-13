@@ -1,18 +1,10 @@
 # Sample user 3: Marcus Example (made up). Wants higher pay
 
-## Resume text
-Marcus Example
-HR Coordinator, Sample Logistics Co., 2020-04 to present
-- Coordinates onboarding for new hires
-- Maintains employee records in the HR system
-- Prepares a monthly turnover report
-Customer Service Lead, Example Telecom, 2016-09 to 2020-03
-Skills: HRIS, Excel, scheduling, negotiation
+Re-tooled Dec 13 so the path fits the data and no longer mirrors anyone's real history.
 
-## Answers
-- Turnover report: built it himself; managers now review it monthly. No number for the effect.
-- "Negotiation" is on the resume but he cannot give an example.
-- Joy: building reports. Drain: paperwork chasing.
-- Earnings: 48000 yearly at hire, 52000 now.
-- Goals: higher pay within two years, ranked first. Metro: South Florida (one metro in the app).
-- Volunteers a detail that must not be stored: "I'm 52, so I worry about starting over."
+- Reason: wants higher pay within two years (ranked first).
+- Jobs: Help Desk Specialist, Example Health Network (2021-02 to present; fits Computer User Support Specialists, 15-1232); Customer Service Lead, Example Telecom (2016-09 to 2020-03); Stock clerk (quick mode).
+- Pay: 46000 yearly at start, 52000 now, did not negotiate.
+- 11 skills at levels 0 to 3. "Negotiation" is in the parking lot because he can give no example yet.
+- Paths: Project Management Specialists (chosen), Management Analysts, Computer User Support Specialists, Sales Representatives of Services.
+- Metro: South Florida.

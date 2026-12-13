@@ -242,7 +242,7 @@
           h("li", { text: "Interview: tell it about each job. Skip anything you like." }),
           h("li", { text: "My Record: check what you said and confirm your skills." }),
           h("li", { text: "Skills Map: see your skills, each backed by your own words." }),
-          h("li", { text: "Paths: compare 15 occupations and choose one. Home shows next steps." }))),
+          h("li", { text: "Paths: compare occupations side by side and choose one. Home shows next steps." }))),
       h("div", {}, h("h2", { text: "Save and come back another day" }),
         h("ul", { class: "plain" },
           h("li", { text: "Every change saves automatically in this browser." }),
