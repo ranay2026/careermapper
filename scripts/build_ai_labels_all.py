@@ -11,8 +11,7 @@ The AEI task files use O*NET-SOC 2010 codes and the app uses 2019 codes, so each
 every 2019 code under the occupation takes the tasks of the 2010 code(s) it came from. Where one old code was split into several new codes, or
 several old codes were merged, the new occupation inherits those tasks and the label is flagged mapped_from_older_code = yes (with a note).
 Old "All Other" catch-all codes are never inherited into a different occupation. Brand-new occupations with no old tasks stay Not enough data.
-Tasks never seen in AI use are not written for new
-occupations (file size); their count is still in tasks_total."""
+Every task is written, including tasks never seen in AI use."""
 import csv, sys, os, collections
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 D, aug_p, pct_p, tasks_p = args[:4]
@@ -28,7 +27,12 @@ occ = list(csv.DictReader(open(os.path.join(D, 'occupations.csv'), encoding='utf
 old_labels = {r['soc']: r for r in csv.DictReader(open(os.path.join(D, 'ai-labels.csv'), encoding='utf-8'))}
 old_tasks = list(csv.DictReader(open(os.path.join(D, 'ai-task-detail.csv'), encoding='utf-8')))
 REL = 'Anthropic Economic Index, release 2025-03-27 (tasks from release 2025-02-10)'
-HDR = ['soc', 'title', 'onet_codes_used', 'tasks_total', 'tasks_seen_in_ai_use', 'coverage', 'tasks_classified', 'automation_share', 'augmentation_share', 'label', 'label_reason', 'crosswalk_note', 'release', 'mapped_from_older_code']
+HDR = ['soc', 'title', 'onet_codes_used', 'tasks_total', 'tasks_seen_in_ai_use', 'coverage', 'tasks_classified', 'automation_share', 'augmentation_share', 'label', 'label_reason', 'crosswalk_note', 'release', 'mapped_from_older_code', 'kept_earlier_label']
+LEG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'legacy')
+leg_labels = {r['soc']: r for r in csv.DictReader(open(os.path.join(LEG, 'ai-labels-prefix-match.csv'), encoding='utf-8'))}
+leg_tasks = collections.defaultdict(list)
+for r in csv.DictReader(open(os.path.join(LEG, 'ai-task-detail-prefix-match.csv'), encoding='utf-8')): leg_tasks[r['soc']].append(list(r.values()))
+KEPT_NOTE = 'Kept from the earlier match: the crosswalk found too little data for this occupation, so it keeps the label it had when tasks were matched by code prefix.'
 L = []; T = []
 for o in occ:
     soc = o['soc']
@@ -61,12 +65,15 @@ for o in occ:
     elif cov < 0.15: label = 'Insulated (so far)'; why = f'AI use seen in {seen} of {n} tasks'
     elif ma >= 0.4: label = 'Replace-leaning'; why = f'Automation is {ma:.0%} of classified AI use'
     else: label = 'Augment'; why = f'Augmentation is {mg:.0%} of classified AI use'
-    L.append([soc, o['title'], ';'.join(codes) or '', n, seen, f'{cov:.2f}', nc, '' if ma is None else f'{ma:.2f}', '' if mg is None else f'{mg:.2f}', label, why, note, REL, mapped])
-    T.extend(rows if soc in old_labels else [r for r in rows if r[6] != 'Not seen in AI use'])
+    L.append([soc, o['title'], ';'.join(codes) or '', n, seen, f'{cov:.2f}', nc, '' if ma is None else f'{ma:.2f}', '' if mg is None else f'{mg:.2f}', label, why, note, REL, mapped, ''])
+    prev = leg_labels.get(soc)
+    if label == 'Not enough data' and prev and prev['label'] != 'Not enough data':
+        L[-1] = [prev[h] for h in HDR[:13]] + ['', 'yes']; L[-1][11] = KEPT_NOTE; rows = [[soc] + r[1:] for r in leg_tasks[soc]]
+    T.extend(rows)
 # Compare against the committed labels. The original 15 (first 15 rows of occupations.csv) came from the exact-code rebuild; the crosswalk may
 # legitimately change some of them (e.g. Data Scientists and Project Management Specialists are 2019 codes with no 2010 tasks of their own).
 # Differences are listed, not failed, so every change is visible before anything is committed.
-old_by = old_labels; changed = []
+old_by = leg_labels; changed = []
 for r in L:
     o = old_by.get(r[0])
     if o and any(str(o[h]) != str(v) for h, v in zip(HDR, r) if h in ('label', 'tasks_total', 'tasks_classified')):

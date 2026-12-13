@@ -376,7 +376,7 @@
           h("dt", { text: "South Florida median pay (BLS OEWS May 2025)" }), h("dd", { text: o.local ? money(o.local.median) : CM.NA }),
           h("dt", { text: "US growth 2025-35" }), h("dd", {}, o.growthPct === null ? na() : [o.growthPct + "% ", o.growing ? tag("Growing", "grow") : null]),
           h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
-          h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? tag(lab.label) : na(), lab.mapped ? h("div", { class: "small muted", text: "mapped from an older code" }) : null)),
+          h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? tag(lab.label + (lab.kept ? "*" : "")) : na())),
         h("div", { class: "small muted", text: "Match to top 3 BLS skills" }),
         h("div", {}, tag(c.shown + " Shown", "shown"), tag(c.partly + " Partly shown", "partly"), tag(c.gap + " Gap", "gap"), tag(c.not_asked + " Skill Not On Record")),
         sourcesToggle([CM.NOTES.BLS_EXPOSURE, CM.NOTES.AI_LABEL, CM.NOTES.LOCAL_PRICES]));
@@ -1255,6 +1255,10 @@
         ["Anthropic Economic Index", "Context only, global (Claude.ai)", "Release 2026-06-26 (April and May 2026)", "CC-BY."]
       ].map(function (r) { return h("tr", {}, r.map(function (c, i) { return h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null, text: c }); })); })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Data sources" }), h("div", { class: "scroll" }, tbl)));
+    app.appendChild(h("div", { class: "card" }, h("h2", { text: "How the AI use labels were built" }),
+      h("p", { text: "The Anthropic Economic Index lists tasks under 2010 O*NET occupation codes. This app uses the newer 2019 codes. We linked the two with O*NET's own 2010-to-2019 crosswalk file, so each occupation gets the tasks of the older code or codes it came from, including when one older code was split into several or several were combined. Old catch-all \"All Other\" codes are never borrowed. Occupations that are brand new, with no older tasks, show Not enough data." }),
+      h("p", { text: "The labels use the same rules as before: fewer than 3 classified tasks is Not enough data; AI use seen on under 15% of tasks is Insulated (so far); an average automation share of 40% or more is Replace-leaning; everything else is Augment. They show how people used Claude, not a prediction about jobs." }),
+      h("p", { text: "An asterisk (*) on a label in the Paths table means the crosswalk match had too little data for that occupation, so it keeps the label from our earlier match, which grouped tasks by code prefix. That earlier match can include tasks from closely related occupations." })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Not loaded in version 1" }),
       h("ul", {}, ["Local South Florida wages", "State outlook", "Live job postings"].map(function (x) { return h("li", { text: x }); }))));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Area" }),

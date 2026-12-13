@@ -3357,33 +3357,19 @@ soc,onet_code,task_id,task_type,task,share_of_ai_conversations,mode
 17-2072,17-2072.01,16368,Core,Create simulations or models of radio frequency identification device (RFID) systems to provide information for selection and configuration.,0.0022,"Seen, too few conversations to classify"
 17-2072,17-2072.01,16357,Core,Analyze radio frequency identification device (RFID)-related supply chain data.,0,Not seen in AI use
 17-2081,17-2081.00,15210,Core,"Design or supervise the design of systems, processes, or equipment for control, management, or remediation of water, air, or soil quality.",0.0015,"Seen, too few conversations to classify"
-17-2081,17-2081.00,1374,Core,Advise corporations or government agencies of procedures to follow in cleaning up contaminated sites to protect people and the environment.,0,Not seen in AI use
-17-2081,17-2081.00,20195,Core,"Collaborate with environmental scientists, planners, hazardous waste technicians, engineers, experts in law or business, or other specialists to address environmental problems.",0,Not seen in AI use
-17-2081,17-2081.00,1368,Core,"Obtain, update, or maintain plans, permits, or standard operating procedures.",0,Not seen in AI use
-17-2081,17-2081.00,1381,Core,"Serve as liaison with federal, state, or local agencies or officials on issues pertaining to solid or hazardous waste program requirements.",0,Not seen in AI use
-17-2081,17-2081.00,1369,Core,"Provide technical support for environmental remediation or litigation projects, including remediation system design or determination of regulatory applicability.",0,Not seen in AI use
 17-2081,17-2081.00,1366,Core,"Prepare, review, or update environmental investigation or recommendation reports.",0.0017,"Seen, too few conversations to classify"
-17-2081,17-2081.00,1379,Core,"Develop site-specific health and safety protocols, such as spill contingency plans or methods for loading or transporting waste.",0,Not seen in AI use
 17-2081,17-2081.00,1371,Core,Inspect industrial or municipal facilities or programs to evaluate operational effectiveness or ensure compliance with environmental regulations.,0.0020,"Seen, too few conversations to classify"
-17-2081,17-2081.00,20196,Core,"Provide assistance with planning, quality assurance, safety inspection protocols, or sampling as part of a team conducting multimedia inspections at complex facilities.",0,Not seen in AI use
-17-2081,17-2081.00,19625,Core,Prepare or present public briefings on the status of environmental engineering projects.,0,Not seen in AI use
-17-2081,17-2081.00,1373,Core,Develop proposed project objectives and targets and report to management on progress in attaining them.,0,Not seen in AI use
-17-2081,17-2081.00,1380,Core,"Coordinate or manage environmental protection programs or projects, assigning or evaluating work.",0,Not seen in AI use
-17-2081,17-2081.00,1375,Core,Advise industries or government agencies about environmental policies and standards.,0,Not seen in AI use
-17-2081,17-2081.00,19624,Core,Direct installation or operation of environmental monitoring devices or supervise related data collection programs.,0,Not seen in AI use
-17-2081,17-2081.00,1370,Core,Monitor progress of environmental improvement programs.,0,Not seen in AI use
-17-2081,17-2081.00,1383,Core,Prepare hazardous waste manifests or land disposal restriction notifications.,0,Not seen in AI use
-17-2081,17-2081.00,1377,Core,"Assess the existing or potential environmental impact of land use projects on air, water, or land.",0,Not seen in AI use
-17-2081,17-2081.00,20197,Core,"Prepare, maintain, or revise quality assurance documentation or procedures.",0,Not seen in AI use
-17-2081,17-2081.00,1378,Core,"Assist in budget implementation, forecasts, or administration.",0,Not seen in AI use
-17-2081,17-2081.00,1390,Core,"Provide environmental engineering assistance in network analysis, regulatory analysis, or planning or reviewing database development.",0,Not seen in AI use
 17-2081,17-2081.00,1376,Core,Inform company employees or other interested parties of environmental issues.,0.0016,"Seen, too few conversations to classify"
-17-2081,17-2081.00,1385,Core,Develop or present environmental compliance training or orientation sessions.,0,Not seen in AI use
 17-2081,17-2081.00,1372,Core,"Provide administrative support for projects by collecting data, providing project documentation, training staff, or performing other general administrative duties.",0.0053,Mostly augmentation
-17-2081,17-2081.00,1388,Supplemental,"Assess, sort, characterize, or pack known or unknown materials.",0,Not seen in AI use
-17-2081,17-2081.00,1389,Supplemental,Request bids from suppliers or consultants.,0,Not seen in AI use
 17-2081,17-2081.00,1387,Supplemental,"Develop, implement, or manage plans or programs related to conservation or management of natural resources.",0.0050,Mostly augmentation
 17-2081,17-2081.00,19626,Supplemental,Write reports or articles for Web sites or newsletters related to environmental engineering issues.,0.0022,"Seen, too few conversations to classify"
+17-2081,17-2081.01,16350,Core,"Design domestic or industrial water or wastewater treatment plants, including advanced facilities with sequencing batch reactors (SBR), membranes, lift stations, headworks, surge overflow basins, ultraviolet disinfection systems, aerobic digesters, sludge lagoons, or control buildings.",0.0024,"Seen, too few conversations to classify"
+17-2081,17-2081.01,16330,Core,Design or select equipment for use in wastewater processing to ensure compliance with government standards.,0.0022,"Seen, too few conversations to classify"
+17-2081,17-2081.01,16344,Core,Design water storage tanks or other water storage facilities.,0.0039,Mostly augmentation
+17-2081,17-2081.01,16343,Core,"Analyze and recommend chemical, biological, or other wastewater treatment methods to prepare water for industrial or domestic use.",0.0048,Mostly augmentation
+17-2081,17-2081.01,16326,Core,Provide technical support on water resource or treatment issues to government agencies.,0.0017,"Seen, too few conversations to classify"
+17-2081,17-2081.01,16345,Core,"Design water run-off collection networks, water supply channels, or water supply system networks.",0.0039,Mostly augmentation
+17-2081,17-2081.01,16332,Core,"Perform mathematical modeling of underground or surface water resources, such as floodplains, ocean coastlines, streams, rivers, or wetlands.",0.0016,"Seen, too few conversations to classify"
 17-2111,17-2111.01,5360,Core,"Maintain and apply knowledge of current policies, regulations, and industrial processes.",0,Not seen in AI use
 17-2111,17-2111.01,5368,Core,"Recommend process and product safety features that will reduce employees' exposure to chemical, physical, and biological work hazards.",0,Not seen in AI use
 17-2111,17-2111.01,5361,Core,"Inspect facilities, machinery, and safety equipment to identify and correct potential hazards, and to ensure safety regulation compliance.",0,Not seen in AI use
@@ -7047,6 +7033,17 @@ soc,onet_code,task_id,task_type,task,share_of_ai_conversations,mode
 25-3041,25-3099.02,17030,Supplemental,"Identify, develop, or implement intervention strategies, tutoring plans, or individualized education plans (IEPs) for students.",0,Not seen in AI use
 25-3041,25-3099.02,17019,Supplemental,"Travel to students' homes, libraries, or schools to conduct tutoring sessions.",0,Not seen in AI use
 25-3041,25-3099.02,17035,Supplemental,"Administer, proctor, or score academic or diagnostic assessments.",0.0462,Mostly automation
+25-3099,25-3099.02,17027,Core,"Provide feedback to students using positive reinforcement techniques to encourage, motivate, or build confidence in students.",0.0172,Mostly automation
+25-3099,25-3099.02,17026,Core,"Review class material with students by discussing text, working solutions to problems, or reviewing worksheets or other assignments.",0.8740,Mostly augmentation
+25-3099,25-3099.02,17037,Core,"Provide private instruction to individual or small groups of students to improve academic performance, improve occupational skills, or prepare for academic or occupational tests.",0.6216,Mostly augmentation
+25-3099,25-3099.02,17025,Core,"Monitor student performance or assist students in academic environments, such as classrooms, laboratories, or computing centers.",0.0016,"Seen, too few conversations to classify"
+25-3099,25-3099.02,17031,Core,"Develop teaching or training materials, such as handouts, study materials, or quizzes.",0.5377,Mostly augmentation
+25-3099,25-3099.02,17029,Core,"Maintain records of students' assessment results, progress, feedback, or school performance, ensuring confidentiality of all records.",0.0055,Mostly automation
+25-3099,25-3099.02,17033,Core,"Collaborate with students, parents, teachers, school administrators, or counselors to determine student needs, develop tutoring plans, or assess student progress.",0.0030,"Seen, too few conversations to classify"
+25-3099,25-3099.02,17022,Core,"Prepare and facilitate tutoring workshops, collaborative projects, or academic support sessions for small groups of students.",0.0035,Mostly automation
+25-3099,25-3099.02,17021,Core,"Research or recommend textbooks, software, equipment, or other learning materials to complement tutoring.",0.0124,Mostly augmentation
+25-3099,25-3099.02,17032,Supplemental,"Communicate students' progress to students, parents or teachers in written progress reports, in person, by phone, or by email.",0.0191,Mostly automation
+25-3099,25-3099.02,17035,Supplemental,"Administer, proctor, or score academic or diagnostic assessments.",0.0462,Mostly automation
 25-4011,25-4011.00,7631,Core,Organize archival records and develop classification systems to facilitate access to archival materials.,0.0040,Mostly automation
 25-4011,25-4011.00,7633,Core,Provide reference services and assistance for users needing archival materials.,0.0370,Mostly augmentation
 25-4011,25-4011.00,7635,Core,"Prepare archival records, such as document descriptions, to allow easy access to information.",0.0071,Mostly automation
@@ -8237,16 +8234,27 @@ soc,onet_code,task_id,task_type,task,share_of_ai_conversations,mode
 29-1124,29-1124.00,4103,Supplemental,Implement appropriate follow-up care plans.,0,Not seen in AI use
 29-1124,29-1124.00,4104,Supplemental,"Store, sterilize, or prepare the special applicators containing the radioactive substance implanted by the physician.",0,Not seen in AI use
 29-1124,29-1124.00,4105,Supplemental,"Assist in the preparation of sealed radioactive materials, such as cobalt, radium, cesium, or isotopes, for use in radiation treatments.",0,Not seen in AI use
-29-1125,29-1125.00,392,Core,Conduct therapy sessions to improve patients' mental and physical well-being.,0,Not seen in AI use
 29-1125,29-1125.00,387,Core,"Observe, analyze, and record patients' participation, reactions, and progress during treatment sessions, modifying treatment programs as needed.",0.0020,"Seen, too few conversations to classify"
-29-1125,29-1125.00,395,Core,"Plan, organize, direct and participate in treatment programs and activities to facilitate patients' rehabilitation, help them integrate into the community and prevent further medical problems.",0,Not seen in AI use
 29-1125,29-1125.00,388,Core,"Develop treatment plan to meet needs of patient, based on needs assessment, patient interests and objectives of therapy.",0.0065,Mostly augmentation
-29-1125,29-1125.00,396,Core,Prepare and submit reports and charts to treatment team to reflect patients' reactions and evidence of progress or regression.,0,Not seen in AI use
-29-1125,29-1125.00,394,Core,"Obtain information from medical records, medical staff, family members and the patients themselves to assess patients' capabilities, needs and interests.",0,Not seen in AI use
 29-1125,29-1125.00,390,Core,Counsel and encourage patients to develop leisure activities.,0.0031,"Seen, too few conversations to classify"
-29-1125,29-1125.00,393,Core,"Instruct patient in activities and techniques, such as sports, dance, music, art or relaxation techniques, designed to meet their specific physical or psychological needs.",0,Not seen in AI use
-29-1125,29-1125.00,391,Core,Confer with members of treatment team to plan and evaluate therapy programs.,0,Not seen in AI use
-29-1125,29-1125.00,389,Core,"Encourage clients with special needs and circumstances to acquire new skills and get involved in health-promoting leisure activities, such as sports, games, arts and crafts, and gardening.",0,Not seen in AI use
+29-1125,29-1125.01,19154,Core,"Write treatment plans, case summaries, or progress or other reports related to individual clients or client groups.",0.0112,Mostly augmentation
+29-1125,29-1125.01,19151,Core,"Observe and document client reactions, progress, or other outcomes related to art therapy.",0.0023,Mostly augmentation
+29-1125,29-1125.01,19142,Core,"Communicate client assessment findings and recommendations in oral, written, audio, video, or other forms.",0.0234,Mostly augmentation
+29-1125,29-1125.01,19140,Core,Analyze or synthesize client data to draw conclusions or make recommendations for art therapy.,0.0034,Mostly augmentation
+29-1125,29-1125.01,19145,Core,"Customize art therapy programs for specific client populations, such as those in schools, nursing homes, wellness centers, prisons, shelters, or hospitals.",0.0016,"Seen, too few conversations to classify"
+29-1125,29-1125.01,19162,Core,"Supervise staff, volunteers, practicum students, or interns.",0.0021,"Seen, too few conversations to classify"
+29-1125,29-1125.01,19139,Core,Analyze data to determine the effectiveness of treatments or therapy approaches.,0.0159,Mostly augmentation
+29-1125,29-1125.01,19160,Core,"Review research or literature in art therapy, psychology, or related disciplines.",0.0159,Mostly augmentation
+29-1125,29-1125.01,19149,Core,"Instruct individuals or groups in the use of art media, such as paint, clay, or yarn.",0.0104,Mostly augmentation
+29-1125,29-1125.02,19171,Core,"Design music therapy experiences, using various musical elements to meet client's goals or objectives.",0.0021,"Seen, too few conversations to classify"
+29-1125,29-1125.02,19181,Core,"Communicate with clients to build rapport, acknowledge their progress, or reflect upon their reactions to musical experiences.",0.0120,Mostly automation
+29-1125,29-1125.02,19168,Core,"Communicate client assessment findings and recommendations in oral, written, audio, video, or other forms.",0.0234,Mostly augmentation
+29-1125,29-1125.02,19166,Core,Analyze or synthesize client data to draw conclusions or make recommendations for therapy.,0.0149,Mostly augmentation
+29-1125,29-1125.02,19165,Core,Analyze data to determine the effectiveness of specific treatments or therapy approaches.,0.0181,Mostly augmentation
+29-1125,29-1125.02,20166,Core,Collaborate with others to design or implement interdisciplinary treatment programs.,0.0051,Mostly augmentation
+29-1125,29-1125.02,19187,Core,Identify and respond to emergency physical or mental health situations.,0.0080,Mostly augmentation
+29-1125,29-1125.02,19174,Core,"Gather diagnostic data from sources such as case documentation, observations of clients, or interviews with clients or family members.",0.0027,"Seen, too few conversations to classify"
+29-1125,29-1125.02,19189,Core,Apply selected research findings to practice.,0.0064,Mostly augmentation
 29-1126,29-1126.00,398,Core,"Provide emergency care, such as artificial respiration, external cardiac massage, or assistance with cardiopulmonary resuscitation.",0,Not seen in AI use
 29-1126,29-1126.00,400,Core,"Monitor patient's physiological responses to therapy, such as vital signs, arterial blood gases, or blood chemistry changes, and consult with physician if adverse reactions occur.",0,Not seen in AI use
 29-1126,29-1126.00,397,Core,"Set up and operate devices such as mechanical ventilators, therapeutic gas administration apparatus, environmental control systems, or aerosol generators, following specified parameters of treatment.",0,Not seen in AI use

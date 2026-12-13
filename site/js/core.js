@@ -434,9 +434,9 @@
   var labels = CM.labels = {};
   labels.aiLabel = function (data, soc) {
     var r = data && data.labels && data.labels[soc];
-    if (!r || !str(r.label).trim()) return { available: false, label: CM.NA, reason: '', release: '', mapped: false, mappedNote: '', automationShare: null, augmentationShare: null };
+    if (!r || !str(r.label).trim()) return { available: false, label: CM.NA, reason: '', release: '', kept: false, keptNote: '', automationShare: null, augmentationShare: null };
     return {
-      available: true, label: r.label, reason: r.label_reason || '', release: r.release || '', mapped: r.mapped_from_older_code === 'yes', mappedNote: r.crosswalk_note || '',
+      available: true, label: r.label, reason: r.label_reason || '', release: r.release || '', kept: r.kept_earlier_label === 'yes', keptNote: r.kept_earlier_label === 'yes' ? (r.crosswalk_note || '') : '',
       automationShare: util.toNum(r.automation_share), augmentationShare: util.toNum(r.augmentation_share)
     };
   };
