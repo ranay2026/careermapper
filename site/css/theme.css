@@ -20,3 +20,6 @@ header.top .logo{font-family:"Trebuchet MS","Segoe UI",sans-serif;font-weight:70
 header.top .logo::before{width:30px;height:32px;border-radius:0;box-shadow:none;background:url(../img/logo-5-mark.svg) center/contain no-repeat}
 header.top .logo{text-decoration:none}
 header.top .logo .l1{color:#26262a}
+.keep-banner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:#f5ead0;border-color:#e3cf9b}
+.keep-banner h2{margin:0 0 2px}.keep-banner p{margin:0;max-width:560px;color:#3b3b3f}
+.keep-banner .btn{font-size:16px;padding:11px 24px;white-space:nowrap}
