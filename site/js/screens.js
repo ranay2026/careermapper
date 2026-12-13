@@ -19,6 +19,7 @@
     app.appendChild(h("p", { class: "sub", text: "Everything you told us, in your words. Come back any time to expand an answer, add a job, or add a project." }));
     app.appendChild(h("div", { class: "row", style: "margin-bottom:14px" },
       btn("Add a job or project", "ghost", function () { showAddJob = !showAddJob; A.render(); }),
+      btn("Print or save as PDF", "quiet", function () { A.go("report"); }),
       btn("Download record (JSON)", "quiet", function () { A.download(CM.storage.exportJSON(A.rec)); }),
       A.fileButton("Load record from file", "quiet", function (f) {
         A.loadFile(f, function (r) { if (!r.ok) return A.toast(r.error); CM.storage.setActive(r.id || r.record.profile.id); A.rec = CM.storage.get(r.id || r.record.profile.id); A.toast("File loaded."); A.render(); });

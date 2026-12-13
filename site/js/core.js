@@ -1289,6 +1289,114 @@
     ];
   };
 
+  // ---------------------------------------------------------------- Full report (print view). Reads the saved record and the data files only.
+  /* Builds a plain structure; the screen draws it. Nothing is added that is not in the record or the data files.
+     Left out on purpose: pasted resume text, the profile id, the AI chat text, and any score of the person. */
+  var report = CM.report = {};
+  var JOB_FIELDS = [
+    ['title_changes', 'Title, and whether it changed'], ['found_how', 'How you found it and the hiring process'], ['why_taken', 'Why you took it'], ['org', 'The organization and team size'],
+    ['hired_vs_did', 'Hired to do, compared with what you did'], ['work_products', 'What you made, ran or improved'],
+    ['joy', 'What you enjoyed or gave you energy'], ['drain', 'What drained you'], ['would_repeat', 'Would you take it again'], ['how_ended', 'How it ended'],
+    ['first_month', 'First month'], ['team_climate', 'Manager and team'], ['learned_from', 'Who you learned from'], ['proudest', 'Proudest of'], ['undersold', 'Work nobody recognized'],
+    ['lessons', 'What did not go well, and what you took from it'], ['keep_drop', 'One thing to keep and one to drop'], ['benefits', 'Benefits offered and used'], ['money_lessons', 'Pay, looking back'], ['took_with', 'What you took with you']
+  ];
+  var READER_FIELDS = [['points_toward', 'Where the job pointed then and now'], ['surprise', 'What would surprise someone who only saw the title'], ['resume_hides', 'What a resume would not show']];
+  var SKIP_LABELS = { week: 'Normal week', ex_problem: 'Example: the problem', ex_my_part: 'Example: what you did', ex_result: 'Example: how it turned out', earnings_start: 'Starting pay', negotiated: 'Negotiated', earnings_end: 'Ending pay', earnings: 'Pay questions' };
+  JOB_FIELDS.concat(READER_FIELDS).forEach(function (f) { SKIP_LABELS[f[0]] = f[1]; });
+  function thinOf(t) { var s = str(t); return /^thin:\s*/i.test(s) ? { text: s.replace(/^thin:\s*/i, ''), thin: true } : { text: s, thin: false }; }
+  function earnText(e) { return e ? util.formatMoney(e.amount) + (e.unit === 'hourly' ? ' an hour' : ' a year') : null; }
+  function monthText(m) { return m === 'present' ? 'present' : (m || 'Not provided'); }
+  var EVIDENCE_KIND = { example: 'Example', self: 'Self-reported', resume: 'Resume line' };
+
+  report.build = function (record, data) {
+    var r = record || {}, g = r.goals || {}, name = (r.profile && r.profile.name) || '';
+    var out = { name: name, sample: !!(r.profile && r.profile.sample), date: util.today(), reason: str(r.reason_for_visit).trim() };
+
+    out.goals = [['Where you want to be in two years', g.two_years], ['What matters most, in order', (g.priorities || []).join(', ')], ['What limits your choices', (g.limits || []).join(', ')],
+      ['Role you could land', g.level], ['Timing', g.timing], ['Best environment', g.environment], ['Dealbreakers', g.dealbreakers], ['Pay bars', g.money],
+      ['How you got into this work', g.origin_story], ['Patterns across jobs', g.patterns], ['A direction not on the list (Find a new path note)', g.new_path_note]]
+      .map(function (p) { return { label: p[0], value: str(p[1]).trim() }; });
+
+    out.jobs = (r.jobs || []).map(function (j) {
+      var t = thinOf(j.title);
+      var fields = [];
+      JOB_FIELDS.forEach(function (f) { var v = thinOf(j[f[0]]); if (v.text.trim()) fields.push({ label: f[1], value: v.text, thin: v.thin }); });
+      (j.duties || []).forEach(function (d) { var v = thinOf(d); if (v.text.trim()) fields.push({ label: 'In your words: what the work was', value: v.text, thin: v.thin }); });
+      var rv = j.reader_view || {};
+      READER_FIELDS.forEach(function (f) { var v = thinOf(rv[f[0]]); if (v.text.trim()) fields.push({ label: f[1], value: v.text, thin: v.thin }); });
+      var pay = [];
+      if (j.earnings_start) pay.push(['Starting pay', earnText(j.earnings_start)]);
+      if (j.earnings_end) pay.push(['Ending pay', earnText(j.earnings_end)]);
+      if (j.negotiated) pay.push(['Negotiated it', j.negotiated]);
+      return { title: t.text || 'Untitled', thinTitle: t.thin, employer: str(j.employer).trim() || 'Not provided', dates: (!j.start && !j.end) ? 'Dates not provided' : monthText(j.start) + ' to ' + monthText(j.end),
+        mode: j.mode === 'quick' ? 'Quick' : 'Full', confirmed: j.confirmed === true, fields: fields, pay: pay,
+        examples: (j.accomplishments || []).filter(function (a) { return a.problem || a.my_part || a.result || (a.tools || []).length; })
+          .map(function (a) { return { problem: a.problem, my_part: a.my_part, tools: a.tools || [], result: a.result }; }),
+        skipped: (j.skipped || []).map(function (k) { return SKIP_LABELS[k] || k; }) };
+    });
+
+    var LEVELS = ['Listed', 'Self-reported', 'Example', 'Example with result'];
+    var jobTitle = function (id) { var j = (r.jobs || []).filter(function (x) { return x.id === id; })[0]; return j ? (thinOf(j.title).text + (j.employer ? ', ' + j.employer : '')) : ''; };
+    out.skills = calc.skillsOnMap(r).map(function (s) {
+      return { name: s.name, type: s.type, level: s.level, levelText: 'Level ' + s.level + ': ' + LEVELS[s.level], confirmed: s.confirmed === true, context: s.context || 'Not provided',
+        independence: s.independence || 'Not provided', lastUsed: s.last_used === null || s.last_used === undefined ? 'Not provided' : String(s.last_used), energy: s.energy || 'not asked',
+        examples: calc.countExamples(s),
+        evidence: calc.activeEvidence(s).map(function (e) { return { kind: EVIDENCE_KIND[e.source] || e.source, quote: e.quote, job: jobTitle(e.job_id) }; }) };
+    });
+    out.gaps = (r.skill_checks || []).filter(function (c) { return c.answer === 'does not have'; }).map(function (c) { return c.skill; });
+
+    var rel = calc.relevance(r, data), pos = {};
+    if (rel) rel.order.forEach(function (o, i) { pos[o.soc] = i + 1; });
+    var resp = { yes: 'Good fit: yes', no: 'Good fit: no', none: 'No answer yet' };
+    out.paths = (r.paths || []).filter(function (p) { return p.user_response !== 'none' || p.chosen; }).map(function (p) {
+      var o = data && data.bySoc ? data.bySoc[p.soc] : null, ai = labels.aiLabel(data, p.soc), m = o ? calc.matchTop3(r, o.top3) : null;
+      return { title: (o && o.title) || p.title, soc: p.soc, response: resp[p.user_response], chosen: p.chosen === true, why: p.why, tradeOffs: p.trade_offs,
+        relevance: pos[p.soc] ? { n: pos[p.soc], of: (data.occupations || []).length } : null,
+        ai: ai.available ? { label: ai.label, reason: ai.reason, release: ai.release } : null, exposure: o ? labels.exposure(data, p.soc) : CM.NA,
+        nationalMedian: o && o.medianPay !== null ? util.formatMoney(o.medianPay) : CM.NA,
+        localMedian: o && o.local ? util.formatMoney(o.local.median) : CM.NA,
+        usGrowth: o && o.growthPct !== null ? o.growthPct + '%' : CM.NA,
+        flGrowth: o && o.florida && o.florida.pct !== null ? o.florida.pct + '% (' + o.florida.period + ')' : CM.NA,
+        match: m && m.hasSkills ? { shown: m.counts.shown, partly: m.counts.partly, gap: m.counts.gap, total: m.total, items: m.items } : null };
+    });
+
+    // Pay: only what was typed, plus numbers worked out from those entries (before tax).
+    var p = pay.get(r), any = false;
+    ['current', 'offer'].forEach(function (k) { CM.PAY_FIELDS.forEach(function (f) { if (p[k][f.key] !== null) any = true; }); });
+    if (p.history.length || p.leaving_costs !== null) any = true;
+    if (!any) out.pay = null;
+    else {
+      var comp = function (block) {
+        var b = pay.resolve(block);
+        return CM.PAY_FIELDS.map(function (f) { return { label: payLabel(f.key), value: b[f.key] === null ? null : util.formatMoney(b[f.key]) }; });
+      };
+      var tot = pay.total(p.current), floor = pay.solve(p, 0), target = p.increase_pct !== null && p.increase_pct > 0 ? pay.solve(p, p.increase_pct) : null;
+      var offerAny = CM.PAY_FIELDS.some(function (f) { return p.offer[f.key] !== null; });
+      var chosenRef = pay.reference(r, data);
+      out.pay = {
+        current: comp(p.current), leave: p.current.leave_days,
+        total: tot.total !== null ? { total: util.formatMoney(tot.total), benefits: util.formatMoney(tot.benefits), share: tot.share === null ? null : Math.round(tot.share * 100) + '%', complete: tot.complete } : null,
+        history: pay.history(p).map(function (x) { return { year: x.year, base: x.base === null ? null : util.formatMoney(x.base), supplemental: x.supplemental === null ? null : util.formatMoney(x.supplemental), change: x.baseChangePct }; }),
+        offer: offerAny ? comp(p.offer) : null, offerLeave: p.offer.leave_days, assumeSame: p.offer.assume_same,
+        leavingCosts: p.leaving_costs === null ? null : util.formatMoney(p.leaving_costs),
+        floor: floor.base !== null ? { base: util.formatMoney(floor.base), assumed: floor.assumed } : { missing: floor.missing || [] },
+        target: p.increase_pct !== null && p.increase_pct > 0 ? (target.base !== null ? { pct: p.increase_pct, base: util.formatMoney(target.base), assumed: target.assumed } : { pct: p.increase_pct, missing: target.missing || [] }) : null,
+        reference: chosenRef ? { title: chosenRef.title, median: chosenRef.median === null ? CM.NA : util.formatMoney(chosenRef.median), adjusted: chosenRef.adjusted === null ? CM.NA : util.formatMoney(chosenRef.adjusted) } : null,
+        eci: CM.PAY_ECI
+      };
+    }
+
+    var sum = CM.linkedin.summary(r), fr = CM.linkedin.fromRecord(r, data);
+    out.linkedin = { summary: sum, path: fr.path, headline: fr.headlineDraft,
+      cards: CM.LINKEDIN_CARDS.map(function (c) {
+        var lv = CM.LINKEDIN_LEVELS.filter(function (x) { return x.id === c.level; })[0];
+        return { title: c.title, level: lv ? lv.title : c.level, status: { todo: 'To do', done: 'Done', skip: 'Skipped' }[CM.linkedin.status(r, c.id)] };
+      }) };
+    out.parking = (r.parking_lot || []).map(function (x) { return str(x && x.text !== undefined ? x.text : x); }).filter(function (x) { return x.trim(); });
+    out.activity = (r.activity || []).map(function (a) { return { date: a.date, action: a.action }; });
+    return out;
+  };
+
   function defaultBackend() { try { return root.localStorage || null; } catch (e) { return null; } }
   CM.storage = CM.makeStorage(defaultBackend);
 
