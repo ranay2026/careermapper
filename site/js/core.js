@@ -126,7 +126,7 @@
 
   var REQUIRED = ['metros.csv', 'cost-of-living.csv', 'occupations.csv', 'national-occupations.csv',
     'ai-exposure-outlook.csv', 'bls-skill-names.csv', 'bls-skills.csv', 'ai-labels.csv'];
-  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv', 'florida-outlook.csv', 'related-occupations.csv', 'local-wages.csv', 'onet-tasks.csv', 'job-titles.csv'];
+  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv', 'florida-outlook.csv', 'related-occupations.csv', 'local-wages.csv', 'onet-tasks.csv', 'job-titles.csv', 'bls-skill-percentiles.csv'];
   CM.DATA_FILES = { required: REQUIRED.slice(), optional: OPTIONAL.slice() };
 
   CM.buildData = function (files) {
@@ -180,6 +180,13 @@
     /* O*NET job titles (normalized) -> occupations that use the title. Used only to read the job titles the person typed. */
     data.jobTitles = {};
     t['job-titles.csv'].forEach(function (r) { if (r.title && r.socs) data.jobTitles[r.title] = r.socs.split(' '); });
+    /* BLS Table 6.5: percentile rank (0 to 100) of every occupation on all 17 skills. */
+    data.skillPct = {};
+    t['bls-skill-percentiles.csv'].forEach(function (r) {
+      var o = {}, n = 0;
+      data.skillNames.forEach(function (k) { var v = util.toNum(r[k]); if (v !== null) { o[k] = v; n++; } });
+      if (n) data.skillPct[r.soc] = o;
+    });
     data.bySoc = {};
     data.occupations = t['occupations.csv'].map(function (o) {
       var nat = national[o.soc] || {}, out = outlook[o.soc] || {}, fl = florida[o.soc] || null, lw = local[o.soc] || null;
@@ -366,16 +373,19 @@
     });
     return links;
   };
-  /* Relevance order for Paths. Uses only the confirmed record (via matchAll) and the BLS top-3 skill data:
-     points = 2 per Shown + 1 per Partly shown skill in the occupation's top 3, plus up to 1 if O*NET links the occupation to one of the person's past jobs (see pastJobLinks). Ties: occupations whose title shares words with the person's own job titles or goals come first, then skills that are top-3 for fewer of the
-     occupations count more (a rare skill says more than Adaptability, which is top-3 almost everywhere), then fewer Gaps,
-     then the listed order (the original 15 first). Returns null when the person has no skills on the map yet (no basis to rank). */
+  /* Relevance order for Paths. Uses only the confirmed record (via skillLabel) and BLS data. Score out of about 100:
+     coverage = the share of the occupation's skill demand that the person's skills cover. Demand = BLS percentile rank (0 to 100, Table 6.5)
+     of the occupation on each of the 17 skills; a Shown skill covers its full percentile, a Partly shown skill half, anything else nothing
+     (a Gap, or not asked, adds nothing and nothing is assumed). Then + 15 x the past-job link strength (pastJobLinks, 0 to 1)
+     + 3 for each word (up to 3) the occupation title shares with the person's own job titles, two-year goal or new-path note.
+     Ties: more top-3 skill points (2 per Shown + 1 per Partly shown skill in the BLS top 3), fewer Gaps, then the listed order.
+     If the percentile file is missing, coverage falls back to the top-3 points as a share of 6. Returns null when no skills are on the map yet. */
+  calc.LINK_POINTS = 15; calc.WORD_POINTS = 3; calc.WORD_MAX = 3;
   calc.relevance = function (record, data) {
     var occs = (data && data.occupations) || [];
     if (!calc.skillsOnMap(record).length) return null;
-    var match = calc.matchAll(record, data), freq = {};
-    occs.forEach(function (o) { o.top3.forEach(function (n) { freq[n] = (freq[n] || 0) + 1; }); });
-    /* Words the person wrote themselves (job titles, two-year goal, new-path note), used only to break ties. */
+    var match = calc.matchAll(record, data), pct = (data && data.skillPct) || {}, names = (data && data.skillNames) || [];
+    /* Words the person wrote themselves (job titles, two-year goal, new-path note). */
     var STOP = { and: 1, the: 1, for: 1, all: 1, other: 1, except: 1, with: 1, of: 1, to: 1, in: 1, a: 1, an: 1, or: 1 };
     function stems(text) {
       var out = {};
@@ -383,19 +393,24 @@
       return out;
     }
     var mine = stems(((record.jobs || []).map(function (j) { return j.title; }).concat([(record.goals || {}).two_years, (record.goals || {}).new_path_note])).join(' '));
+    var weight = {};
+    names.forEach(function (k) { var l = calc.skillLabel(record, k); weight[k] = l === 'Shown' ? 1 : l === 'Partly shown' ? 0.5 : 0; });
     var links = calc.pastJobLinks(record, data), score = {};
     occs.forEach(function (o, i) {
-      var m = match[o.soc], pts = 0, rare = 0, words = 0;
+      var m = match[o.soc], pts = 0, words = 0, cov, prof = pct[o.soc];
       Object.keys(stems(o.title)).forEach(function (k) { if (mine[k]) words++; });
-      m.items.forEach(function (it) {
-        var w = it.label === 'Shown' ? 2 : it.label === 'Partly shown' ? 1 : 0;
-        pts += w; rare += w / (freq[it.skill] || 1);
-      });
-      score[o.soc] = { points: pts, link: links[o.soc] || null, total: pts + (links[o.soc] ? links[o.soc].strength : 0), words: words, rare: rare, gaps: m.counts.gap, idx: i };
+      m.items.forEach(function (it) { pts += it.label === 'Shown' ? 2 : it.label === 'Partly shown' ? 1 : 0; });
+      if (prof) {
+        var num = 0, den = 0;
+        names.forEach(function (k) { var v = prof[k] || 0; num += weight[k] * v; den += v; });
+        cov = den > 0 ? 100 * num / den : 0;
+      } else cov = 100 * pts / 6;
+      var lk = links[o.soc] || null, wpts = Math.min(words, calc.WORD_MAX) * calc.WORD_POINTS, lpts = lk ? lk.strength * calc.LINK_POINTS : 0;
+      score[o.soc] = { points: pts, coverage: cov, link: lk, linkPoints: lpts, words: words, wordPoints: wpts, total: cov + lpts + wpts, gaps: m.counts.gap, idx: i };
     });
     var order = occs.slice().sort(function (a, b) {
       var x = score[a.soc], y = score[b.soc];
-      return (y.total - x.total) || (y.words - x.words) || (y.rare - x.rare) || (x.gaps - y.gaps) || (x.idx - y.idx);
+      return (y.total - x.total) || (y.points - x.points) || (x.gaps - y.gaps) || (x.idx - y.idx);
     });
     return { order: order, score: score };
   };
@@ -447,8 +462,10 @@
      where this skill is a top-3 BLS skill. Never counted as evidence; only the user's own answer changes status. */
   calc.suggestionsFor = function (record, data, skillName, max) {
     var limit = max || 3, lists = [];
-    /* Occupations are taken in the person's relevance order (confirmed skills only) so the suggestions come from work near theirs. */
-    var rel = calc.relevance(record, data), pool = rel ? rel.order : ((data && data.occupations) || []);
+    /* Occupations whose BLS top 3 skills the person shows most come first (the order Skills Map suggestions have always used), and ties
+       keep the Paths relevance order, so the suggestions come from work near theirs. */
+    var rel = calc.relevance(record, data), pool = ((data && data.occupations) || []);
+    if (rel) pool = rel.order.map(function (o, i) { return { o: o, i: i }; }).sort(function (a, b) { return (rel.score[b.o.soc].points - rel.score[a.o.soc].points) || (a.i - b.i); }).map(function (x) { return x.o; });
     pool.forEach(function (o) {
       if (o.top3.indexOf(skillName) < 0) return;
       var rows = ((data.onetTasks && data.onetTasks[o.soc]) || (data.tasks && data.tasks[o.soc]) || []).slice().sort(function (a, b) {

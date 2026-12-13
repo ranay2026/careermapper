@@ -424,9 +424,30 @@ const data = built.data;
     const none = JSON.parse(JSON.stringify(v.record)); none.jobs.forEach(j => { j.title = 'Team member'; });
     assert.deepStrictEqual(CM.calc.pastJobLinks(none, data), {});
     const r = CM.calc.relevance(v.record, data);
-    assert.strictEqual(r.order[0].soc, '15-1232', 'own past occupation with full skill match ranks first');
+    assert(r.order.findIndex(o => o.soc === '15-1232') < 5, 'own past occupation ranks near the top');
     const r2 = CM.calc.relevance(none, data);
     r2.order.forEach(o => assert.strictEqual(r2.score[o.soc].link, null));
+  });
+
+
+  await t('relevance uses all 17 BLS skill percentiles: coverage share, only Shown/Partly shown count, link and word bonuses are separate', () => {
+    assert.strictEqual(Object.keys(data.skillPct).length, 750);
+    Object.values(data.skillPct).forEach(p => { assert.strictEqual(Object.keys(p).length, 17); Object.values(p).forEach(v => assert(v >= 0 && v <= 100)); });
+    const raw = JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'priya-placeholder.json'), 'utf8'));
+    const rec = CM.record.validate(raw).record;
+    const r = CM.calc.relevance(rec, data);
+    const rank = t => r.order.findIndex(o => o.title.startsWith(t));
+    assert(rank('Management Analysts') < 10, 'her stated goal and past-job links put it near the top');
+    ['Petroleum Engineers', 'Mining and Geological Engineers', 'Environmental Engineers'].forEach(t => assert(rank(t) > 100, t + ' ' + rank(t)));
+    r.order.forEach(o => { const x = r.score[o.soc]; assert(x.coverage >= 0 && x.coverage <= 100); assert(Math.abs(x.total - (x.coverage + x.linkPoints + x.wordPoints)) < 1e-9); });
+    // hand check: one occupation's coverage = sum(weight * percentile) / sum(percentile)
+    const o = data.bySoc['13-1111'], p = data.skillPct['13-1111']; let n = 0, d = 0;
+    data.skillNames.forEach(k => { const l = CM.calc.skillLabel(rec, k); n += (l === 'Shown' ? 1 : l === 'Partly shown' ? 0.5 : 0) * p[k]; d += p[k]; });
+    assert(Math.abs(r.score['13-1111'].coverage - 100 * n / d) < 1e-9);
+    // nothing confirmed beyond one resume-only mention: Shown weight never applies to unconfirmed skills
+    const weak = JSON.parse(JSON.stringify(rec)); weak.skills.forEach(s => { s.confirmed = false; });
+    const rw = CM.calc.relevance(weak, data); const sc = Object.values(rw.score);
+    assert(Math.max.apply(null, sc.map(x => x.coverage)) <= 0.5 * 100 + 1e-9, 'unconfirmed skills count at most half');
   });
 
   await t('local wages: OEWS May 2025 metro medians join by SOC; blanks stay Not available; reference carries them', () => {
