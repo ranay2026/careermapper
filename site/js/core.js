@@ -1162,7 +1162,7 @@
       else if (k === 'retirement_match' && o[k] === null && o.assume_same && pay.matchFraction(p.current) !== null) { off[k] = 0; offFrac = pay.matchFraction(p.current); assumed.push(payLabel(k)); }
       else if (o[k] !== null) off[k] = o[k];
       else if (o.assume_same && c[k] !== null) { off[k] = c[k]; assumed.push(payLabel(k)); }
-      else missing.push('Offer ' + payLabel(k).toLowerCase());
+      else missing.push('Next job ' + payLabel(k).toLowerCase());
     });
     if (missing.length) return { base: null, missing: missing, assumed: assumed };
     var curNet = c.base + c.supplemental + c.health_employer + c.retirement_match + c.other_employer - c.you_pay;

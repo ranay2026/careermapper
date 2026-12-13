@@ -64,7 +64,7 @@
           h("li", { text: "\"What is the vesting schedule for the employer match?\"" }),
           h("li", { text: "\"How much of it am I vested in today, in dollars?\"" }),
           h("li", { text: "\"On what date does that change?\"" })),
-        h("p", { class: "small muted", text: "If you would leave before you are fully vested, the unvested part is a cost of leaving. Type it under \"one-time costs of leaving\" below so it shows next to the offer math. This tool does not know your plan's rules; only your HR or plan summary does." })));
+        h("p", { class: "small muted", text: "If you would leave before you are fully vested, the unvested part is a cost of leaving. Type it under \"one-time costs of leaving\" below so it shows next to the minimum below. This tool does not know your plan's rules; only your HR or plan summary does." })));
   }
 
   /* ---- 1. current job ---- */
@@ -128,15 +128,15 @@
 
   /* ---- 2 + 3. minimum and target ---- */
   function targetCard(p, data) {
-    var c = p.current, o = p.offer, card = h("div", { class: "card" }, h("h2", { text: "2. Minimum I would accept, and the salary to target" }));
-    if (!CM.pay.hasCurrent(p)) { card.appendChild(note("Fill in section 1 first. This section compares an offer to what you have now.")); return card; }
-    card.appendChild(h("p", { class: "small muted", text: "Describe the offer you are weighing, or a typical one for the role. The tool finds the base pay at which the offer matches your current package after what you pay for benefits. Before tax." }));
+    var c = p.current, o = p.offer, card = h("div", { class: "card" }, h("h2", { text: "2. What to look for in a next job: my minimum and my target" }));
+    if (!CM.pay.hasCurrent(p)) { card.appendChild(note("Fill in section 1 first. This section compares a next job to what you have now.")); return card; }
+    card.appendChild(h("p", { class: "small muted", text: "Use this when you have an offer, or before you start looking, to decide what you need to see. Describe the package of a job you are weighing, or the kind of package you would want (for example, a retirement match like the one you have now). The tool finds the base pay at which that job matches your current package after what you pay for benefits. Before tax. Anything you leave blank is unknown, not zero." }));
     var fields = h("div", { class: "fields" });
-    CM.PAY_FIELDS.filter(function (f) { return f.key !== "base"; }).forEach(function (f) { fields.appendChild(field("off-" + f.key, "Offer: " + f.label.charAt(0).toLowerCase() + f.label.slice(1), "", o[f.key])); });
-    fields.appendChild(field("off-leave_days", "Offer: paid leave (days a year)", "Shown as days only.", o.leave_days));
+    CM.PAY_FIELDS.filter(function (f) { return f.key !== "base"; }).forEach(function (f) { fields.appendChild(field("off-" + f.key, "Next job: " + f.label.charAt(0).toLowerCase() + f.label.slice(1), "", o[f.key])); });
+    fields.appendChild(field("off-leave_days", "Next job: paid leave (days a year)", "Shown as days only.", o.leave_days));
     fields.appendChild(field("leaving", "One-time costs of leaving (dollars)", "Unvested retirement money, repayment of a bonus, a bonus you would miss. Shown separately, not in the base.", p.leaving_costs));
     card.appendChild(fields);
-    card.appendChild(matchBox("off-", o, "The offer's"));
+    card.appendChild(matchBox("off-", o, "The next job's"));
     var chk = h("input", { type: "checkbox", id: "off-assume", checked: o.assume_same ? "checked" : null });
     if (!o.assume_same) chk.removeAttribute("checked");
     card.appendChild(h("p", {}, h("label", { class: "inline", for: "off-assume" }, chk, "For any offer box I leave blank, assume it is the same as my current job (an assumption, labeled below).")));
@@ -146,17 +146,17 @@
       np.offer.retirement_pct = readMatch("off-");
       np.offer.assume_same = document.getElementById("off-assume").checked;
       np.leaving_costs = document.getElementById("leaving").value;
-      save(np, "Offer saved.");
+      save(np, "Saved.");
     })));
 
     var floor = CM.pay.solve(p, 0);
     card.appendChild(h("h3", { style: "margin-top:16px", text: "Minimum I would accept (break-even base pay)" }));
     if (floor.base === null) {
-      card.appendChild(h("p", { class: "muted", text: floor.negative ? "The offer's other pay already exceeds your current package, so no base pay is needed to match it." : "Not available yet. Still needed: " + floor.missing.join("; ") + ". Type 0 for anything that is zero." }));
+      card.appendChild(h("p", { class: "muted", text: floor.negative ? "The next job's other pay already exceeds your current package, so no base pay is needed to match it." : "Not available yet. Still needed: " + floor.missing.join("; ") + ". Type 0 for anything that is zero." }));
     } else {
       card.appendChild(h("p", { style: "font-size:22px;margin:4px 0" }, h("strong", { text: money(floor.base) }), h("span", { class: "small muted", text: " a year base" })));
-      card.appendChild(h("p", { class: "small muted", text: "At this base, the offer's total minus what you would pay for benefits equals your current total minus what you pay now (" + money(floor.currentNet) + "). Below it, you take a step down." }));
-      if (floor.assumed.length) card.appendChild(note("Assumption: you left these blank, so the math uses your current job's figures: " + floor.assumed.join(", ").toLowerCase() + ". Enter the real offer values to replace them.", true));
+      card.appendChild(h("p", { class: "small muted", text: "At this base, the next job's total minus what you would pay for benefits equals your current total minus what you pay now (" + money(floor.currentNet) + "). Below it, you take a step down." }));
+      if (floor.assumed.length) card.appendChild(note("Assumption: you left these blank, so the math uses your current job's figures: " + floor.assumed.join(", ").toLowerCase() + ". Enter the real values to replace them.", true));
       if (p.leaving_costs !== null) card.appendChild(h("p", { class: "small" }, "One-time cost of leaving you entered: ", h("strong", { text: money(p.leaving_costs) }), ". It is not included in the base above. Decide how much of it you need the offer to make up for."));
     }
 
@@ -180,7 +180,7 @@
       card.appendChild(h("dl", { class: "kv" },
         h("dt", { text: "Increase you chose" }), h("dd", { text: "+" + cur + "% on total compensation" }),
         h("dt", { text: "Target total compensation" }), h("dd", {}, h("strong", { text: tt === null ? CM.NA : money(tt) }), tt === null ? " (fill in every item in section 1, or 0 where it is zero)" : ""),
-        h("dt", { text: "Target base pay at this offer" }), h("dd", {}, h("strong", { text: tb.base === null ? CM.NA : money(tb.base) }), tb.base === null && tb.missing.length ? " (still needed: " + tb.missing.join("; ") + ")" : "")));
+        h("dt", { text: "Target base pay for this package" }), h("dd", {}, h("strong", { text: tb.base === null ? CM.NA : money(tb.base) }), tb.base === null && tb.missing.length ? " (still needed: " + tb.missing.join("; ") + ")" : "")));
     }
     var ref = CM.pay.reference(A.rec, data);
     card.appendChild(h("h3", { style: "margin-top:16px", text: "Reference: market data we hold" }));
@@ -207,7 +207,7 @@
         h("p", { class: "quote", style: "font-size:14px" }, s.text),
         h("div", { class: "row" }, copyBtn(s.text))));
     });
-    card.appendChild(note("Your minimum is for you. None of these scripts says it out loud, because naming your lowest number tends to become the offer."));
+    card.appendChild(note("Your minimum is for you. None of these scripts says it out loud, because naming your lowest number tends to become the offer you get."));
     return card;
   }
 
