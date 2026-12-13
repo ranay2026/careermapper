@@ -376,7 +376,7 @@
           h("dt", { text: "South Florida median pay (BLS OEWS May 2025)" }), h("dd", { text: o.local ? money(o.local.median) : CM.NA }),
           h("dt", { text: "US growth 2025-35" }), h("dd", {}, o.growthPct === null ? na() : [o.growthPct + "% ", o.growing ? tag("Growing", "grow") : null]),
           h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
-          h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? tag(lab.label) : na())),
+          h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? tag(lab.label) : na(), lab.mapped ? h("div", { class: "small muted", text: "mapped from an older code" }) : null)),
         h("div", { class: "small muted", text: "Match to top 3 BLS skills" }),
         h("div", {}, tag(c.shown + " Shown", "shown"), tag(c.partly + " Partly shown", "partly"), tag(c.gap + " Gap", "gap"), tag(c.not_asked + " Skill Not On Record")),
         sourcesToggle([CM.NOTES.BLS_EXPOSURE, CM.NOTES.AI_LABEL, CM.NOTES.LOCAL_PRICES]));
@@ -1251,7 +1251,7 @@
       h("tbody", {}, [
         ["BLS Employment Projections 2025-35 (Tables 1.2, 6.2, 6.5)", "Pay, growth, openings, top 3 skills, all-occupations " + (d.baseline === null ? CM.NA : d.baseline + "%"), "2025-35, released Aug 27, 2026", "Public domain, cite BLS."],
         ["BEA Regional Price Parities, all items, metro", "Price parity " + (rpp === null ? CM.NA : rpp) + " (" + (d.rppYear || "2025") + ", whole metro)", "Read through FRED series RPPALL33100 on Dec 12, 2026; to be confirmed against BEA's table.", "Public data, cite BEA."],
-        ["Anthropic Economic Index", "AI use labels and task lists", "Release 2025-03-27 (tasks 2025-02-10)", "CC-BY."],
+        ["Anthropic Economic Index", "AI use labels and task lists. Index data uses 2010 O*NET codes, linked to current codes with the O*NET 2010-to-2019 crosswalk.", "Release 2025-03-27 (tasks 2025-02-10)", "CC-BY. O*NET crosswalk: CC BY 4.0."],
         ["Anthropic Economic Index", "Context only, global (Claude.ai)", "Release 2026-06-26 (April and May 2026)", "CC-BY."]
       ].map(function (r) { return h("tr", {}, r.map(function (c, i) { return h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null, text: c }); })); })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Data sources" }), h("div", { class: "scroll" }, tbl)));
