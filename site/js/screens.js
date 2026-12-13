@@ -321,6 +321,12 @@
           act.appendChild(h("span", { class: "small", text: "Where: " + x.where.kind + (j ? " (" + (j.title || "job") + (j.employer ? ", " + j.employer : "") + ")" : "") + (x.where.note ? ", " + x.where.note : "") }));
         }
         act.appendChild(btn("Remove", "quiet sm", function () { setS("new", null); }));
+        if (x.where) {
+          act.appendChild(btn("Change where", "quiet sm", function () { setS("to confirm", null); }));
+          row.appendChild(act);
+          row.appendChild(h("p", { class: "small", style: "margin:6px 0 0", text: "Saved. It stays To confirm: it is not on your map and is not counted." }));
+          box.appendChild(row); return;
+        }
         var fu = h("div", { style: "margin-top:8px" });
         fu.appendChild(h("label", { class: "small", text: "Where did you do this?" }));
         var kind = h("select", { "aria-label": "Where did you do this?" }, [h("option", { value: "", text: "Choose one" }), h("option", { value: "job", text: "In a job" }), h("option", { value: "school project", text: "In a school project" }), h("option", { value: "personal project", text: "In a personal project" })]);
@@ -330,8 +336,9 @@
         fu.appendChild(h("div", { class: "row" }, kind, jobSel, noteIn, btn("Save", "sm", function () {
           if (!kind.value) { A.toast("Choose where you did it first."); return; }
           setS("to confirm", { kind: kind.value, job_id: kind.value === "job" && jobSel.value ? jobSel.value : "", note: noteIn.value.trim() });
+          A.toast("Saved. This stays To confirm; it is not on your map yet.");
         })));
-        if (!x.where) row.appendChild(act), row.appendChild(fu); else { row.appendChild(act); row.appendChild(fu); }
+        row.appendChild(act); row.appendChild(fu);
         box.appendChild(row); return;
       }
       row.appendChild(act); box.appendChild(row);
