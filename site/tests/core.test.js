@@ -673,19 +673,19 @@ const data = built.data;
     assert.deepStrictEqual(CM.linkedin.parseDates('January 2015 - June 2018 (3 years 6 months)'), { start: '2015-01', end: '2018-06' });
     assert.deepStrictEqual(CM.linkedin.parseDates('2011 - 2015'), { start: '2011', end: '2015' });
     const rec = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../data/samples/priya-placeholder.json'), 'utf8'));
-    const prof = { headline: 'Teacher at Sample County Schools', about: 'I teach math.',
-      positions: [{ title: 'High School Teacher', company: 'Sample County Schools', dates: 'August 2017 - Present (9 years)', description: 'I moved 3 teams.' },
-                  { title: 'Tutor', company: 'Example Learning Center', dates: 'January 2015 - June 2018', description: '' },
+    const prof = { headline: 'Project Coordinator at Example Marine Services', about: 'I coordinate projects.',
+      positions: [{ title: 'Project Coordinator', company: 'Example Marine Services', dates: 'June 2020 - Present (6 years)', description: 'I moved 3 teams.' },
+                  { title: 'Administrative Assistant', company: 'Example Port Logistics', dates: 'January 2015 - June 2018', description: '' },
                   { title: 'Barista', company: 'Cafe', dates: '2010', description: '' }],
-      skills: ['Teaching', 'Mathematics'] };
+      skills: ['Teaching', 'Adaptability'] };
     const r = CM.linkedin.review(prof, rec);
-    assert.strictEqual(r.headline.chars, 32);
-    const t1 = r.jobs.filter(j => j.title === 'High School Teacher')[0], t2 = r.jobs.filter(j => j.title === 'Tutor')[0];
+    assert.strictEqual(r.headline.chars, 'Project Coordinator at Example Marine Services'.length);
+    const t1 = r.jobs.filter(j => j.title === 'Project Coordinator')[0], t2 = r.jobs.filter(j => j.title === 'Administrative Assistant')[0];
     assert(t1.found); assert.strictEqual(t1.dates, 'same'); assert(t1.li.hasNumber);
     assert(t2.found); assert.strictEqual(t2.dates, 'differs'); assert.strictEqual(t2.li.words, 0);
     assert.strictEqual(r.jobs.filter(j => !j.found).length, 1); // the record job with no employer
     assert.strictEqual(r.extra.length, 1); assert.strictEqual(r.extra[0].company, 'Cafe');
-    assert(r.skills.matched.indexOf('Mathematics') >= 0);
+    assert(r.skills.matched.indexOf('Adaptability') >= 0);
     assert.strictEqual(CM.linkedin.review({}, rec).about.present, false);
   });
 
