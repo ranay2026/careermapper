@@ -12,6 +12,7 @@
 | occupation-skills.csv | O*NET Skills. **Empty since Dec 12; unused** (attribution needed only if O*NET data is added) | n/a | national | CC BY 4.0 |
 | national-occupations.csv | BLS national median annual wage (dollars), employment and annual openings (thousands), typical entry education | 2025 | national | public domain; cite BLS |
 | bls-skill-names.csv and bls-skills.csv | BLS Employment Projections 2025-35, Tables 6.2 and 6.5: 17 skill names; top 3 skills per occupation | 2025 to 2035 | national | public domain; cite BLS |
+| job-titles.csv | O*NET 31.0 Job Titles and Sample of Reported Titles, plus the occupation titles themselves, mapped to the 750 occupations by `scripts/build_job_titles.py`. Used only to read the job titles a person typed (exact match, singular/plural, a leading Senior/Junior/Lead or trailing I/II/III) and find O*NET Related Occupations of those jobs | 31.0 (Aug 2026) | national | CC BY 4.0; cite O*NET |
 | aei-2026-context.csv | Anthropic Economic Index, June 2026 release (global, Claude.ai, Apr to May 2026); values are estimates; context only | 2026 | global | CC-BY; cite Anthropic |
 
 ## Rules

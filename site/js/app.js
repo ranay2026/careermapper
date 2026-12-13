@@ -1266,7 +1266,7 @@
         ["BLS Occupational Employment and Wage Statistics (OEWS), metro areas", "South Florida median pay and the middle half (Miami-Fort Lauderdale-West Palm Beach)", "May 2025", "Public domain, cite BLS."],
         ["Florida long-term occupational projections (floridajobs.org)", "Florida growth and openings. Statewide, not South Florida alone.", "2024-2034", "Public data, cite floridajobs.org."],
         ["BLS AI exposure categories", "Relative AI exposure for each occupation (Very high to Low). Not a prediction.", "Matched to the 2025-35 projections", "Public domain, cite BLS."],
-        ["O*NET 31.0 Database (USDOL/ETA)", "Related occupations and core tasks, used for Paths and Skills Map suggestions", "Release 31.0", "CC BY 4.0."]
+        ["O*NET 31.0 Database (USDOL/ETA)", "Related occupations, job titles and core tasks, used for Paths order and Skills Map suggestions", "Release 31.0", "CC BY 4.0."]
       ].map(function (r) { return h("tr", {}, r.map(function (c, i) { return h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null, text: c }); })); })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Data sources" }), h("div", { class: "scroll" }, tbl)));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "How the AI use labels were built" }),

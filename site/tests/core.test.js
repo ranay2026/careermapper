@@ -398,10 +398,35 @@ const data = built.data;
     const v = CM.record.validate(raw); assert(v.ok);
     const r = CM.calc.relevance(v.record, data);
     assert.strictEqual(r.order.length, 750);
-    for (let i = 1; i < r.order.length; i++) assert(r.score[r.order[i - 1].soc].points >= r.score[r.order[i].soc].points);
+    for (let i = 1; i < r.order.length; i++) assert(r.score[r.order[i - 1].soc].total >= r.score[r.order[i].soc].total);
     // an occupation whose top 3 skills are all Not asked gets 0 points
     const none = CM.record.validate(Object.assign({}, raw, { skills: raw.skills.filter(s => s.name === 'Customer service') }));
     if (none.ok) { const rr = CM.calc.relevance(none.record, data); Object.values(rr.score).forEach(x => assert(x.points <= 2 * 3)); }
+  });
+
+
+  await t('past-job titles: matched word for word to O*NET titles; too general or unknown titles match nothing', () => {
+    const g = x => CM.calc.titleOccupations(x, data);
+    assert(g('Help Desk Specialist').includes('15-1232'));
+    assert(g('help desk specialists!').includes('15-1232'), 'case, punctuation, plural');
+    assert(g('Senior Help Desk Specialist').includes('15-1232'), 'leading Senior');
+    assert(g('Administrative Assistant').includes('43-6014'));
+    assert.deepStrictEqual(g('Team member'), []);
+    assert.deepStrictEqual(g('teacher'), [], 'fits more than 8 occupations');
+    assert.deepStrictEqual(g(''), []);
+  });
+  await t('past-job links: own > Primary > Supplemental, shared across a title that fits several occupations, never for a record without matching titles', () => {
+    const v = CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'marcus-example.json'), 'utf8')));
+    const L = CM.calc.pastJobLinks(v.record, data);
+    assert.strictEqual(L['15-1232'].kind, 'own'); assert.strictEqual(L['15-1232'].strength, 1);
+    Object.values(L).forEach(x => assert(x.strength > 0 && x.strength <= 1 && x.from.length >= 1));
+    assert(Object.keys(L).every(s => data.bySoc[s] && !/all other/i.test(data.bySoc[s].title) || L[s].kind !== 'own'));
+    const none = JSON.parse(JSON.stringify(v.record)); none.jobs.forEach(j => { j.title = 'Team member'; });
+    assert.deepStrictEqual(CM.calc.pastJobLinks(none, data), {});
+    const r = CM.calc.relevance(v.record, data);
+    assert.strictEqual(r.order[0].soc, '15-1232', 'own past occupation with full skill match ranks first');
+    const r2 = CM.calc.relevance(none, data);
+    r2.order.forEach(o => assert.strictEqual(r2.score[o.soc].link, null));
   });
 
   await t('local wages: OEWS May 2025 metro medians join by SOC; blanks stay Not available; reference carries them', () => {

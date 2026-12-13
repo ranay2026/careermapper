@@ -126,7 +126,7 @@
 
   var REQUIRED = ['metros.csv', 'cost-of-living.csv', 'occupations.csv', 'national-occupations.csv',
     'ai-exposure-outlook.csv', 'bls-skill-names.csv', 'bls-skills.csv', 'ai-labels.csv'];
-  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv', 'florida-outlook.csv', 'related-occupations.csv', 'local-wages.csv', 'onet-tasks.csv'];
+  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv', 'florida-outlook.csv', 'related-occupations.csv', 'local-wages.csv', 'onet-tasks.csv', 'job-titles.csv'];
   CM.DATA_FILES = { required: REQUIRED.slice(), optional: OPTIONAL.slice() };
 
   CM.buildData = function (files) {
@@ -177,6 +177,9 @@
     t['related-occupations.csv'].forEach(function (r) {
       (data.related[r.soc] = data.related[r.soc] || []).push({ soc: r.related_soc, tier: r.tier, index: util.toNum(r.index) });
     });
+    /* O*NET job titles (normalized) -> occupations that use the title. Used only to read the job titles the person typed. */
+    data.jobTitles = {};
+    t['job-titles.csv'].forEach(function (r) { if (r.title && r.socs) data.jobTitles[r.title] = r.socs.split(' '); });
     data.bySoc = {};
     data.occupations = t['occupations.csv'].map(function (o) {
       var nat = national[o.soc] || {}, out = outlook[o.soc] || {}, fl = florida[o.soc] || null, lw = local[o.soc] || null;
@@ -315,8 +318,56 @@
     ((data && data.occupations) || []).forEach(function (o) { out[o.soc] = calc.matchTop3(record, o.top3); });
     return out;
   };
+  /* Past jobs -> occupations. A job title the person typed is matched, word for word, to O*NET's list of job titles
+     (after lowercasing and dropping punctuation, and a leading Senior/Junior/Lead or a trailing I/II/III if there is no match).
+     A title that fits more than 8 occupations is too general to use. Nothing is guessed: no match means no anchor. */
+  var LEVEL_WORDS = { senior: 1, junior: 1, sr: 1, jr: 1, lead: 1 };
+  function sing(w) {
+    if (/ies$/.test(w) && w.length > 4) return w.slice(0, -3) + 'y';
+    if (/(ss|us|is)$/.test(w) || !/s$/.test(w)) return w;
+    return w.slice(0, -1);
+  }
+  function normTitle(t) { return String(t || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).map(function (w, i, a) { return i === a.length - 1 ? sing(w) : w; }); }
+  calc.titleOccupations = function (title, data) {
+    var map = (data && data.jobTitles) || {}, w = normTitle(title);
+    function look(words) { var k = words.join(' '); return map[k] && map[k].length <= 8 ? map[k] : null; }
+    var hit = look(w);
+    if (!hit && w.length > 1 && LEVEL_WORDS[w[0]]) hit = look(w.slice(1));
+    if (!hit && w.length > 1 && /^(i|ii|iii|iv)$/.test(w[w.length - 1])) hit = look(w.slice(0, -1));
+    return hit || [];
+  };
+  /* [{job: title typed, socs: [matching occupations]}] for the person's own jobs. Catch-all "All Other" occupations are not used as anchors. */
+  calc.pastJobAnchors = function (record, data) {
+    var out = [];
+    ((record && record.jobs) || []).forEach(function (j) {
+      var socs = calc.titleOccupations(j.title, data).filter(function (s) { return data.bySoc[s] && !/all other/i.test(data.bySoc[s].title); });
+      if (socs.length) out.push({ job: String(j.title).trim(), socs: socs });
+    });
+    return out;
+  };
+  /* Occupations linked to the person's past jobs: their own past occupations, then O*NET Primary and Supplemental related ones.
+     strength = 1 for the occupation itself or a Primary link, 0.5 for Supplemental, divided by how many occupations the job title fits
+     (a title that fits 3 occupations gives each a third). The strongest link wins.
+     Returns { soc: { kind: 'own'|'Primary'|'Supplemental', strength, from: [job titles] } }. */
+  var LINK_WEIGHT = { own: 1, Primary: 1, Supplemental: 0.5 };
+  calc.pastJobLinks = function (record, data) {
+    var links = {}, rel = (data && data.related) || {};
+    function put(soc, kind, job, share) {
+      if (!data.bySoc[soc]) return;
+      var st = LINK_WEIGHT[kind] / share, cur = links[soc];
+      if (!cur || st > cur.strength + 1e-9) links[soc] = { kind: kind, strength: st, from: [job] };
+      else if (Math.abs(st - cur.strength) < 1e-9 && cur.from.indexOf(job) < 0) cur.from.push(job);
+    }
+    calc.pastJobAnchors(record, data).forEach(function (a) {
+      a.socs.forEach(function (s) {
+        put(s, 'own', a.job, a.socs.length);
+        (rel[s] || []).forEach(function (r) { put(r.soc, r.tier, a.job, a.socs.length); });
+      });
+    });
+    return links;
+  };
   /* Relevance order for Paths. Uses only the confirmed record (via matchAll) and the BLS top-3 skill data:
-     points = 2 per Shown + 1 per Partly shown skill in the occupation's top 3. Ties: occupations whose title shares words with the person's own job titles or goals come first, then skills that are top-3 for fewer of the
+     points = 2 per Shown + 1 per Partly shown skill in the occupation's top 3, plus up to 1 if O*NET links the occupation to one of the person's past jobs (see pastJobLinks). Ties: occupations whose title shares words with the person's own job titles or goals come first, then skills that are top-3 for fewer of the
      occupations count more (a rare skill says more than Adaptability, which is top-3 almost everywhere), then fewer Gaps,
      then the listed order (the original 15 first). Returns null when the person has no skills on the map yet (no basis to rank). */
   calc.relevance = function (record, data) {
@@ -332,7 +383,7 @@
       return out;
     }
     var mine = stems(((record.jobs || []).map(function (j) { return j.title; }).concat([(record.goals || {}).two_years, (record.goals || {}).new_path_note])).join(' '));
-    var score = {};
+    var links = calc.pastJobLinks(record, data), score = {};
     occs.forEach(function (o, i) {
       var m = match[o.soc], pts = 0, rare = 0, words = 0;
       Object.keys(stems(o.title)).forEach(function (k) { if (mine[k]) words++; });
@@ -340,11 +391,11 @@
         var w = it.label === 'Shown' ? 2 : it.label === 'Partly shown' ? 1 : 0;
         pts += w; rare += w / (freq[it.skill] || 1);
       });
-      score[o.soc] = { points: pts, words: words, rare: rare, gaps: m.counts.gap, idx: i };
+      score[o.soc] = { points: pts, link: links[o.soc] || null, total: pts + (links[o.soc] ? links[o.soc].strength : 0), words: words, rare: rare, gaps: m.counts.gap, idx: i };
     });
     var order = occs.slice().sort(function (a, b) {
       var x = score[a.soc], y = score[b.soc];
-      return (y.points - x.points) || (y.words - x.words) || (y.rare - x.rare) || (x.gaps - y.gaps) || (x.idx - y.idx);
+      return (y.total - x.total) || (y.words - x.words) || (y.rare - x.rare) || (x.gaps - y.gaps) || (x.idx - y.idx);
     });
     return { order: order, score: score };
   };
