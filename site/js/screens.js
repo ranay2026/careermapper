@@ -48,6 +48,7 @@
       h("div", {}, h("h2", {}, tt.text || "Untitled", " ", tt.thin ? tag("thin", "thin") : null, " ", j.confirmed ? tag("Confirmed", "shown") : null),
         h("div", { class: "muted small", text: (j.employer || "Not provided") + " · " + jobDates(j) + " · " + (j.mode === "quick" ? "Quick" : "Full") })),
       h("div", { class: "row" }, btn("Add more", "ghost sm", function () { S.openAddMore = S.openAddMore === j.id ? null : j.id; A.render(); }),
+        btn("Suggest skills", "ghost sm", function () { S.openSkills = S.openSkills === j.id ? null : j.id; A.render(); }),
         btn("Edit", "quiet sm", function () { editJob(j); }))));
     var any = false;
     function item(kind, text) {
@@ -63,6 +64,12 @@
     item("where it pointed", rv.points_toward); item("would surprise a reader", rv.surprise); item("a resume would not show", rv.resume_hides);
     if ((j.skipped || []).length) card.appendChild(h("p", { class: "small muted" }, "Skipped: " + j.skipped.join(", ") + " ", tag("thin", "thin")));
     if (!any) card.appendChild(h("p", { class: "muted", text: "Listed on the resume. Not expanded yet." }));
+    if (S.openSkills === j.id) {
+      var sk = h("div", { class: "note" }), items = A.jobSkillItems(j);
+      if (!items.length) sk.appendChild(h("p", { text: "Nothing has been described for this job yet, so there is nothing to suggest from. Use Add more first." }));
+      else A.skillsCheck(sk, items, function () { S.openSkills = null; A.render(); });
+      card.appendChild(sk);
+    }
     if (S.openAddMore === j.id) card.appendChild(addMore(j));
     return card;
   }

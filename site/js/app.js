@@ -459,7 +459,7 @@
       { key: "work_products", text: "Is there anything you made, ran or improved there? List what comes to mind, one line each. Skip if nothing does." },
       { key: "ex_problem", quick: 1, thin: 1, text: "Pick one piece of the job you remember well. What was the problem or situation?" },
       { key: "ex_my_part", quick: 1, thin: 1, text: "What did you do personally?" },
-      { key: "ex_result", quick: 1, thin: 1, text: "What changed, and is there a number?" }
+      { key: "ex_result", quick: 1, thin: 1, text: "How did it turn out? Say what was different afterward. A number helps if you have one (time saved, money, people helped, mistakes avoided), but it is not required." }
     ] },
     C: { title: "Part C: highs, lows and how it ended", mins: [2, 2], qs: [
       { key: "joy", quick: 1, thin: 1, text: "Was there something you enjoyed or that gave you energy? What was it?" },
@@ -933,17 +933,24 @@
       btn("Correct something", "ghost", function () { if (inputs[0]) inputs[0].focus(); }),
       btn("Back to the questions", "quiet", function () { var ps = jobParts(job); App.iv.part[job.id] = ps[ps.length - 1]; jobStage(job, "part"); })));
   };
+  /* Everything a person said about one job that can be checked for skills. Used right after a job is
+     confirmed and again from My Record, so a skipped skills check can be reopened later. */
+  function jobSkillItems(job) {
+    var items = [];
+    (job.accomplishments || []).forEach(function (a) {
+      var text = [a.problem, a.my_part, a.result].filter(Boolean).map(stripThin).join(" ");
+      if (text) items.push({ text: text, source: "example", jobId: job.id, exampleId: a.id, from: "Example in " + job.title });
+    });
+    String(job.work_products || "").split(/\n/).map(function (l) { return stripThin(l.trim()); }).filter(Boolean).forEach(function (d) { items.push({ text: d, source: "self", jobId: job.id, exampleId: "", from: "What you made, ran or improved at " + job.title }); });
+    (job.duties || []).forEach(function (d) { if (stripThin(d)) items.push({ text: stripThin(d), source: "self", jobId: job.id, exampleId: "", from: "Your words about " + job.title }); });
+    return items;
+  }
+  App.jobSkillItems = jobSkillItems;
   stages.skills = function (area, job) {
     /* job is confirmed now, so currentJob() points to the next one; use the remembered id */
     job = jobById(App.iv.stageForJob);
     askOnce(job.id + "skills", "These skills are drawn only from what you told me.");
-    var items = [];
-    (job.accomplishments || []).forEach(function (a) {
-      var text = [a.problem, a.my_part, a.result].filter(Boolean).join(" ");
-      if (text) items.push({ text: text, source: "example", jobId: job.id, exampleId: a.id, from: "Example in " + job.title });
-    });
-    String(job.work_products || "").split(/\n/).map(function (l) { return stripThin(l.trim()); }).filter(Boolean).forEach(function (d) { items.push({ text: d, source: "self", jobId: job.id, exampleId: "", from: "What you made, ran or improved at " + job.title }); });
-    (job.duties || []).forEach(function (d) { items.push({ text: d, source: "self", jobId: job.id, exampleId: "", from: "Your words about " + job.title }); });
+    var items = jobSkillItems(job);
     skillsCheck(area, items, function () { App.iv.lastAsked = null; App.iv.stage = null; App.iv.stageForJob = null; gapThen(); });
   };
   function gapThen() { if (gapSocs().length && CM.record.gapQuestions(App.rec, App.data, gapSocs()).filter(skipFilter).length) App.iv.stage = "gaps"; render(); }
@@ -1000,6 +1007,7 @@
         done();
       }),
       btn("Skip", "quiet", done)));
+    area.appendChild(h("p", { class: "small muted", text: "Not now? You can come back any time: My Record, then \"Suggest skills\" on this job." }));
   }
   App.skillsCheck = skillsCheck;
 
