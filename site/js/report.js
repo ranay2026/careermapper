@@ -16,7 +16,7 @@
   function jobBlock(j) {
     var b = h("div", { class: "rp-job" },
       h("h3", {}, j.title, j.thinTitle ? h("span", { class: "rp-flag", text: " (short answer)" }) : null),
-      h("p", { class: "rp-meta", text: j.employer + " · " + j.dates + " · " + j.mode + " interview · " + (j.confirmed ? "Confirmed by you" : "Not yet confirmed") }));
+      h("p", { class: "rp-meta", text: j.employer + " · " + j.dates + " · " + j.mode + " · " + (j.confirmed ? "Confirmed by you" : "Not yet confirmed") }));
     if (j.fields.length) {
       var d = h("dl", { class: "rp-kv" });
       j.fields.forEach(function (f) { d.appendChild(h("dt", { text: f.label })); d.appendChild(h("dd", {}, f.value, f.thin ? h("span", { class: "rp-flag", text: " (short answer)" }) : null)); });

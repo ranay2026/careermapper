@@ -1497,7 +1497,7 @@
       if (j.earnings_end) pay.push(['Ending pay', earnText(j.earnings_end)]);
       if (j.negotiated) pay.push(['Negotiated it', j.negotiated]);
       return { title: t.text || 'Untitled', thinTitle: t.thin, employer: str(j.employer).trim() || 'Not provided', dates: (!j.start && !j.end) ? 'Dates not provided' : monthText(j.start) + ' to ' + monthText(j.end),
-        mode: j.mode === 'quick' ? 'Quick' : 'Full', confirmed: j.confirmed === true, fields: fields, pay: pay,
+        mode: j.mode === 'quick' ? 'Pass 1: the basics' : 'All passes', confirmed: j.confirmed === true, fields: fields, pay: pay,
         examples: (j.accomplishments || []).filter(function (a) { return a.problem || a.my_part || a.result || (a.tools || []).length; })
           .map(function (a) { return { problem: a.problem, my_part: a.my_part, tools: a.tools || [], result: a.result }; }),
         skipped: (j.skipped || []).map(function (k) { return SKIP_LABELS[k] || k; }) };

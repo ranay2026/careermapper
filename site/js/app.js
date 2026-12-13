@@ -595,6 +595,16 @@
     render();
   }
 
+  /* Next pass for a Pass 1 job: switch it to all parts and open the first part that still has open questions (D, E, then C). */
+  App.comeBack = function (jobId) {
+    var j0 = jobById(jobId); if (!j0) return;
+    App.editRec(function (r) { jobIn(r, jobId).mode = "full"; });
+    var j = jobById(jobId), iv = App.iv;
+    var pick = ["D", "E", "C"].filter(function (p) { return jobParts(j).indexOf(p) >= 0 && !partDone(j, p); })[0] || jobParts(j)[0];
+    iv.editJobId = j.id; iv.stage = null; iv.stageForJob = j.id; iv.jobStage = "part"; iv.part[j.id] = pick;
+    if (route() === "interview") render(); else go("interview");
+  };
+
   function interview(app) {
     var rec = App.rec, iv = App.iv;
     app.appendChild(h("h1", { text: "Interview" }));
@@ -710,16 +720,16 @@
   stages.opening = function (area) {
     askOnce("opening", "What brings you here today: a new direction, higher pay, moving up, getting started again, or something else?");
     area.appendChild(h("p", { class: "small muted", text: "Interview length" }));
-    var full = btn("Full", App.iv.mode === "full" ? "" : "ghost", function () { App.iv.mode = "full"; render(); }, { "aria-pressed": String(App.iv.mode === "full") });
-    var quick = btn("Quick", App.iv.mode === "quick" ? "" : "ghost", function () { App.iv.mode = "quick"; render(); }, { "aria-pressed": String(App.iv.mode === "quick") });
+    var full = btn("Full: all passes at once", App.iv.mode === "full" ? "" : "ghost", function () { App.iv.mode = "full"; render(); }, { "aria-pressed": String(App.iv.mode === "full") });
+    var quick = btn("Pass 1: the basics", App.iv.mode === "quick" ? "" : "ghost", function () { App.iv.mode = "quick"; render(); }, { "aria-pressed": String(App.iv.mode === "quick") });
     area.appendChild(h("div", { class: "row" }, full, quick));
-    area.appendChild(h("p", { class: "small muted", text: "Full: four parts per job, about 10 minutes per job (rough estimate), plus an optional \"go deeper\" part (about 5 more). Quick: the core questions only, about 7 minutes per job, with no optional parts." }));
+    area.appendChild(h("p", { class: "small muted", text: "Pass 1: the basics. The core questions for each job, about 7 minutes per job (rough estimate). This is enough to build your skills map and compare paths. You can come back later for the next passes: motivations, a reader's view and pay. Full: every pass at once, about 10 minutes per job, plus an optional \"go deeper\" part (about 5 more)." }));
     var next = function () { App.iv.openingDone = true; App.iv.stage = "resume"; App.iv.lastAsked = null; render(); };
     answerBox(area, {
       draftKey: "opening",
       value: App.iv.redoOpening ? (App.rec.reason_for_visit || "") : "",
       onSend: function (t) { App.iv.redoOpening = false; say("You", t, false, redoOpening); App.editRec(function (r) { r.reason_for_visit = t; }); next(); },
-      onSkip: function () { say("You", "Skipped", true); next(); }
+      onSkip: function () { say("You", "Skipped", false); next(); }
     });
   };
   stages.resume = function (area) {
@@ -1227,7 +1237,7 @@
         draftKey: "goal1",
         value: iv.redoGoal1 ? ((App.rec.goals || {}).two_years || "") : "",
         onSend: function (t) { iv.redoGoal1 = false; say("You", t, false, redoGoal1); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.two_years = t; }); iv.goalStep = 2; render(); },
-        onSkip: function () { say("You", "Skipped", true); iv.goalStep = 2; render(); }
+        onSkip: function () { say("You", "Skipped", false); iv.goalStep = 2; render(); }
       });
     } else {
       askOnce("goal2", "What matters most: pay, stability, flexibility, growth, meaning, or schedule?");
@@ -1241,12 +1251,17 @@
       var finish = function () { iv.goalsDone = true; iv.goalStep = 0; iv.stage = iv.goals2Done ? null : "goals2"; render(); };
       area.appendChild(h("div", { class: "row" },
         btn("Save", "", function () { say("You", picked.join(", ") || "Skipped", false, redoGoal2); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.priorities = picked.slice(); }); finish(); }),
-        btn("Skip", "quiet", function () { say("You", "Skipped", true); finish(); })));
+        btn("Skip", "quiet", function () { say("You", "Skipped", false); finish(); })));
     }
   };
   stages.complete = function (area) {
     area.appendChild(h("h2", { text: "Interview complete" }));
     area.appendChild(h("p", { text: "Nothing changes in your record without your approval." }));
+    var basics = (App.rec.jobs || []).filter(function (j) { return j.mode === "quick"; });
+    if (basics.length) {
+      area.appendChild(h("p", { text: "Pass 1 is enough for your skills map. Come back any time to add the next passes (motivations, a reader's view and pay) to a job:" }));
+      area.appendChild(h("div", { class: "row", style: "margin-bottom:12px" }, basics.map(function (j) { return btn("Come back to add more: " + (j.title || "Untitled"), "ghost sm", function () { App.comeBack(j.id); }); })));
+    }
     area.appendChild(h("div", { class: "row" }, btn("View My Record", "", function () { go("record"); }), btn("See the Skills Map", "ghost", function () { go("map"); }),
       btn("Add a job or project", "quiet", function () { go("record"); App.screens.openAddJob = true; render(); })));
   };
