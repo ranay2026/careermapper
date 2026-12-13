@@ -184,6 +184,7 @@
   }
 
   function render() {
+    if (App.flushDraft) { var fd = App.flushDraft; App.flushDraft = null; fd(); }
     var app = document.getElementById("app");
     document.getElementById("overlay").textContent = "";
     if (!App.data) return;
@@ -927,7 +928,18 @@
       }),
       P.optional ? btn("Skip this part and review", "quiet", function () { iv.part[job.id] = null; iv.lastAsked = null; jobStage(jobById(job.id), "summary"); }) : null,
       btn("Save and finish later", "quiet", function () { if (!collect(false)) return; toast("Saved. Pick up where you left off from Home."); go("home"); })));
-    area.appendChild(h("p", { class: "small muted", text: "Leaving a box empty counts as skipped (Not provided), and you can come back to any part until you confirm the job. Skipping does not mean you lack it." }));
+    /* Autosave: every edit is written to the record a moment later without marking anything skipped, and
+       once more just before the screen changes, so leaving this page never loses typed answers. */
+    var pid = App.rec.profile.id, timer = null;
+    function flush() {
+      clearTimeout(timer); timer = null;
+      if (!App.rec || App.rec.profile.id !== pid || !jobById(job.id)) return;
+      collect(true);
+    }
+    area.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(flush, 600); });
+    area.addEventListener("change", function () { clearTimeout(timer); timer = setTimeout(flush, 600); });
+    App.flushDraft = function () { if (timer !== null) flush(); };
+    area.appendChild(h("p", { class: "small muted", text: "Your typing is saved as you go. Leaving a box empty counts as skipped (Not provided), and you can come back to any part until you confirm the job. Skipping does not mean you lack it." }));
   };
 
   /* Job summary: up to 4 lines in the user's words, each editable, written back to the same field. */
@@ -1153,6 +1165,8 @@
     app.appendChild(note(CM.NOTES.BLS_EXPOSURE));
     app.appendChild(note(CM.NOTES.AI_LABEL));
   }
+
+  window.addEventListener("pagehide", function () { if (App.flushDraft) App.flushDraft(); });
 
   /* ---------- start ---------- */
   CM.loadData("data/").then(function (res) {
