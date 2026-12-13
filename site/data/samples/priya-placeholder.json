@@ -6,150 +6,157 @@
     "created": "2026-12-12",
     "sample": true
   },
-  "updated": "2026-12-12",
-  "reason_for_visit": "Wants to move from teaching into an analyst or training role.",
-  "resume_text": "Priya Placeholder\nHigh School Teacher, Sample County Schools, 2017-08 to present\n- Taught math to about 150 students a year\n- Led the department's move to a new gradebook system\n- Analyzed test results to plan review sessions\nTutor, Example Learning Center, 2015-01 to 2017-06\nSkills: Excel, public speaking, curriculum design",
+  "updated": "2026-12-13",
+  "reason_for_visit": "Wants to move from coordinating work to analyzing how the business runs.",
+  "resume_text": "Priya Placeholder\nProject Coordinator, Example Marine Services, 2020-06 to present\n- Track weekly service jobs across crews\n- Send customers weekly status updates\n- Analyze quote times and delays\nAdministrative Assistant, Example Port Logistics, 2017-09 to 2020-05\n- Checked shipping paperwork against manifests\nSkills: Excel, scheduling, public speaking, vendor coordination",
   "jobs": [
     {
       "id": "job1",
-      "employer": "Sample County Schools",
-      "title": "High School Teacher",
-      "title_changes": "Became math department lead in 2022.",
-      "start": "2017-08",
+      "employer": "Example Marine Services",
+      "title": "Project Coordinator",
+      "title_changes": "Started as a dispatcher; became project coordinator in 2021.",
+      "start": "2020-06",
       "end": "present",
-      "found_how": "Applied through the county job board.",
-      "why_taken": "I wanted to teach math and the school was close to home.",
-      "org": "A public high school; the math department has about eight teachers.",
-      "hired_vs_did": "Hired to teach math. Over time I also ran the department's data and tool changes.",
-      "work_products": "Review-session plans, a gradebook how-to guide, grade spreadsheets.",
+      "found_how": "A former coworker at the port referred me.",
+      "why_taken": "I wanted more responsibility than an assistant role.",
+      "org": "A Fort Lauderdale boat service and repair company with several crews.",
+      "hired_vs_did": "Hired to schedule crews. I also built the job tracker and started tracking why jobs ran late.",
+      "work_products": "The weekly job tracker; the Friday status update template; a quote-time analysis.",
       "duties": [
-        "Taught math to about 150 students a year",
-        "Led the department's move to a new gradebook system",
-        "Analyzed test results to plan review sessions"
+        "Tracks weekly service jobs across crews",
+        "Sends customers weekly status updates",
+        "Analyzes quote times and delays"
       ],
       "accomplishments": [
         {
           "id": "ex1",
-          "problem": "The department used three different gradebooks.",
-          "my_part": "Led the move to one new gradebook: picked the tool with the vice principal, wrote a how-to guide, ran a staff training.",
+          "problem": "Boat service jobs ran late because parts, crews and customer approvals weren't tracked in one place.",
+          "my_part": "Built a weekly job tracker and ran a 15-minute Monday check-in with the crews.",
           "tools": [
-            "Gradebook system",
-            "Excel"
+            "Spreadsheet",
+            "Project software"
           ],
-          "result": "All math teachers switched by the next semester."
+          "result": "Fewer jobs ran past their promised date, and the owner asked every team to use the tracker."
         },
         {
           "id": "ex2",
-          "problem": "Many students missed the same test questions.",
-          "my_part": "Sorted test results by question to find which topics to re-teach and planned review sessions around them.",
+          "problem": "Customers got different answers about timing from different people.",
+          "my_part": "Wrote a one-page status update template and sent it every Friday.",
           "tools": [
-            "Excel"
+            "Email"
           ],
-          "result": "Students did better on those topics on the retest."
+          "result": "Customers stopped calling for status."
         },
         {
           "id": "ex3",
-          "problem": "Remote lessons started with little notice.",
-          "my_part": "Rebuilt my units for video lessons in a week.",
+          "problem": "A key coordinator left in the middle of the busy season.",
+          "my_part": "Took over her jobs for two months on top of mine.",
           "tools": [],
           "result": ""
         },
         {
-          "id": "ex6",
-          "problem": "A first-year teacher in the department was struggling with lesson planning and test data.",
-          "my_part": "Mentored her on lesson planning and on reading test results.",
-          "result": "She ran her own review sessions by spring.",
+          "id": "ex4",
+          "problem": "The owner wanted to know why repair quotes took so long.",
+          "my_part": "Pulled quote dates from the system, compared job types and found parts ordering was the delay.",
           "tools": [
             "Excel"
-          ]
+          ],
+          "result": "The owner changed when parts are ordered."
         }
       ],
-      "joy": "Finding patterns in test results.",
-      "drain": "Grading volume.",
-      "would_repeat": "Yes, but I want to use the data side more.",
+      "joy": "Finding why something is slow and fixing it.",
+      "drain": "Chasing people for updates.",
+      "would_repeat": "Yes, but I want to do more of the analysis.",
       "how_ended": "",
       "earnings_start": null,
       "negotiated": null,
       "earnings_end": null,
       "reader_view": {
-        "points_toward": "Training or analysis in an education-related setting.",
-        "provable": "The gradebook move and the retest results.",
-        "attention": "Add what I measured and what changed, not just that I analyzed results.",
-        "possible_confusion": "A teacher resume may not read as business-ready.",
-        "surprise": "That I led a department-wide tool change.",
-        "resume_hides": "That I wrote the how-to guide and ran the staff training."
+        "points_toward": "Operations analysis.",
+        "provable": "The tracker and the parts-ordering change.",
+        "attention": "Add what I measured and what changed in numbers I can stand behind.",
+        "possible_confusion": "Coordinator may read as administrative.",
+        "surprise": "That I analyzed the quote delays myself.",
+        "resume_hides": "That the owner changed a process because of my analysis."
       },
       "mode": "full",
       "skipped": [
         "earnings"
       ],
       "confirmed": true,
-      "first_month": "Learned the school's systems and the students' names; planning took most evenings.",
-      "team_climate": "Supportive department; busy during testing weeks.",
-      "learned_from": "A veteran teacher who showed me how to read test data.",
-      "proudest": "Leading the gradebook move without losing anyone along the way.",
-      "undersold": "That I analyze data and train other adults, not only teach.",
-      "lessons": "People adopt a tool when the guide is short and the first step is easy.",
-      "keep_drop": "Keep the data and the training; drop the grading volume.",
-      "benefits": "Public school health plan and pension.",
-      "money_lessons": "Steady pay with small raises; I can't take a large cut.",
-      "took_with": "Planning, patience and a comfort with data."
+      "first_month": "Learned the crews, the jobs and the boats; mostly listened.",
+      "team_climate": "Close-knit, practical, busy before the season.",
+      "learned_from": "The shop foreman, on how repairs really flow.",
+      "proudest": "The parts-ordering change from my analysis.",
+      "undersold": "That I ran analysis, not only scheduling.",
+      "lessons": "Find out why something is slow before adding a meeting.",
+      "keep_drop": "Keep the analysis and customer updates; drop chasing people.",
+      "benefits": "Paid time off and health plan.",
+      "money_lessons": "Steady raises; I don't want to take a large pay cut.",
+      "took_with": "A habit of measuring a problem first."
     },
     {
       "id": "job2",
-      "employer": "Example Learning Center",
-      "title": "Tutor",
+      "employer": "Example Port Logistics",
+      "title": "Administrative Assistant",
       "title_changes": "",
-      "start": "2015-01",
-      "end": "2017-06",
-      "found_how": "A flyer on campus.",
-      "why_taken": "Flexible hours during college.",
-      "org": "A small after-school tutoring center.",
-      "hired_vs_did": "Hired to tutor math; I also built review packets.",
-      "work_products": "Review packets for the standardized tests.",
+      "start": "2017-09",
+      "end": "2020-05",
+      "found_how": "An online job board.",
+      "why_taken": "A stable first office job.",
+      "org": "A logistics office at the port.",
+      "hired_vs_did": "Hired to file and answer phones. I also checked shipping paperwork against manifests.",
+      "work_products": "Corrected paperwork.",
       "duties": [
-        "Tutored middle and high school students in math",
-        "Built review packets"
+        "Filed and answered phones",
+        "Checked shipping paperwork against manifests"
       ],
       "accomplishments": [
         {
-          "id": "ex4",
-          "problem": "Students needed a structured review before tests.",
-          "my_part": "Designed a review unit with practice sets and a progress sheet.",
+          "id": "ex5",
+          "problem": "Drivers and customers argued over paperwork at the counter.",
+          "my_part": "Greeted them and sorted the dispute with the shipping clerk.",
+          "tools": [],
+          "result": ""
+        },
+        {
+          "id": "ex6",
+          "problem": "Paperwork sometimes didn't match the manifest.",
+          "my_part": "Checked each set against the manifest and flagged mismatches before the trucks left.",
           "tools": [],
           "result": ""
         }
       ],
-      "joy": "Seeing a student get it.",
-      "drain": "Late-evening sessions.",
-      "would_repeat": "Yes.",
-      "how_ended": "Left to start teaching full time.",
+      "joy": "Catching a mistake before it caused a problem.",
+      "drain": "Repetitive filing.",
+      "would_repeat": "Yes, it was a good start.",
+      "how_ended": "Left for the coordinator job.",
       "earnings_start": null,
       "negotiated": null,
       "earnings_end": null,
       "reader_view": {
-        "points_toward": "Training and curriculum design.",
-        "provable": "The review unit I designed.",
-        "attention": "Say how many students and what they achieved if I know it.",
-        "possible_confusion": "Early career, short.",
-        "surprise": "That I designed the review unit myself.",
-        "resume_hides": "The progress sheet."
+        "points_toward": "Detail work and logistics.",
+        "provable": "Mismatches flagged before trucks left.",
+        "attention": "Say how often.",
+        "possible_confusion": "Short job.",
+        "surprise": "That I caught paperwork mismatches.",
+        "resume_hides": "Handling counter disputes."
       },
       "mode": "full",
       "skipped": [
         "earnings"
       ],
       "confirmed": true,
-      "first_month": "Learned each student's gaps quickly by starting with a short quiz.",
-      "team_climate": "Small and friendly.",
-      "learned_from": "The center director.",
-      "proudest": "The review unit I designed.",
-      "undersold": "The progress sheet.",
-      "lessons": "A short quiz at the start saves time later.",
-      "keep_drop": "Keep one-on-one explaining.",
+      "first_month": "Learned the paperwork forms.",
+      "team_climate": "Busy and direct.",
+      "learned_from": "The shipping clerk.",
+      "proudest": "Catching mismatches.",
+      "undersold": "Counter work.",
+      "lessons": "Check the paperwork against the source.",
+      "keep_drop": "Keep the detail work.",
       "benefits": "",
       "money_lessons": "",
-      "took_with": "A structure for reviewing material."
+      "took_with": "Careful checking."
     },
     {
       "id": "job3",
@@ -203,7 +210,7 @@
   ],
   "skills": [
     {
-      "name": "Leadership",
+      "name": "Project management",
       "type": "skill",
       "level": 3,
       "context": "workplace",
@@ -216,14 +223,26 @@
           "example_id": "ex1",
           "job_id": "job1",
           "source": "example",
-          "quote": "Led the department's move to a new gradebook system; all math teachers switched by the next semester",
+          "quote": "Built a weekly job tracker and ran a Monday check-in; fewer jobs ran past their promised date",
           "rejected": false
-        },
+        }
+      ]
+    },
+    {
+      "name": "Writing and reading",
+      "type": "skill",
+      "level": 3,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
         {
-          "example_id": "ex6",
+          "example_id": "ex2",
           "job_id": "job1",
           "source": "example",
-          "quote": "Mentored a first-year teacher; she ran her own review sessions by spring",
+          "quote": "Wrote a one-page status update template; customers stopped calling for status",
           "rejected": false
         }
       ]
@@ -239,140 +258,10 @@
       "confirmed": true,
       "evidence": [
         {
-          "example_id": "ex2",
-          "job_id": "job1",
-          "source": "example",
-          "quote": "Sorted test results by question to plan review sessions; students did better on those topics on the retest",
-          "rejected": false
-        },
-        {
-          "example_id": "ex1",
-          "job_id": "job1",
-          "source": "example",
-          "quote": "Picked the new gradebook with the vice principal after comparing the options",
-          "rejected": false
-        }
-      ]
-    },
-    {
-      "name": "Mathematics",
-      "type": "skill",
-      "level": 2,
-      "context": "workplace",
-      "independence": "led or taught others",
-      "last_used": 2026,
-      "energy": "not asked",
-      "confirmed": true,
-      "evidence": [
-        {
-          "example_id": "ex2",
-          "job_id": "job1",
-          "source": "example",
-          "quote": "Taught math to about 150 students a year",
-          "rejected": false
-        },
-        {
           "example_id": "ex4",
-          "job_id": "job2",
-          "source": "example",
-          "quote": "Built practice sets for tutoring math",
-          "rejected": false
-        }
-      ]
-    },
-    {
-      "name": "Speaking and listening",
-      "type": "skill",
-      "level": 2,
-      "context": "workplace",
-      "independence": "led or taught others",
-      "last_used": 2026,
-      "energy": "not asked",
-      "confirmed": true,
-      "evidence": [
-        {
-          "example_id": "",
-          "job_id": "",
-          "source": "resume",
-          "quote": "public speaking",
-          "rejected": false
-        },
-        {
-          "example_id": "ex1",
           "job_id": "job1",
           "source": "example",
-          "quote": "Ran the staff training for the new gradebook",
-          "rejected": false
-        }
-      ]
-    },
-    {
-      "name": "Writing and reading",
-      "type": "skill",
-      "level": 2,
-      "context": "workplace",
-      "independence": "on own",
-      "last_used": 2026,
-      "energy": "not asked",
-      "confirmed": true,
-      "evidence": [
-        {
-          "example_id": "ex1",
-          "job_id": "job1",
-          "source": "example",
-          "quote": "Wrote the gradebook how-to guide for the department",
-          "rejected": false
-        }
-      ]
-    },
-    {
-      "name": "Adaptability",
-      "type": "skill",
-      "level": 2,
-      "context": "workplace",
-      "independence": "on own",
-      "last_used": 2020,
-      "energy": "not asked",
-      "confirmed": true,
-      "evidence": [
-        {
-          "example_id": "ex3",
-          "job_id": "job1",
-          "source": "example",
-          "quote": "Rebuilt my units for video lessons in a week",
-          "rejected": false
-        }
-      ]
-    },
-    {
-      "name": "Creativity and innovation",
-      "type": "skill",
-      "level": 2,
-      "context": "workplace",
-      "independence": "on own",
-      "last_used": 2017,
-      "energy": "not asked",
-      "confirmed": false,
-      "evidence": [
-        {
-          "example_id": "",
-          "job_id": "",
-          "source": "resume",
-          "quote": "curriculum design",
-          "rejected": false
-        },
-        {
-          "example_id": "ex4",
-          "job_id": "job2",
-          "source": "example",
-          "quote": "Designed a review unit with practice sets and a progress sheet",
-          "rejected": false
-        },
-        {
-          "example_id": "ex3",
-          "job_id": "job1",
-          "source": "example",
-          "quote": "Rebuilt my units for video lessons in a week",
+          "quote": "Compared quote dates across job types and found parts ordering was the delay; the owner changed it",
           "rejected": false
         }
       ]
@@ -383,23 +272,30 @@
       "level": 2,
       "context": "workplace",
       "independence": "on own",
-      "last_used": 2018,
-      "energy": "not asked",
-      "confirmed": false,
+      "last_used": 2026,
+      "energy": "energizes",
+      "confirmed": true,
       "evidence": [
         {
-          "example_id": "",
-          "job_id": "job3",
+          "example_id": "ex4",
+          "job_id": "job1",
           "source": "example",
-          "quote": "Fixed duplicate or missing sign-ups on the spot at registration",
+          "quote": "Compared quote dates across job types to find the delay",
+          "rejected": false
+        },
+        {
+          "example_id": "ex1",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Built a tracker so late jobs get caught",
           "rejected": false
         }
       ]
     },
     {
-      "name": "Interpersonal",
+      "name": "Adaptability",
       "type": "skill",
-      "level": 1,
+      "level": 2,
       "context": "workplace",
       "independence": "on own",
       "last_used": 2026,
@@ -407,16 +303,73 @@
       "confirmed": true,
       "evidence": [
         {
-          "example_id": "",
-          "job_id": "job2",
-          "source": "self",
-          "quote": "I work well with students who are anxious about math",
+          "example_id": "ex3",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Took over a departed coordinator's jobs for two months on top of mine",
           "rejected": false
         }
       ]
     },
     {
-      "name": "Project management",
+      "name": "Leadership",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "led or taught others",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "ex1",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Ran a 15-minute Monday check-in with the crews",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Interpersonal",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2020,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex5",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Greeted drivers and customers and sorted disputes with the shipping clerk",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Detail oriented",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2020,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex6",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Checked each shipping set against the manifest and flagged mismatches before trucks left",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Computers and information technology",
       "type": "skill",
       "level": 1,
       "context": "workplace",
@@ -427,9 +380,16 @@
       "evidence": [
         {
           "example_id": "",
+          "job_id": "",
+          "source": "resume",
+          "quote": "Excel",
+          "rejected": false
+        },
+        {
+          "example_id": "",
           "job_id": "job1",
           "source": "self",
-          "quote": "Planned the semester's unit schedule for my classes",
+          "quote": "Built the job tracker in a spreadsheet",
           "rejected": false
         }
       ]
@@ -454,7 +414,26 @@
       ]
     },
     {
-      "name": "Computers and information technology",
+      "name": "Creativity and innovation",
+      "type": "skill",
+      "level": 1,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2024,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "job1",
+          "source": "self",
+          "quote": "Designed a color-coded board so crews could see job status at a glance",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Speaking and listening",
       "type": "skill",
       "level": 0,
       "context": "workplace",
@@ -467,7 +446,7 @@
           "example_id": "",
           "job_id": "",
           "source": "resume",
-          "quote": "Excel",
+          "quote": "public speaking",
           "rejected": false
         }
       ]
@@ -475,7 +454,7 @@
   ],
   "training": [],
   "goals": {
-    "two_years": "Analyst or training role",
+    "two_years": "Management analyst or operations analyst",
     "priorities": [
       "growth",
       "meaning",
@@ -487,87 +466,178 @@
     "metros": [
       "33100"
     ],
-    "new_path_note": "Something that mixes data work with teaching adults, maybe learning and development analytics. I'm not sure what it's called.",
-    "timing": "Within two years; I'd like to finish the school year first.",
-    "level": "Analyst or training specialist, not a manager yet.",
-    "environment": "A collaborative team, some flexibility, a mission I care about.",
+    "new_path_note": "Something that uses data to improve how a business runs, maybe operations analytics. I'm not sure what it's called.",
+    "timing": "Within two years.",
+    "level": "Analyst, not a manager yet.",
+    "environment": "A collaborative team that uses data to decide.",
     "dealbreakers": "A large pay cut.",
     "money": "Close to my current pay at minimum; growth after that.",
-    "origin_story": "I became a teacher because I liked math, and I stayed for the pattern-finding in student results.",
-    "patterns": "I get energy from finding patterns in data and from explaining them to others."
+    "origin_story": "I started in port office work, moved into coordinating boat service jobs, and found I liked finding why things are slow more than scheduling.",
+    "patterns": "I get energy from finding a bottleneck and fixing it with data."
   },
   "parking_lot": [],
   "paths": [
     {
-      "soc": "13-1151",
-      "title": "Training and Development Specialists",
-      "why": "Analyst or training role (goal).",
-      "trade_offs": "Closest to teaching; I'd need to show business examples and I'd check the pay against what I make now.",
+      "soc": "13-1111",
+      "title": "Management Analysts",
+      "why": "Uses the analysis I enjoy (goal).",
+      "trade_offs": "I'd need to show more analysis with numbers, and many roles want a consulting-style portfolio.",
       "user_response": "yes",
       "chosen": true
     },
     {
-      "soc": "13-1111",
-      "title": "Management Analysts",
-      "why": "Uses the test-results analysis I enjoy.",
-      "trade_offs": "I'd need to prove computer skills beyond Excel and I haven't done consulting-style work.",
+      "soc": "13-1082",
+      "title": "Project Management Specialists",
+      "why": "What I do now.",
+      "trade_offs": "A solid next level, but I want more of the analysis side.",
       "user_response": "yes",
       "chosen": false
     },
     {
-      "soc": "13-1161",
-      "title": "Market Research Analysts and Marketing Specialists",
-      "why": "Another way to use pattern-finding.",
-      "trade_offs": "I have no marketing experience and would be starting from scratch there.",
+      "soc": "15-2031",
+      "title": "Operations Research Analysts",
+      "why": "Shown because I analyze operations.",
+      "trade_offs": "Heavy on math; I have no evidence of that yet.",
       "user_response": "none",
       "chosen": false
     },
     {
       "soc": "15-2051",
       "title": "Data Scientists",
-      "why": "Shown because of the math and analysis.",
-      "trade_offs": "Needs computing skills I don't have evidence for yet; it feels too far away.",
+      "why": "Shown because I like data.",
+      "trade_offs": "Needs math and computing skills I don't have yet; too far away.",
       "user_response": "no",
       "chosen": false
     }
   ],
-  "pay": {"current": {"base": 58000, "supplemental": 1500, "health_employer": 7200, "retirement_match": null, "other_employer": 0, "you_pay": 2100, "leave_days": 15, "retirement_pct": {"rate": 100, "cap": 5, "contrib": 5}}, "history": [{"year": 2022, "base": 52000, "supplemental": 1000}, {"year": 2023, "base": 53800, "supplemental": 1000}, {"year": 2024, "base": 55400, "supplemental": 1200}, {"year": 2025, "base": 56700, "supplemental": 1500}, {"year": 2026, "base": 58000, "supplemental": 1500}], "offer": {"base": null, "supplemental": 3000, "health_employer": 6000, "retirement_match": null, "other_employer": 500, "you_pay": 3000, "leave_days": 12, "assume_same": false, "retirement_pct": {"rate": 100, "cap": 4, "contrib": 5}}, "leaving_costs": 1400, "increase_pct": 10},
-  "linkedin": [
-    {"card": "photo", "status": "done"},
-    {"card": "headline", "status": "done"},
-    {"card": "about", "status": "done"},
-    {"card": "experience", "status": "done"},
-    {"card": "featured", "status": "done"},
-    {"card": "skills", "status": "done"},
-    {"card": "opento", "status": "todo"},
-    {"card": "training", "status": "done"},
-    {"card": "gap", "status": "skip"}
+  "skill_checks": [
+    {
+      "skill": "Mathematics",
+      "answer": "does not have"
+    }
   ],
-  "skill_checks": [],
   "activity": [
     {
-      "date": "2026-12-12",
-      "action": "New-path note saved"
+      "date": "2026-12-13",
+      "action": "Path chosen: Management Analysts"
     },
     {
-      "date": "2026-12-12",
-      "action": "Path chosen: Training and Development Specialists"
+      "date": "2026-12-13",
+      "action": "Skill checked: Mathematics (does not have)"
     },
     {
-      "date": "2026-12-12",
+      "date": "2026-12-13",
       "action": "Confirmed job: Event registration (two summers)"
     },
     {
-      "date": "2026-12-12",
-      "action": "Confirmed job: Tutor"
+      "date": "2026-12-13",
+      "action": "Confirmed job: Administrative Assistant"
     },
     {
-      "date": "2026-12-12",
-      "action": "Confirmed job: High School Teacher"
+      "date": "2026-12-13",
+      "action": "Confirmed job: Project Coordinator"
     },
     {
-      "date": "2026-12-12",
+      "date": "2026-12-13",
       "action": "Profile created"
+    }
+  ],
+  "pay": {
+    "current": {
+      "base": 58000,
+      "supplemental": 1500,
+      "health_employer": 7200,
+      "retirement_match": null,
+      "other_employer": 0,
+      "you_pay": 2100,
+      "leave_days": 15,
+      "retirement_pct": {
+        "rate": 100,
+        "cap": 5,
+        "contrib": 5
+      }
+    },
+    "history": [
+      {
+        "year": 2022,
+        "base": 52000,
+        "supplemental": 1000
+      },
+      {
+        "year": 2023,
+        "base": 53800,
+        "supplemental": 1000
+      },
+      {
+        "year": 2024,
+        "base": 55400,
+        "supplemental": 1200
+      },
+      {
+        "year": 2025,
+        "base": 56700,
+        "supplemental": 1500
+      },
+      {
+        "year": 2026,
+        "base": 58000,
+        "supplemental": 1500
+      }
+    ],
+    "offer": {
+      "base": null,
+      "supplemental": 3000,
+      "health_employer": 6000,
+      "retirement_match": null,
+      "other_employer": 500,
+      "you_pay": 3000,
+      "leave_days": 12,
+      "assume_same": false,
+      "retirement_pct": {
+        "rate": 100,
+        "cap": 4,
+        "contrib": 5
+      }
+    },
+    "leaving_costs": 1400,
+    "increase_pct": 10
+  },
+  "linkedin": [
+    {
+      "card": "photo",
+      "status": "done"
+    },
+    {
+      "card": "headline",
+      "status": "done"
+    },
+    {
+      "card": "about",
+      "status": "done"
+    },
+    {
+      "card": "experience",
+      "status": "done"
+    },
+    {
+      "card": "featured",
+      "status": "done"
+    },
+    {
+      "card": "skills",
+      "status": "done"
+    },
+    {
+      "card": "opento",
+      "status": "todo"
+    },
+    {
+      "card": "training",
+      "status": "done"
+    },
+    {
+      "card": "gap",
+      "status": "skip"
     }
   ]
 }
