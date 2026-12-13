@@ -222,6 +222,16 @@
     if (!skill || !Array.isArray(skill.evidence)) return [];
     return skill.evidence.filter(function (e) { return e && e.rejected !== true; });
   };
+  /* Mentions = separate examples plus self-reported lines. Used only for bubble size, never shown as a score. */
+  calc.countMentions = function (skill) {
+    var seen = {}, n = 0;
+    calc.activeEvidence(skill).forEach(function (e) {
+      if (e.source !== 'example' && e.source !== 'self') return;
+      var k = e.source === 'self' ? ('s:' + (e.task_id || e.quote)) : (e.example_id || ('q:' + e.quote));
+      if (!seen[k]) { seen[k] = true; n++; }
+    });
+    return n;
+  };
   calc.countExamples = function (skill) {
     var seen = {}, n = 0;
     calc.activeEvidence(skill).forEach(function (e) {

@@ -203,7 +203,7 @@
     if (!view) view = window.matchMedia("(max-width:600px)").matches ? "table" : "map";
     var skills = CM.calc.skillsOnMap(rec);
     app.appendChild(h("h1", { text: "Skills Map" }));
-    app.appendChild(h("p", { class: "sub", text: "Built only from what you said or listed. Bubble size is the number of separate examples; shade is the evidence level. Click a bubble for your own words." }));
+    app.appendChild(h("p", { class: "sub", text: "Built only from what you said or listed. Bubble size grows with how many times you mentioned a skill (examples and self-reported); shade is the evidence level. Click a bubble for your own words." }));
     if (!skills.length && !rejectedSkills().length) {
       app.appendChild(h("div", { class: "card" }, h("p", { text: "No skills yet. A skill appears only when you have described an example, or listed it on your resume." }), btn("Go to the interview", "", function () { A.go("interview"); })));
       return;
@@ -212,6 +212,8 @@
     app.appendChild(h("div", { class: "row", style: "margin-bottom:12px" },
       btn("Map", "chip", function () { view = "map"; A.render(); }, { "aria-pressed": String(view === "map") }),
       btn("Table", "chip", function () { view = "table"; A.render(); }, { "aria-pressed": String(view === "table") })));
+    var nSelf = skills.filter(function (x) { return x.level === 1; }).length, nList = skills.filter(function (x) { return x.level === 0; }).length;
+    if (nSelf || nList) app.appendChild(h("p", { class: "small", style: "margin:0 0 10px" }, h("strong", { text: [nSelf ? nSelf + (nSelf === 1 ? " skill is" : " skills are") + " self-reported only" : "", nList ? nList + " listed without an example" : ""].filter(Boolean).join("; ") + ". " }), "An example of a time you used it makes a skill stronger. Pick a skill to add one."));
     var left = h("div", { class: "card" });
     if (view === "map") left.appendChild(bubbleMap(skills, sel)); else left.appendChild(skillTable(skills, sel));
     var missing = CM.calc.notOnMap(rec, data);
@@ -232,16 +234,17 @@
 
   /* Fixed slots on a 760x400 canvas, same spread as the approved mockup (extra slots for up to 17 skills). */
   var SLOTS = [[120,120],[270,190],[170,320],[480,120],[630,215],[480,310],[360,55],[650,70],[330,345],[60,235],[580,345],[250,55],[50,60],[720,150],[430,215],[100,380],[700,330]];
+  var SUB = ["listed only", "self-reported", "example", "example with result"];
   function labelLines(k) {
     if (k.length <= 20) return [k];
     var w = k.split(" "), i = Math.ceil(w.length / 2);
     return [w.slice(0, i).join(" "), w.slice(i).join(" ")];
   }
   function bubbleMap(skills, sel) {
-    var W = 760, H = 400;
+    var W = 760, H = 430;
     var info = skills.map(function (s, i) {
-      var n = CM.calc.countExamples(s), sl = SLOTS[i % SLOTS.length];
-      return { s: s, n: n, cx: sl[0], cy: sl[1], r: n === 0 ? 24 : 22 + 16 * Math.min(n, 3) };
+      var n = CM.calc.countExamples(s), m = CM.calc.countMentions(s), sl = SLOTS[i % SLOTS.length];
+      return { s: s, n: n, m: m, cx: sl[0], cy: sl[1], r: m === 0 ? 24 : 22 + 14 * Math.min(m, 4) }; /* size = mentions (examples + self-reported) */
     });
     var NS = "http://www.w3.org/2000/svg";
     function s(name, attrs, kids) { var e = document.createElementNS(NS, name); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); (kids || []).forEach(function (c) { e.appendChild(c); }); return e; }
@@ -273,15 +276,15 @@
     info.forEach(function (b) {
       var dim = sel && b.s.name !== sel && related.indexOf(b.s.name) < 0;
       var open = function () { S.mapSel = b.s.name; A.render(); setTimeout(function () { var q = document.querySelector("[data-skill=\"" + b.s.name.replace(/"/g, "") + "\"]"); if (q) q.focus(); }, 0); };
-      var g = s("g", { class: "bub", tabindex: "0", role: "button", "data-skill": b.s.name, "aria-label": b.s.name + ", level " + b.s.level + ", " + b.n + " example" + (b.n === 1 ? "" : "s"), opacity: dim ? .3 : 1 }, [
+      var g = s("g", { class: "bub", tabindex: "0", role: "button", "data-skill": b.s.name, "aria-label": b.s.name + ", " + LEVELS[b.s.level] + ", " + b.m + " mention" + (b.m === 1 ? "" : "s"), opacity: dim ? .6 : 1 }, [
         s("circle", { class: "main", cx: b.cx, cy: b.cy, r: b.r, fill: fills[b.s.level], stroke: b.s.level === 0 ? "#55683A" : "#fff", "stroke-width": 2, "stroke-dasharray": b.s.level === 0 ? "6 4" : "none" }),
-        (function () { var t = s("text", { x: b.cx, y: b.cy + 5, "text-anchor": "middle", "font-size": 15, fill: b.s.level >= 3 ? "#fff" : "#1a1d23", "font-weight": 700 }); t.textContent = String(b.n); return t; })(),
         (function () {
           var ls = labelLines(b.s.name), t = s("text", { x: b.cx, y: b.cy + b.r + 16, "text-anchor": "middle", "font-size": 12.5, fill: "#1a1d23" });
           ls.forEach(function (l, i) { var ts = s("tspan", { x: b.cx }); if (i) ts.setAttribute("dy", "14"); ts.textContent = l; t.appendChild(ts); });
+          var sub = s("tspan", { x: b.cx, dy: "14", "font-size": 11, fill: "#555" }); sub.textContent = SUB[b.s.level]; t.appendChild(sub);
           return t;
         })(),
-        (function () { var t = s("title", {}); t.textContent = b.s.name + ": level " + b.s.level + " (" + LEVELS[b.s.level] + "), " + b.n + " example" + (b.n === 1 ? "" : "s"); return t; })()
+        (function () { var t = s("title", {}); t.textContent = b.s.name + ": " + LEVELS[b.s.level] + ", " + b.n + " example" + (b.n === 1 ? "" : "s") + ", " + (b.m - b.n) + " self-reported"; return t; })()
       ]);
       g.addEventListener("click", open);
       g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
@@ -293,7 +296,7 @@
         h("span", {}, h("span", { class: "sw", style: "background:#d5deb9" }), "Self-reported"),
         h("span", {}, h("span", { class: "sw", style: "background:#8a9e63" }), "Example"),
         h("span", {}, h("span", { class: "sw", style: "background:#55683A" }), "Example with result")),
-      h("p", { class: "small muted", text: "Size is not strength. No single score is calculated. Lines join skills that share an example." }));
+      h("p", { class: "small muted", text: "Size is not strength. No score is calculated. Lines join skills that share an example." }));
   }
 
   function skillTable(skills, sel) {
@@ -364,6 +367,8 @@
     if (!s) { S.mapSel = null; return skillPanel(p, null); }
     p.appendChild(h("div", { class: "row between" }, h("h2", { text: s.name }), btn("Close", "quiet only-phone", function () { S.mapSel = null; A.render(); })));
     p.appendChild(h("div", {}, tag(levelText(s.level)), tag("energy: " + (s.energy || "not asked"))));
+    if (s.level <= 1) p.appendChild(h("div", { class: "card", style: "background:#eef2e2;border-color:#c9d4a8;margin-top:12px" }, h("p", { style: "margin:0 0 8px", text: "Next step: describe one time you used " + s.name + "." }),
+      btn("Add an example", "sm", function () { var js = A.rec.jobs || []; S.openAddMore = js.length ? js[js.length - 1].id : null; A.go(js.length ? "record" : "interview"); })));
     p.appendChild(h("h3", { style: "margin-top:12px", text: "Your words" }));
     (s.evidence || []).forEach(function (e, i) {
       p.appendChild(h("div", { class: "quote" + (e.rejected ? " rej" : "") },
