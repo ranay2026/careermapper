@@ -39,7 +39,7 @@ For each job: employer, title, start and end month and year, full or part time. 
 - What did a normal week look like?
 - How was that different from what you were hired to do?
 - What did you make, run or improve? (get the list first, then choose up to three)
-- For each one: What was the problem? What did you do personally? Which tools? Who did you work with? What changed, and is there a number?
+- For each one: What was the problem? What did you do personally? Which tools? Who did you work with? How did it turn out? (A number helps if there is one, but is not required.)
 
 Probes: "Walk me through the last time you did that." "How would someone know it worked?" "Was that your part or the team's?"
 

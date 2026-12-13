@@ -973,7 +973,7 @@
       ["Why you took it", job.why_taken, function (r, v) { jobIn(r, job.id).why_taken = v; }],
       ["A normal week", (job.duties || [])[0], function (r, v) { jobIn(r, job.id).duties[0] = v; }],
       ["What you did personally", ex && ex.my_part, function (r, v) { jobIn(r, job.id).accomplishments[0].my_part = v; }],
-      ["What changed", ex && ex.result, function (r, v) { jobIn(r, job.id).accomplishments[0].result = v; }],
+      ["How it turned out", ex && ex.result, function (r, v) { jobIn(r, job.id).accomplishments[0].result = v; }],
       ["A joy", job.joy, function (r, v) { jobIn(r, job.id).joy = v; }],
       ["A drain", job.drain, function (r, v) { jobIn(r, job.id).drain = v; }]
     ].filter(function (c) { return c[1]; }).slice(0, 4);

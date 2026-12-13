@@ -134,7 +134,7 @@
     (j.accomplishments || []).forEach(function (a, i) {
       body.appendChild(fld("p" + i, "Example " + (i + 1) + ": the problem", a.problem, true));
       body.appendChild(fld("m" + i, "Example " + (i + 1) + ": what you did", a.my_part, true));
-      body.appendChild(fld("r" + i, "Example " + (i + 1) + ": what changed", a.result, true));
+      body.appendChild(fld("r" + i, "Example " + (i + 1) + ": how it turned out", a.result, true));
     });
     body.appendChild(fld("joy", "Joy", j.joy, true)); body.appendChild(fld("drain", "Drain", j.drain, true));
     A.dialog("Edit job", body, [{ label: "Save", fn: function () {
@@ -352,7 +352,7 @@
     p.appendChild(box);
   }
 
-  var STRENGTHEN = ["Can you give a specific time you used this? What was your part?", "Can you describe one specific time, and what you did personally?", "What changed because of your work, and is there a number?", "Is this still current?"];
+  var STRENGTHEN = ["Can you give a specific time you used this? What was your part?", "Can you describe one specific time, and what you did personally?", "How did it turn out? Say what was different afterward. A number helps if you have one, but it is not required.", "Is this still current?"];
   function skillPanel(p, name) {
     var rec = A.rec, data = A.data;
     if (!name) {
