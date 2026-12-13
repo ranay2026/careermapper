@@ -403,6 +403,18 @@ const data = built.data;
     if (none.ok) { const rr = CM.calc.relevance(none.record, data); Object.values(rr.score).forEach(x => assert(x.points <= 2 * 3)); }
   });
 
+  await t('local wages: OEWS May 2025 metro medians join by SOC; blanks stay Not available; reference carries them', () => {
+    const f = data.bySoc;
+    assert.strictEqual(f['15-1252'].local.median, 132650); assert.strictEqual(f['15-1252'].local.p25, 102710);
+    assert.strictEqual(f['43-4051'].local.median, 39560);
+    assert(/Miami-Fort Lauderdale/.test(f['15-1252'].local.area) && /OEWS May 2025/.test(f['15-1252'].local.release));
+    const withLocal = data.occupations.filter(o => o.local).length;
+    assert(withLocal > 600 && withLocal <= 750, String(withLocal));
+    data.occupations.filter(o => o.local).forEach(o => assert(Number.isFinite(o.local.median) && o.local.median > 0, o.soc));
+    const rec = CM.record.setPathResponse(CM.record.newRecord('T'), '15-1252', 'Software Developers', 'yes').record;
+    const ch = CM.record.choosePath(rec, '15-1252'); const ref = CM.pay.reference(ch.record || ch, data);
+    assert.strictEqual(ref.local.median, 132650);
+  });
   await t('expanded data: every occupation joins Florida + BLS + 3 skills; sources and related links are sane', () => {
     const f = data.bySoc;
     data.occupations.forEach(o => { assert(o.florida && o.florida.pct !== null && o.florida.openings !== null, o.soc); assert.strictEqual(o.top3.length, 3, o.soc); });

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Rebuild the expanded occupation data in site/data from the source files.
-Usage: python3 -I scripts/build_occupation_data.py FLORIDA_CSV BLS_SKILLS_XLSX BLS_OCCUPATION_XLSX ONET_DB_DIR OUT_DIR
+Usage: python3 -I scripts/build_occupation_data.py FLORIDA_CSV BLS_SKILLS_XLSX BLS_OCCUPATION_XLSX ONET_DB_DIR OUT_DIR [OEWS_MSA_XLSX]
+OEWS_MSA_XLSX (optional) = MSA_M2025_dl.xlsx from oesm25ma.zip; keeps Miami-Fort Lauderdale-West Palm Beach (area 33100).
 Sources: Florida DEO long-term projections 2024-2034; BLS Employment Projections 2025-35 (Skills.xlsx tables 6.2/6.5,
 Occupation.xlsx table 1.2); O*NET 31.0 Database (CC BY 4.0). Numbers are copied from the sources, never computed by a model."""
 import csv, sys, os, collections
 import openpyxl
 
 fl_csv, skills_x, occ_x, onet_dir, out = sys.argv[1:6]
+oews_x = sys.argv[6] if len(sys.argv) > 6 else None
 def rows(path, sheet=None):
     wb = openpyxl.load_workbook(path, read_only=True)
     ws = wb[sheet] if sheet else wb.active
@@ -78,3 +80,20 @@ with open(os.path.join(out, 'related-occupations.csv'), 'w', newline='', encodin
     for (a, b), (tier, idx) in sorted(seen.items(), key=lambda kv: (kv[0][0], 0 if kv[1][0] == 'Primary' else 1, kv[1][1])):
         w.writerow([a, b, tier, idx, 'O*NET 31.0 Database, Related Occupations (CC BY 4.0)'])
 print(len(order), 'occupations;', len(seen), 'related links')
+
+if oews_x:
+    t = rows(oews_x, 'MSA_M2025_dl'); h = {n: i for i, n in enumerate(t[0])}
+    def wage(v):
+        try: return int(float(v))
+        except (TypeError, ValueError): return ''   # '*' = not available, '#' = at or above the top code
+    n = 0
+    with open(os.path.join(out, 'local-wages.csv'), 'w', newline='', encoding='utf-8') as f:
+        w = csv.writer(f)
+        w.writerow(['soc', 'area', 'employment', 'annual_p10', 'annual_p25', 'annual_median', 'annual_p75', 'annual_p90', 'annual_mean', 'release'])
+        for r in t[1:]:
+            if str(r[h['AREA']]) != '33100' or r[h['O_GROUP']] != 'detailed' or r[h['OCC_CODE']] not in have: continue
+            g = lambda c: wage(r[h[c]])
+            w.writerow([r[h['OCC_CODE']], 'Miami-Fort Lauderdale-West Palm Beach, FL (33100)', g('TOT_EMP'), g('A_PCT10'), g('A_PCT25'), g('A_MEDIAN'),
+                        g('A_PCT75'), g('A_PCT90'), g('A_MEAN'), 'BLS OEWS May 2025, metropolitan area estimates'])
+            n += 1
+    print(n, 'local wage rows')

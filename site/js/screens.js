@@ -484,6 +484,10 @@
     function growth(o) {
       return o.growthPct === null ? na() : h("span", {}, o.growthPct + "%", " ", o.growing ? tag("Growing", "grow") : null);
     }
+    function localPay(o) {
+      var l = o.local;
+      return l ? h("span", {}, A.money(l.median), h("div", { class: "small muted", text: l.p25 !== null && l.p75 !== null ? "middle half: " + A.money(l.p25) + " to " + A.money(l.p75) : "" })) : na();
+    }
     function flGrowth(o) {
       var f = o.florida;
       return f && f.pct !== null ? h("span", {}, f.pct + "%", f.openings !== null ? h("div", { class: "small muted", text: f.openings.toLocaleString("en-US") + " openings a year" }) : null) : na();
@@ -493,12 +497,12 @@
       return l.available ? h("button", { type: "button", class: "linkbtn", text: l.label, onclick: function () { occPanel(o.soc); } }) : na();
     }
     var t = h("table", { class: "tbl-wide" }, h("caption", { class: "sr", text: "Occupations, BLS 2025 national figures, US growth 2025 to 2035, Florida growth 2024 to 2034" }),
-      h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "Same pay at South Florida prices", "US growth 2025-35", "Florida growth 2024-34 (openings a year)", "AI exposure (BLS)", "AI use label", "Match to top 3 BLS skills", "Good fit?"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
+      h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "Same pay at South Florida prices", "South Florida median pay (OEWS May 2025)", "US growth 2025-35", "Florida growth 2024-34 (openings a year)", "AI exposure (BLS)", "AI use label", "Match to top 3 BLS skills", "Good fit?"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
     var tb = h("tbody");
     shown.forEach(function (o) {
       tb.appendChild(h("tr", { class: pathOf(o.soc).chosen ? "chosen" : "" },
         h("th", { scope: "row" }, h("button", { type: "button", class: "linkbtn", text: o.title, onclick: function () { occPanel(o.soc); } }), h("div", { class: "small muted", text: o.group + " · " + o.soc })),
-        h("td", { text: A.money(o.medianPay) }), h("td", { text: A.money(o.adjustedPay) }), h("td", {}, growth(o)), h("td", {}, flGrowth(o)), h("td", { text: CM.labels.exposure(data, o.soc) }), h("td", {}, aiLabel(o)), h("td", {}, matchTags(o)), h("td", {}, callCell(o))));
+        h("td", { text: A.money(o.medianPay) }), h("td", { text: A.money(o.adjustedPay) }), h("td", {}, localPay(o)), h("td", {}, growth(o)), h("td", {}, flGrowth(o)), h("td", { text: CM.labels.exposure(data, o.soc) }), h("td", {}, aiLabel(o)), h("td", {}, matchTags(o)), h("td", {}, callCell(o))));
     });
     t.appendChild(tb);
     app.appendChild(h("div", { class: "card scroll tbl-wide" }, t));
@@ -507,6 +511,7 @@
       list.appendChild(h("div", { class: "card" }, h("h3", {}, h("button", { type: "button", class: "linkbtn", text: o.title, onclick: function () { occPanel(o.soc); } })),
         h("dl", { class: "kv" }, h("dt", { text: "National median pay" }), h("dd", { text: A.money(o.medianPay) }),
           h("dt", { text: "At South Florida prices" }), h("dd", { text: A.money(o.adjustedPay) }),
+          h("dt", { text: "South Florida median pay (OEWS)" }), h("dd", {}, localPay(o)),
           h("dt", { text: "US growth 2025-35" }), h("dd", {}, growth(o)),
           h("dt", { text: "Florida growth 2024-34" }), h("dd", {}, flGrowth(o)),
           h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
@@ -680,6 +685,7 @@
     b.appendChild(h("dl", { class: "kv" },
       h("dt", { text: "National median pay (2025)" }), h("dd", { text: A.money(o.medianPay) }),
       h("dt", { text: "At South Florida prices (median divided by " + (data.rpp / 100) + ")" }), h("dd", { text: A.money(o.adjustedPay) }),
+      h("dt", { text: "South Florida median pay (BLS OEWS May 2025, metro)" }), h("dd", { text: o.local ? A.money(o.local.median) + (o.local.p10 !== null && o.local.p90 !== null ? " (10th to 90th percentile: " + A.money(o.local.p10) + " to " + A.money(o.local.p90) + ")" : "") : CM.NA }),
       h("dt", { text: "US growth 2025-35" }), h("dd", {}, o.growthPct === null ? na() : h("span", {}, o.growthPct + "% ", o.growing ? tag("Growing", "grow") : "(not above " + data.baseline + "%)")),
       h("dt", { text: "Employment 2025" }), h("dd", {}, o.employment2025 === null ? na() : (o.employment2025 * 1000).toLocaleString("en-US") + " jobs"),
       h("dt", { text: "Openings per year" }), h("dd", {}, o.openings === null ? na() : (o.openings * 1000).toLocaleString("en-US"))));
