@@ -27,7 +27,7 @@
   };
   CM.EXPOSURE_CATEGORIES = ['Low', 'Moderate', 'High', 'Very high'];
   CM.NOTES = {
-    PRIVACY: 'Profiles stay in this browser. The only time anything leaves is if you press \'Suggest a follow-up question\', which sends just that one answer. Anyone using this browser can open your profiles, so on a shared computer, download your record and delete your profile when you\'re done.',
+    PRIVACY: 'Profiles stay in this browser. The only time anything leaves is if you press an AI button: \'Suggest a follow-up question\' sends just that one answer, and \'Suggest where my skills could transfer\' sends your confirmed skill names, one of your own quotes for each, and your note. Anyone using this browser can open your profiles, so on a shared computer, download your record and delete your profile when you\'re done.',
     BLS_EXPOSURE: 'Exposure shows how much AI could touch this work. BLS says it does not mean job loss or automation. Exposure is relative to other occupations.',
     AI_LABEL: 'Based on how people used Claude on these tasks in early 2025 (Anthropic Economic Index). It shows patterns of use, not a prediction about jobs.',
     AEI_2026: 'Anthropic Economic Index, April to May 2026, Claude.ai, global (not US or South Florida). Time and autonomy are estimates made by Anthropic\'s classifiers. The label above comes from the 2025 task roll-up; the 2026 split needs new cutoffs before it can set a label. BLS exposure categories and the Economic Index are different measures and are never combined into one number.',
