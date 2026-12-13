@@ -400,9 +400,18 @@
     else {
       var lc = Object.keys(w.labelCounts).map(function (k) { return w.labelCounts[k] + " " + k; }).join(", ");
       p.appendChild(h("p", { text: "Listed among the top 3 BLS skills of " + w.count + " of the " + data.occupations.length + " occupations; " + w.growingCount + " are Growing (above the " + data.baseline + "% all-occupations rate). AI use labels: " + lc + "." }));
-      p.appendChild(h("ul", {}, w.socs.map(function (soc, i) {
-        return h("li", {}, h("button", { type: "button", class: "linkbtn", text: w.titles[i], onclick: function () { occPanel(soc); } }));
+      /* Long lists: the 10 closest to your record first (relevance order), the rest behind a button. */
+      var relW = CM.calc.relevance(A.rec, data), rank = {};
+      if (relW) relW.order.forEach(function (o, i) { rank[o.soc] = i; });
+      var items = w.socs.map(function (soc, i) { return { soc: soc, title: w.titles[i], i: i }; });
+      if (relW) items.sort(function (a, b) { return rank[a.soc] - rank[b.soc]; });
+      var showN = S.whereAll === s.name ? items.length : 10;
+      p.appendChild(h("ul", {}, items.slice(0, showN).map(function (x) {
+        return h("li", {}, h("button", { type: "button", class: "linkbtn", text: x.title, onclick: function () { occPanel(x.soc); } }));
       })));
+      if (items.length > 10) p.appendChild(S.whereAll === s.name
+        ? btn("Show fewer", "quiet sm", function () { S.whereAll = null; A.render(); })
+        : btn("Show all " + items.length, "quiet sm", function () { S.whereAll = s.name; A.render(); }));
     }
     p.appendChild(h("p", {}, "BLS AI exposure: ", w.exposure === CM.NA ? na() : w.exposure));
     p.appendChild(note(CM.NOTES.BLS_EXPOSURE));

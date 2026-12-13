@@ -126,7 +126,7 @@
 
   var REQUIRED = ['metros.csv', 'cost-of-living.csv', 'occupations.csv', 'national-occupations.csv',
     'ai-exposure-outlook.csv', 'bls-skill-names.csv', 'bls-skills.csv', 'ai-labels.csv'];
-  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv', 'florida-outlook.csv', 'related-occupations.csv', 'local-wages.csv'];
+  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv', 'florida-outlook.csv', 'related-occupations.csv', 'local-wages.csv', 'onet-tasks.csv'];
   CM.DATA_FILES = { required: REQUIRED.slice(), optional: OPTIONAL.slice() };
 
   CM.buildData = function (files) {
@@ -164,6 +164,8 @@
     });
     data.labels = {}; t['ai-labels.csv'].forEach(function (r) { data.labels[r.soc] = r; });
     data.aei = {}; t['aei-2026-context.csv'].forEach(function (r) { data.aei[r.soc] = r; });
+    /* O*NET Core task statements (top 8 by importance) for occupations without Anthropic Economic Index task data. */
+    data.onetTasks = {}; t['onet-tasks.csv'].forEach(function (r) { (data.onetTasks[r.soc] = data.onetTasks[r.soc] || []).push({ soc: r.soc, task_id: r.task_id, task_type: r.task_type, task: r.task }); });
     data.tasks = {}; t['ai-task-detail.csv'].forEach(function (r) { (data.tasks[r.soc] = data.tasks[r.soc] || []).push(r); });
 
     var local = {};
@@ -381,13 +383,15 @@
       return o.name !== skillName && calc.activeEvidence(o).some(function (e) { return e.example_id && mine[e.example_id]; });
     }).map(function (o) { return o.name; });
   };
-  /* Suggested tasks for one skill on the map. Source: O*NET task statements (via ai-task-detail.csv) of the occupations
+  /* Suggested tasks for one skill on the map. Source: O*NET task statements (ai-task-detail.csv for the first 15 occupations, onet-tasks.csv for the rest) of the occupations
      where this skill is a top-3 BLS skill. Never counted as evidence; only the user's own answer changes status. */
   calc.suggestionsFor = function (record, data, skillName, max) {
     var limit = max || 3, lists = [];
-    ((data && data.occupations) || []).forEach(function (o) {
+    /* Occupations are taken in the person's relevance order (confirmed skills only) so the suggestions come from work near theirs. */
+    var rel = calc.relevance(record, data), pool = rel ? rel.order : ((data && data.occupations) || []);
+    pool.forEach(function (o) {
       if (o.top3.indexOf(skillName) < 0) return;
-      var rows = ((data.tasks && data.tasks[o.soc]) || []).slice().sort(function (a, b) {
+      var rows = ((data.tasks && data.tasks[o.soc]) || (data.onetTasks && data.onetTasks[o.soc]) || []).slice().sort(function (a, b) {
         return (a.task_type === 'Core' ? 0 : 1) - (b.task_type === 'Core' ? 0 : 1) || util.toNum(a.task_id) - util.toNum(b.task_id);
       });
       lists.push({ soc: o.soc, title: o.title, rows: rows });

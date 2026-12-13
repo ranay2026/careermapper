@@ -575,6 +575,21 @@ const data = built.data;
     assert.strictEqual(CM.record.validate(low).record.skills[0].level, 1);
   });
 
+  await t('suggestions beyond the first 15: O*NET Core tasks, drawn in the person\'s relevance order, never counted as evidence', () => {
+    const f = data.onetTasks; const socs = Object.keys(f);
+    assert(socs.length > 600);
+    socs.forEach(k => { assert(f[k].length >= 1 && f[k].length <= 8, k); assert(!data.tasks[k], k + ' also has AEI tasks'); f[k].forEach(x => assert(x.task_type === 'Core' && x.task.length > 10)); });
+    const mkS = n => ({ name: n, type: 'skill', level: 2, confirmed: true, evidence: [{ example_id: 'e' + n, job_id: 'j1', source: 'example', quote: 'made-up example', rejected: false }] });
+    let r = CM.record.newRecord('IT Test'); r.jobs = [{ id: 'j1', employer: 'Acme', title: 'Tech', accomplishments: [] }];
+    r.skills = [mkS('Computers and information technology'), mkS('Problem solving and decision making')];
+    const sug = CM.calc.suggestionsFor(r, data, 'Computers and information technology');
+    assert(sug.length === 3);
+    sug.forEach(x => { assert(data.bySoc[x.soc].top3.includes('Computers and information technology')); assert.strictEqual(x.status, 'new'); });
+    assert(sug.some(x => !data.tasks[x.soc]), 'at least one suggestion should come from an O*NET-only occupation');
+    assert(sug.every(x => /^15-|^17-|^11-3021|^43-9/.test(x.soc)), sug.map(x => x.soc).join(','));
+    assert.strictEqual(CM.calc.skillsOnMap(r).length, 2);
+  });
+
   await t('suggestions: from top-3 occupations; saving where confirms as Self-reported and Remove undoes it', () => {
     let r0 = CM.record.newRecord('Test Person');
     r0.jobs = [{ id: 'job1', employer: 'Acme', title: 'Clerk', accomplishments: [] }];
