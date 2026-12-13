@@ -56,7 +56,7 @@
       var t = thinText(text); if (!t.text) return; any = true;
       card.appendChild(h("div", { class: "quote" }, tag(kind), " ", t.text, t.thin ? [" ", tag("thin", "thin")] : null));
     }
-    [["first month", "first_month"], ["team and manager", "team_climate"], ["learned from", "learned_from"], ["proudest of", "proudest"], ["went unrecognized", "undersold"], ["what went wrong", "lessons"], ["keep and drop", "keep_drop"], ["benefits", "benefits"], ["pay, looking back", "money_lessons"], ["took with me", "took_with"]].forEach(function (p) { item(p[0], j[p[1]]); });
+    [["first month", "first_month"], ["team and manager", "team_climate"], ["learned from", "learned_from"], ["proudest of", "proudest"], ["went unrecognized", "undersold"], ["what went wrong", "lessons"], ["keep and drop", "keep_drop"], ["benefits", "benefits"], ["pay, looking back", "money_lessons"], ["took with me", "took_with"], ["what pushed you to grow", "growth"]].forEach(function (p) { item(p[0], j[p[1]]); });
     item("organization", j.org); item("hired for vs. did", j.hired_vs_did); item("made, ran or improved", j.work_products);
     (j.duties || []).forEach(function (d) { item("in your words", d); });
     (j.accomplishments || []).forEach(function (a) { item("example", [a.problem, a.my_part, a.result].filter(Boolean).join(" ")); });

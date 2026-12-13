@@ -471,11 +471,12 @@
       { key: "week", quick: 1, thin: 1, text: "What did a normal week look like?" },
       { key: "hired_vs_did", thin: 1, text: "What were you hired to do, and how was that different from what you ended up doing? (If it was the same, say so.)" },
       { key: "work_products", text: "Is there anything you made, ran or improved there? List what comes to mind, one line each. Skip if nothing does." },
-      { key: "ex_problem", quick: 1, thin: 1, text: "Pick one piece of the job you remember well. What was the problem or situation?" },
+      { key: "ex_problem", quick: 1, thin: 1, text: "Think of a problem or challenge you handled in this job. What was the situation?" },
       { key: "ex_my_part", quick: 1, thin: 1, text: "What did you do personally?" },
-      { key: "ex_result", quick: 1, thin: 1, text: "How did it turn out? Say what was different afterward. A number helps if you have one (time saved, money, people helped, mistakes avoided), but it is not required." }
+      { key: "ex_result", quick: 1, thin: 1, text: "How did what you did affect the situation? Any numbers, like time saved, money or volume? A number helps but is not required." }
     ] },
-    C: { title: "Part C: highs, lows and how it ended", mins: [2, 2], qs: [
+    C: { title: "Part C: highs, lows and how it ended", mins: [3, 3], qs: [
+      { key: "growth", quick: 1, thin: 1, text: "What pushed you to grow in this role, and what did you learn to do?" },
       { key: "joy", quick: 1, thin: 1, text: "Was there something you enjoyed or that gave you energy? What was it?" },
       { key: "drain", quick: 1, thin: 1, text: "Was there something that drained you? What was it?" },
       { key: "would_repeat", quick: 1, thin: 1, text: "Would you take that job again? Why or why not?" },
@@ -497,8 +498,8 @@
       { key: "took_with", text: "What did you take with you from this job, and is there anything you would do differently?" }
     ] },
     D: { title: "Part D: how a reader sees it (optional)", mins: [1, 0], full: 1, qs: [
-      { key: "points_toward", thin: 1, text: "Where was this job pointing you at the time, and where does it point now?" },
-      { key: "surprise", thin: 1, text: "What would surprise someone who only saw your title?" },
+      { key: "points_toward", thin: 1, text: "How does this job connect to the jobs you are aiming for now? Say what it points you toward, and what it does not." },
+      { key: "surprise", thin: 1, text: "What is a part of this job that would surprise people?" },
       { key: "resume_hides", thin: 1, text: "What should an employer understand about this job that a resume would not show?" }
     ] }
   };
@@ -553,15 +554,15 @@
   }
 
   /* Progress: counts of answered questions, never a score about the person. */
-  function detailCard() {
+  function detailLines() {
     var jobs = App.rec.jobs || [], tot = 0, got = 0, skip = 0;
     jobs.forEach(function (j) { var c = jobCounts(j); tot += c.total; got += c.got; skip += c.skipped; });
-    var card = h("div", { class: "card" }, h("h2", { text: "Detail so far" }));
-    if (!tot) { card.appendChild(h("p", { class: "small muted", text: "Answers count here once you add a job." })); return card; }
-    card.appendChild(h("p", { class: "small", text: got + " of " + tot + " questions answered" + (skip ? ", " + skip + " skipped" : "") + "." }));
-    card.appendChild(h("progress", { max: String(tot), value: String(got), "aria-label": "Questions answered" }));
-    card.appendChild(h("p", { class: "small muted", text: "The more you add, the more the Skills Map and Paths have to work with. Skipping is fine." }));
-    return card;
+    var box = h("div", {});
+    if (!tot) return box;
+    box.appendChild(h("p", { class: "small", text: got + " of " + tot + " questions answered" + (skip ? ", " + skip + " skipped" : "") + "." }));
+    box.appendChild(h("progress", { max: String(tot), value: String(got), "aria-label": "Questions answered" }));
+    box.appendChild(h("p", { class: "small muted", text: "The more you add, the more the Skills Map and Paths have to work with. Skipping is fine." }));
+    return box;
   }
   /* Empty map that fills in: one bubble per confirmed skill that has at least one example or resume line behind it. */
   function mapCard() {
@@ -606,6 +607,7 @@
     steps.push("Goals");
     var nowIdx = stage === "opening" || stage === "resume" || stage === "resumeText" ? 0 : stage === "joblist" || stage === "morejobs" ? 1
       : job ? 2 + jobs.indexOf(job) : (stage === "goals" || stage === "goals2") ? steps.length - 1 : steps.length;
+    var parked = (rec.parking_lot || []);
     var rail = h("div", {},
       h("div", { class: "card" }, h("h2", { text: "Progress" }),
         h("p", { class: "small only-phone", text: "Step " + Math.min(nowIdx + 1, steps.length) + " of " + steps.length + ": " + steps[Math.min(nowIdx, steps.length - 1)] }),
@@ -615,11 +617,11 @@
           var label = canEdit ? h("button", { type: "button", class: "steplink", onclick: function () { editJobFromRail(j); }, title: "Reopen this job to edit your answers" }, s) : s;
           return h("li", { class: i < nowIdx ? "done" : i === nowIdx ? "now" : "" }, h("span", { class: "sr", text: i < nowIdx ? "done: " : i === nowIdx ? "now: " : "" }), label);
         })),
-        jobs.some(function (j) { return j.confirmed; }) ? h("p", { class: "small muted", text: "Click a finished job to edit its answers." }) : null),
-      detailCard(), mapCard(),
-      h("details", { class: "card" }, h("summary", { text: "Parking lot" }),
-        h("p", { class: "small muted", text: "Off-topic or later-stage remarks wait here." }),
-        (rec.parking_lot || []).map(function (p) { return h("div", { class: "small" }, h("em", { text: "“" + (p.text || p) + "”" }), h("div", { class: "muted", text: "Parked for later. No advice during the interview." })); })));
+        jobs.some(function (j) { return j.confirmed; }) ? h("p", { class: "small muted", text: "Click a finished job to edit its answers." }) : null,
+        detailLines()),
+      mapCard(),
+      parked.length ? h("details", { class: "card saved" }, h("summary", { text: "Saved for later (" + parked.length + ")" }),
+        parked.map(function (p) { return h("div", { class: "small" }, h("em", { text: "“" + (p.text || p) + "”" })); })) : null);
     var main = h("div", {});
     var chatBox = h("div", { class: "chat", "aria-live": "polite" });
     if (stage !== "part") main.appendChild(h("div", { class: "card" }, chatBox));
@@ -709,7 +711,7 @@
     var full = btn("Full", App.iv.mode === "full" ? "" : "ghost", function () { App.iv.mode = "full"; render(); }, { "aria-pressed": String(App.iv.mode === "full") });
     var quick = btn("Quick", App.iv.mode === "quick" ? "" : "ghost", function () { App.iv.mode = "quick"; render(); }, { "aria-pressed": String(App.iv.mode === "quick") });
     area.appendChild(h("div", { class: "row" }, full, quick));
-    area.appendChild(h("p", { class: "small muted", text: "Full: four parts per job, about 9 minutes each (rough estimate), plus an optional \"go deeper\" part (about 5 more). Quick: the core questions only, about 6 minutes each, with no optional parts." }));
+    area.appendChild(h("p", { class: "small muted", text: "Full: four parts per job, about 10 minutes each (rough estimate), plus an optional \"go deeper\" part (about 5 more). Quick: the core questions only, about 7 minutes each, with no optional parts." }));
     var next = function () { App.iv.openingDone = true; App.iv.stage = "resume"; App.iv.lastAsked = null; render(); };
     answerBox(area, {
       draftKey: "opening",
@@ -890,7 +892,7 @@
 
     area.appendChild(h("p", { class: "small muted", text: (job.title || "Job") + (job.employer ? " at " + job.employer : "") }));
     area.appendChild(h("h2", { text: P.title }));
-    area.appendChild(h("p", { class: "small muted", text: "About " + partMins(job, p) + " min (a rough estimate). Part " + (idx + 1) + " of " + parts.length + ". Your answers are saved when you press Save, so you can stop and come back." }));
+    area.appendChild(h("p", { class: "small muted", text: "About " + partMins(job, p) + " min (a rough estimate). Your typing is saved as you go, so you can stop and come back." }));
     var tabs = h("div", { class: "row parttabs", role: "group", "aria-label": "Parts of this job" });
     parts.forEach(function (pp, i) {
       tabs.appendChild(btn(PARTS[pp].title.split(":")[0] + (partDone(job, pp) ? " (done)" : ""), pp === p ? "" : "ghost sm", function () { if (collect(true)) { iv.part[job.id] = pp; render(); } }, { "aria-current": pp === p ? "step" : null }));
@@ -1075,6 +1077,7 @@
       if (text) items.push({ text: text, source: "example", jobId: job.id, exampleId: a.id, from: "Example in " + job.title });
     });
     String(job.work_products || "").split(/\n/).map(function (l) { return stripThin(l.trim()); }).filter(Boolean).forEach(function (d) { items.push({ text: d, source: "self", jobId: job.id, exampleId: "", from: "What you made, ran or improved at " + job.title }); });
+    if (stripThin(job.growth || "")) items.push({ text: stripThin(job.growth), source: "self", jobId: job.id, exampleId: "", from: "What you learned to do at " + job.title });
     (job.duties || []).forEach(function (d) { if (stripThin(d)) items.push({ text: stripThin(d), source: "self", jobId: job.id, exampleId: "", from: "Your words about " + job.title }); });
     return items;
   }

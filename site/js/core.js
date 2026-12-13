@@ -554,7 +554,7 @@
       found_how: str(j.found_how), why_taken: str(j.why_taken), duties: strList(j.duties),
       org: str(j.org), hired_vs_did: str(j.hired_vs_did), work_products: str(j.work_products),
       first_month: str(j.first_month), benefits: str(j.benefits), money_lessons: str(j.money_lessons), proudest: str(j.proudest), undersold: str(j.undersold),
-      lessons: str(j.lessons), keep_drop: str(j.keep_drop), learned_from: str(j.learned_from), team_climate: str(j.team_climate), took_with: str(j.took_with),
+      lessons: str(j.lessons), keep_drop: str(j.keep_drop), learned_from: str(j.learned_from), team_climate: str(j.team_climate), took_with: str(j.took_with), growth: str(j.growth),
       accomplishments: (Array.isArray(j.accomplishments) ? j.accomplishments.slice(0, 200) : []).filter(function (a) { return a && typeof a === 'object'; }).map(function (a, k) {
         return { id: /^[A-Za-z0-9_-]{1,40}$/.test(a.id) ? a.id : 'ex' + (i + 1) + '_' + (k + 1), problem: str(a.problem), my_part: str(a.my_part), tools: strList(a.tools, 200), result: str(a.result) };
       }),
