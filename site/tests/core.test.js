@@ -625,6 +625,24 @@ const data = built.data;
     assert.strictEqual(dr.record.skills[0].evidence.length, 1);
   });
 
+  await t('full report: built only from the record, skipped shows as not provided, resume text left out', () => {
+    const load = n => CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', n + '.json'), 'utf8'))).record;
+    const pr = load('priya-placeholder'), jo = load('jordan-sample');
+    pr.resume_text = 'SECRET RESUME TEXT';
+    const R = CM.report.build(pr, data);
+    assert.strictEqual(JSON.stringify(R).indexOf('SECRET RESUME TEXT'), -1);
+    assert.strictEqual(JSON.stringify(R).indexOf(pr.profile.id), -1);
+    assert.strictEqual(R.jobs.length, pr.jobs.length);
+    assert.strictEqual(R.skills.length, CM.calc.skillsOnMap(pr).length);
+    R.skills.forEach(s => s.evidence.forEach(e => assert(e.quote)));
+    assert(R.pay && R.pay.total && R.pay.floor.base);
+    assert.strictEqual(R.linkedin.cards.length, CM.LINKEDIN_CARDS.length);
+    assert.strictEqual(CM.report.build(jo, data).pay, null);          // no pay entries: nothing invented
+    const blank = CM.report.build(CM.record.newRecord('Test Person'), data);
+    assert.strictEqual(blank.jobs.length, 0); assert.strictEqual(blank.skills.length, 0); assert.strictEqual(blank.paths.length, 0); assert.strictEqual(blank.pay, null);
+    assert(blank.goals.every(g => g.value === '' || g.value === undefined));
+  });
+
   console.log(failed ? `${failed} FAILED, ${pass} passed` : `All ${pass} checks passed`);
   process.exit(failed ? 1 : 0);
 })();

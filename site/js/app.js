@@ -313,8 +313,8 @@
     app.appendChild(h("p", { class: "sub", text: "A snapshot of this profile. Open a tab for the details." }));
     app.appendChild(h("section", { class: "card keep-banner", "aria-label": "Keep a copy of your record" },
       h("div", {}, h("h2", { text: "Keep a copy of your record" }),
-        h("p", { class: "small", text: "Your profile is saved only in this browser. Download it to keep it safe, or to open it on another computer later." })),
-      btn("Download your record", "", function () { download(CM.storage.exportJSON(App.rec)); })));
+        h("p", { class: "small", text: "Your profile is saved only in this browser. Print or save a readable PDF report to take with you, or download the JSON file to keep it safe and open it on another computer later." })),
+      h("div", { class: "row" }, btn("Print or save as PDF", "", function () { go("report"); }), btn("Download your record (JSON)", "ghost", function () { download(CM.storage.exportJSON(App.rec)); }))));
     function panel(title, tab, body) {
       return h("section", { class: "card dash-card" },
         h("div", { class: "dash-head" }, h("h2", { text: title }),
