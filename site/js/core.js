@@ -1483,6 +1483,9 @@
         var lv = CM.LINKEDIN_LEVELS.filter(function (x) { return x.id === c.level; })[0];
         return { title: c.title, level: lv ? lv.title : c.level, status: { todo: 'To do', done: 'Done', skip: 'Skipped' }[CM.linkedin.status(r, c.id)] };
       }) };
+    out.linkedin.drafts = (r.linkedin_drafts || []).map(function (d) {
+      return { label: d.label || 'Draft', source: d.job_id === 'li' ? 'From your LinkedIn PDF' : 'From an example in your record', original: d.original, text: d.text, date: d.date };
+    });
     out.parking = (r.parking_lot || []).map(function (x) { return str(x && x.text !== undefined ? x.text : x); }).filter(function (x) { return x.trim(); });
     out.activity = (r.activity || []).map(function (a) { return { date: a.date, action: a.action }; });
     return out;

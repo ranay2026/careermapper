@@ -123,6 +123,14 @@
     R.linkedin.cards.forEach(function (c) { lb.appendChild(h("tr", {}, h("th", { scope: "row", text: c.title }), h("td", { text: c.level }), h("td", { text: c.status }))); });
     lt.appendChild(lb); li.appendChild(lt);
     if (R.linkedin.headline) li.appendChild(dl([["Headline starting point, built from your confirmed entries", R.linkedin.headline]]));
+    if (R.linkedin.drafts.length) {
+      li.appendChild(h("h3", { text: "Your saved rewrites" }));
+      li.appendChild(h("p", { class: "rp-meta", text: "Drafts you accepted and saved. The original is your own text; the app adds nothing you did not give it." }));
+      R.linkedin.drafts.forEach(function (d) {
+        li.appendChild(h("div", { class: "rp-job" }, h("p", { style: "margin:0" }, h("strong", { text: d.label }), h("span", { class: "rp-meta", text: " · " + d.source + (d.date ? " · " + d.date : "") })),
+          dl([["Your original", d.original], ["Saved draft", d.text]])));
+      });
+    }
     a.appendChild(sec("6. LinkedIn guide", li));
     if (R.parking.length) a.appendChild(sec("7. Parked for later", h("ul", {}, R.parking.map(function (t) { return h("li", { text: t }); }))));
     a.appendChild(sec((R.parking.length ? "8" : "7") + ". Activity", R.activity.length ? h("ul", { class: "rp-act" }, R.activity.map(function (x) { return h("li", { text: (x.date ? x.date + ": " : "") + x.action }); })) : np("Nothing yet.")));
