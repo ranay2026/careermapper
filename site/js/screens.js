@@ -171,7 +171,8 @@
 
   function skillsCard() {
     var rec = A.rec, skills = CM.calc.skillsOnMap(rec);
-    var card = h("div", { class: "card" }, h("h2", { text: "Skills (BLS skill list)" }));
+    var card = h("div", { class: "card" }, h("h2", { text: "Skills (BLS skill list)" }),
+      h("p", { class: "small muted", style: "margin:0 0 8px", text: "BLS is the U.S. Bureau of Labor Statistics, the government agency that publishes jobs data. It rates every occupation on the same list of 17 skills, so your skills use those names and can be compared with real jobs." }));
     if (!skills.length) card.appendChild(h("p", { text: "No skills yet. A skill appears only when you have described an example, or listed it on your resume." }));
     else {
       var t = h("table", {}, h("caption", { class: "sr", text: "Skills with evidence in your record" }),
@@ -231,6 +232,7 @@
     var skills = CM.calc.skillsOnMap(rec);
     app.appendChild(h("h1", { text: "Skills Map" }));
     app.appendChild(h("p", { class: "sub", text: "Built only from what you said or listed. Bubble size grows with how many times you mentioned a skill (examples and self-reported); shade is the evidence level. Click a bubble for your own words." }));
+    app.appendChild(h("p", { class: "small muted", style: "margin:0 0 10px", text: "Skill names come from the BLS list. BLS is the U.S. Bureau of Labor Statistics, the government agency that publishes jobs data. It rates every occupation on the same 17 skills, so your skills can be compared with real jobs." }));
     if (!skills.length && !rejectedSkills().length) {
       app.appendChild(h("div", { class: "card" }, h("p", { text: "No skills yet. A skill appears only when you have described an example, or listed it on your resume." }), btn("Go to the interview", "", function () { A.go("interview"); })));
       return;
