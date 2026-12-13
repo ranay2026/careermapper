@@ -593,6 +593,15 @@
   }
 
   var LI_STATUSES = ['todo', 'done', 'skip'];
+  /* Saved LinkedIn redrafts of the user's own examples. Text the user accepted (and may have edited); nothing else is stored. */
+  function sanitizeLinkedInDrafts(v) {
+    return (Array.isArray(v) ? v.slice(0, 60) : []).filter(function (x) {
+      return x && typeof x === 'object' && typeof x.text === 'string' && x.text.trim() !== '';
+    }).map(function (x, i) {
+      return { id: /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : 'lid' + (i + 1), job_id: str(x.job_id, 40), example_id: str(x.example_id, 40),
+        label: str(x.label, 160), original: str(x.original, 1500), text: str(x.text, 1500), date: dateStr(x.date) };
+    });
+  }
   function liIds() { return (CM.LINKEDIN_CARDS || []).map(function (c) { return c.id; }); }
   function sanitizeLinkedIn(v) {
     var ids = liIds(), seen = {};
@@ -637,6 +646,7 @@
             ? { kind: w.kind, job_id: w.kind === 'job' && isStr(w.job_id) ? w.job_id.slice(0, 40) : '', note: str(w.note, 300) } : null };
       }),
       linkedin: sanitizeLinkedIn(obj.linkedin),
+      linkedin_drafts: sanitizeLinkedInDrafts(obj.linkedin_drafts),
       pay: CM.sanitizePay(obj.pay),
       skill_checks: (Array.isArray(obj.skill_checks) ? obj.skill_checks.slice(0, 100) : []).filter(function (c) {
         return c && isStr(c.skill) && ['has', 'does not have', 'skipped'].indexOf(c.answer) >= 0;
@@ -682,7 +692,7 @@
       version: 1, profile: { id: util.newProfileId(), name: cleanName(name).slice(0, 60), created: today, sample: false },
       updated: today, reason_for_visit: '', resume_text: '', jobs: [], skills: [], training: [],
       goals: { two_years: '', priorities: [], limits: [], metros: [CM.METRO.cbsa] }, parking_lot: [], paths: [],
-      skill_checks: [], suggestions: [], linkedin: [], pay: CM.sanitizePay(null), activity: [{ date: today, action: 'Profile created' }]
+      skill_checks: [], suggestions: [], linkedin: [], linkedin_drafts: [], pay: CM.sanitizePay(null), activity: [{ date: today, action: 'Profile created' }]
     };
   };
 
@@ -855,6 +865,23 @@
     r.linkedin = (Array.isArray(r.linkedin) ? r.linkedin : []).filter(function (x) { return x.card !== cardId; });
     if (status !== 'new') r.linkedin.push({ card: cardId, status: status });
     if (status === 'done') r = rec.addActivity(r, 'LinkedIn guide: ' + card.title + ' marked done');
+    return { ok: true, record: r };
+  };
+  /* Save or delete a LinkedIn redraft. Only the user's accepted text; the original stays in the job untouched. */
+  rec.saveLinkedInDraft = function (record, d) {
+    d = d || {};
+    if (typeof d.text !== 'string' || d.text.trim() === '') return fail('There is no text to save.');
+    var r = clone(record);
+    var list = Array.isArray(r.linkedin_drafts) ? r.linkedin_drafts : [];
+    var n = 1; list.forEach(function (x) { var m = /^lid(\d+)$/.exec(x.id); if (m) n = Math.max(n, +m[1] + 1); });
+    list = list.filter(function (x) { return !(x.job_id === str(d.job_id, 40) && x.example_id === str(d.example_id, 40)); });
+    list.push({ id: 'lid' + n, job_id: str(d.job_id, 40), example_id: str(d.example_id, 40), label: str(d.label, 160), original: str(d.original, 1500), text: str(d.text, 1500), date: new Date().toISOString().slice(0, 10) });
+    r.linkedin_drafts = list.slice(-60);
+    return { ok: true, record: rec.addActivity(r, 'LinkedIn: saved a reworded example') };
+  };
+  rec.deleteLinkedInDraft = function (record, id) {
+    var r = clone(record);
+    r.linkedin_drafts = (Array.isArray(r.linkedin_drafts) ? r.linkedin_drafts : []).filter(function (x) { return x.id !== id; });
     return { ok: true, record: r };
   };
   rec.progress = function (record) {

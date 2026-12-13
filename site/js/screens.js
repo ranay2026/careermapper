@@ -640,6 +640,79 @@
     });
   }
 
+  /* Optional AI redraft of one of the user's own examples. Sends only that example. Saves only what the user clicks Save on. */
+  function liShort(t, n) { if (t.length <= n) return t; var c = t.slice(0, n), i = c.lastIndexOf(" "); return (i > 30 ? c.slice(0, i) : c) + "..."; }
+  function liExamples() {
+    var out = [];
+    ((A.rec && A.rec.jobs) || []).filter(function (j) { return j.confirmed === true; }).forEach(function (j) {
+      (j.accomplishments || []).forEach(function (a) {
+        var parts = [];
+        if (liNotThin(a.problem).trim()) parts.push("Situation: " + liNotThin(a.problem).trim());
+        if (liNotThin(a.my_part).trim()) parts.push("What I did: " + liNotThin(a.my_part).trim());
+        if (liNotThin(a.result).trim()) parts.push("Result: " + liNotThin(a.result).trim());
+        if (liNotThin(a.my_part).trim() || liNotThin(a.result).trim()) out.push({ job: j, ex: a, text: parts.join("\n"), label: liNotThin(j.title) + ": " + liShort((liNotThin(a.my_part) || liNotThin(a.result)).trim(), 70) });
+      });
+    });
+    return out;
+  }
+  function liRewordBox() {
+    var items = liExamples();
+    var box = h("details", { class: "li-reword" }, h("summary", { text: "Reword an example for LinkedIn (AI, optional)" }));
+    if (!items.length) { box.appendChild(h("p", { class: "small muted", text: "No example with what you did or a result yet. Add one in My Record first." })); return box; }
+    box.appendChild(h("p", { class: "small muted", text: "Pick one of your own examples and the AI will redraft it in LinkedIn style. It may only use facts you already gave: it cannot add skills, tools or numbers, and a draft with a new number is thrown away. Only that one example is sent to an AI service. Nothing is saved unless you press Save, and your original stays as it is." }));
+    var saved = (A.rec.linkedin_drafts || []);
+    items.forEach(function (it) {
+      var mine = saved.filter(function (d) { return d.job_id === it.job.id && d.example_id === it.ex.id; })[0];
+      var row = h("div", { class: "li-rw" });
+      var panel = h("div", { hidden: "" });
+      row.appendChild(h("div", { class: "row between" }, h("span", { class: "small", text: it.label }),
+        btn(mine ? "Reword again" : "Reword this", "ghost sm", function () { panel.hidden = !panel.hidden; if (!panel.hidden) wish.focus(); })));
+      if (mine) row.appendChild(h("div", { class: "li-saved" }, h("div", { class: "small muted", text: "Your saved draft (" + (mine.date || "no date") + ")" }), h("p", { style: "margin:2px 0;white-space:pre-wrap", text: mine.text }),
+        h("div", { class: "row" }, liCopy(mine.text), btn("Delete draft", "quiet sm", function () { if (A.apply(CM.record.deleteLinkedInDraft(A.rec, mine.id))) A.render(); }))));
+      panel.appendChild(h("div", { class: "small muted", text: "Your words" }));
+      panel.appendChild(h("p", { class: "quote", style: "white-space:pre-wrap;margin:2px 0 8px", text: it.text }));
+      var wish = h("input", { type: "text", "aria-label": "Optional: what you want from the redraft", placeholder: "Optional: shorter, more direct, bullet points...", maxlength: "300" });
+      var status = h("div", { class: "small muted", role: "status" });
+      var out = h("div", { hidden: "" });
+      var draft = h("textarea", { "aria-label": "Reworded draft, you can edit it", style: "min-height:90px" });
+      var noteEl = h("p", { class: "small muted" });
+      var gen = btn("Draft it", "", function () {
+        gen.disabled = true; status.textContent = "Drafting...";
+        var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 15000);
+        fetch("/.netlify/functions/reword", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl.signal,
+          body: JSON.stringify({ role: liNotThin(it.job.title), example: it.text, wish: wish.value, draft: out.hidden ? "" : draft.value }) })
+          .then(function (r) { if (r.status === 503) throw new Error("nokey"); if (r.status === 429) throw new Error("slow"); if (!r.ok) throw new Error("status"); return r.json(); })
+          .then(function (d) {
+            clearTimeout(timer); gen.disabled = false;
+            if (!d || d.ok !== true) throw new Error("bad");
+            if (d.blocked) { status.textContent = "That draft added a number you did not give, so it was thrown away. Try again, or write it yourself."; return; }
+            if (typeof d.draft !== "string" || !d.draft.trim()) throw new Error("bad");
+            draft.value = d.draft; noteEl.textContent = d.note ? "What changed: " + d.note : ""; out.hidden = false; status.textContent = "Edit it until it sounds like you. Check every fact against what you did.";
+          })
+          .catch(function (e) {
+            clearTimeout(timer); gen.disabled = false;
+            status.textContent = e.message === "nokey" ? "The AI helper is not switched on right now. You can still reword it yourself using your words above."
+              : e.message === "slow" ? "Too many requests in a minute. Wait a moment and try again."
+              : "Could not reach the AI helper. Try again, or reword it yourself.";
+          });
+      });
+      panel.appendChild(h("div", { class: "row" }, wish, gen));
+      panel.appendChild(status);
+      out.appendChild(draft); out.appendChild(noteEl);
+      out.appendChild(h("div", { class: "row" },
+        btn("Save this draft", "", function () {
+          if (A.apply(CM.record.saveLinkedInDraft(A.rec, { job_id: it.job.id, example_id: it.ex.id, label: it.label, original: it.text, text: draft.value }))) { A.toast("Draft saved to your record."); A.render(); }
+        }), btn("Copy", "quiet sm", function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(draft.value).then(function () { A.toast("Copied."); }, function () { A.toast("Could not copy. Select the text and copy it yourself."); });
+          else A.toast("Could not copy. Select the text and copy it yourself.");
+        })));
+      panel.appendChild(out);
+      row.appendChild(panel);
+      box.appendChild(row);
+    });
+    return box;
+  }
+
   function liFromRecord(c, fr) {
     switch (c.use) {
       case "headline":
@@ -657,10 +730,10 @@
           fr.patterns ? h("p", { class: "quote", style: "margin:4px 0" }, tag("what you notice"), " ", fr.patterns) : null));
       case "experience":
         if (!fr.jobs.length) return liEmpty("No confirmed jobs yet.", "Open the interview", "interview");
-        return liBox("From your record: confirmed jobs and the results you gave", h("ul", { class: "plain" }, fr.jobs.map(function (j) {
+        return liBox("From your record: confirmed jobs and the results you gave", h("div", {}, h("ul", { class: "plain" }, fr.jobs.map(function (j) {
           return h("li", {}, h("strong", { text: liNotThin(j.title) }), " · " + (j.employer || CM.NA) + " · " + ((j.start || j.end) ? (j.start || CM.NA) + " to " + (j.end || CM.NA) : "dates not provided"),
             j.results.length ? h("div", { class: "small muted", text: "Your result: " + j.results[0] }) : null);
-        })));
+        })), liRewordBox()));
       case "featured":
         if (!fr.example) return liEmpty("No example with a result behind a confirmed skill yet. Add one in My Record and confirm the skill.", "Open My Record", "record");
         return liBox("From your record: your strongest example with a result", h("div", {},

@@ -653,6 +653,18 @@ const data = built.data;
     const blank = CM.report.build(CM.record.newRecord('Test Person'), data);
     assert.strictEqual(blank.jobs.length, 0); assert.strictEqual(blank.skills.length, 0); assert.strictEqual(blank.paths.length, 0); assert.strictEqual(blank.pay, null);
     assert(blank.goals.every(g => g.value === '' || g.value === undefined));
+
+  await t('LinkedIn redrafts: save, replace per example, delete, survive validate; empty text refused', () => {
+    const r0 = CM.record.newRecord('Test Person');
+    assert(!CM.record.saveLinkedInDraft(r0, { text: '  ' }).ok);
+    const a = CM.record.saveLinkedInDraft(r0, { job_id: 'job1', example_id: 'ex1', label: 'x', original: 'o', text: 'Trained 2 hires.' });
+    assert(a.ok); assert.strictEqual(a.record.linkedin_drafts.length, 1);
+    const b = CM.record.saveLinkedInDraft(a.record, { job_id: 'job1', example_id: 'ex1', text: 'Second version.' });
+    assert.strictEqual(b.record.linkedin_drafts.length, 1); assert.strictEqual(b.record.linkedin_drafts[0].text, 'Second version.');
+    const v = CM.record.validate(JSON.parse(JSON.stringify(b.record)));
+    assert(v.ok); assert.strictEqual(v.record.linkedin_drafts[0].text, 'Second version.');
+    assert.strictEqual(CM.record.deleteLinkedInDraft(b.record, b.record.linkedin_drafts[0].id).record.linkedin_drafts.length, 0);
+    assert.deepStrictEqual(CM.record.validate(r0).record.linkedin_drafts, []);
   });
 
   console.log(failed ? `${failed} FAILED, ${pass} passed` : `All ${pass} checks passed`);
