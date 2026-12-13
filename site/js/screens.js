@@ -255,7 +255,8 @@
       CM.calc.relatedSkills(A.rec, b.s.name).forEach(function (o) {
         if (o > b.s.name && byName[o]) {
           var on = sel && (b.s.name === sel || o === sel);
-          svg.appendChild(s("line", { x1: b.cx, y1: b.cy, x2: byName[o].cx, y2: byName[o].cy, stroke: on ? "#1a1d23" : "#9aa6b8", "stroke-width": on ? 2.5 : 1.5, opacity: sel && !on ? .25 : 1 }));
+          var o2 = byName[o], dx = o2.cx - b.cx, dy = o2.cy - b.cy, len = Math.sqrt(dx * dx + dy * dy) || 1; /* start and end at the bubble edges, not the centres */
+          svg.appendChild(s("line", { x1: b.cx + dx / len * (b.r + 2), y1: b.cy + dy / len * (b.r + 2), x2: o2.cx - dx / len * (o2.r + 2), y2: o2.cy - dy / len * (o2.r + 2), stroke: "#8b93a1", "stroke-width": on ? 2 : 1, "stroke-linecap": "round", opacity: on ? .55 : (sel ? .12 : .3) }));
         }
       });
     });
@@ -279,7 +280,7 @@
       var g = s("g", { class: "bub", tabindex: "0", role: "button", "data-skill": b.s.name, "aria-label": b.s.name + ", " + LEVELS[b.s.level] + ", " + b.m + " mention" + (b.m === 1 ? "" : "s"), opacity: dim ? .6 : 1 }, [
         s("circle", { class: "main", cx: b.cx, cy: b.cy, r: b.r, fill: fills[b.s.level], stroke: b.s.level === 0 ? "#55683A" : "#fff", "stroke-width": 2, "stroke-dasharray": b.s.level === 0 ? "6 4" : "none" }),
         (function () {
-          var ls = labelLines(b.s.name), t = s("text", { x: b.cx, y: b.cy + b.r + 16, "text-anchor": "middle", "font-size": 12.5, fill: "#1a1d23" });
+          var ls = labelLines(b.s.name), t = s("text", { x: b.cx, y: b.cy + b.r + 16, "text-anchor": "middle", "font-size": 12.5, fill: "#1a1d23", stroke: "#fffefb", "stroke-width": 4, "paint-order": "stroke", "stroke-linejoin": "round" });
           ls.forEach(function (l, i) { var ts = s("tspan", { x: b.cx }); if (i) ts.setAttribute("dy", "14"); ts.textContent = l; t.appendChild(ts); });
           var sub = s("tspan", { x: b.cx, dy: "14", "font-size": 11, fill: "#555" }); sub.textContent = SUB[b.s.level]; t.appendChild(sub);
           return t;
