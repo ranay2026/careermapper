@@ -57,6 +57,13 @@
           h("li", { text: "What you pay when you use it. Deductible, copays and the most you could pay in a year." }),
           h("li", { text: "Quality of coverage. Which doctors and hospitals are in the network, and whether your own medications and care are covered." })),
         h("p", { class: "small muted", text: "This tool only asks for the premium amounts. It does not rate plans." })),
+      h("details", {}, h("summary", { text: "FYI: counting paid time off" }),
+        h("p", {}, "Yes, include paid company holidays. Paid time off is easiest to compare as one number of paid days away from work in a year:"),
+        h("ul", {},
+          h("li", { text: "Vacation or PTO days, plus sick and personal days if they are separate." }),
+          h("li", { text: "Paid company holidays the employer observes, such as New Year's Day or Thanksgiving." }),
+          h("li", { text: "Not included: unpaid days, or days you could only take by using up your own PTO." })),
+        h("p", { class: "small muted", text: "Two jobs can offer the same \"15 days\" and mean different things if one counts holidays and the other does not. Ask HR how many paid holidays there are, and count both jobs the same way. Also ask whether unused days roll over or are paid out when you leave, since that can be a cost of leaving." })),
       h("details", {}, h("summary", { text: "FYI: retirement contributions and vesting" }),
         h("p", {}, "An employer match is part of your pay: if you contribute and they add to it, that added money is yours to count. It is worth the most to people who contribute enough to get all of it."),
         h("p", {}, "Vesting is how much of the employer's money is yours to keep if you leave. Your own contributions are always yours. Ask HR, in writing if you can:"),
@@ -74,7 +81,7 @@
       h("p", { class: "small muted", text: "Type what you know. Leave a box blank if you do not know it: blank means unknown, not zero. Type 0 if you know it is zero. Yearly dollars, before tax." }));
     var fields = h("div", { class: "fields" });
     CM.PAY_FIELDS.forEach(function (f) { fields.appendChild(field("cur-" + f.key, f.label, f.where, c[f.key])); });
-    fields.appendChild(field("cur-leave_days", "Paid leave and holidays (days a year)", "Leave policy. Shown as days; never added to the total.", c.leave_days));
+    fields.appendChild(field("cur-leave_days", "Paid leave and holidays (days a year)", "Count vacation, sick and personal days plus paid company holidays. Shown as days; not added to the total.", c.leave_days));
     card.appendChild(fields);
     card.appendChild(matchBox("cur-", c, "Your"));
     card.appendChild(h("div", { class: "row", style: "margin-top:12px" }, btn("Save and calculate", "", function () {
@@ -133,7 +140,7 @@
     card.appendChild(h("p", { class: "small muted", text: "Use this when you have an offer, or before you start looking, to decide what you need to see. Describe the package of a job you are weighing, or the kind of package you would want (for example, a retirement match like the one you have now). The tool finds the base pay at which that job matches your current package after what you pay for benefits. Before tax. Anything you leave blank is unknown, not zero." }));
     var fields = h("div", { class: "fields" });
     CM.PAY_FIELDS.filter(function (f) { return f.key !== "base"; }).forEach(function (f) { fields.appendChild(field("off-" + f.key, "Next job: " + f.label.charAt(0).toLowerCase() + f.label.slice(1), "", o[f.key])); });
-    fields.appendChild(field("off-leave_days", "Next job: paid leave (days a year)", "Shown as days only.", o.leave_days));
+    fields.appendChild(field("off-leave_days", "Next job: paid leave (days a year)", "Count it the same way as your current job. Shown as days only.", o.leave_days));
     fields.appendChild(field("leaving", "One-time costs of leaving (dollars)", "Unvested retirement money, repayment of a bonus, a bonus you would miss. Shown separately, not in the base.", p.leaving_costs));
     card.appendChild(fields);
     card.appendChild(matchBox("off-", o, "The next job's"));
