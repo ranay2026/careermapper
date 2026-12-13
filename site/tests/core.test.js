@@ -667,6 +667,27 @@ const data = built.data;
     assert.deepStrictEqual(CM.record.validate(r0).record.linkedin_drafts, []);
   });
 
+  await t('LinkedIn review: dates parse, jobs match by employer, differences flagged, nothing invented', () => {
+    assert.deepStrictEqual(CM.linkedin.parseDates('August 2017 - Present (9 years 5 months)'), { start: '2017-08', end: 'present' });
+    assert.deepStrictEqual(CM.linkedin.parseDates('January 2015 - June 2018 (3 years 6 months)'), { start: '2015-01', end: '2018-06' });
+    assert.deepStrictEqual(CM.linkedin.parseDates('2011 - 2015'), { start: '2011', end: '2015' });
+    const rec = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../data/samples/priya-placeholder.json'), 'utf8'));
+    const prof = { headline: 'Teacher at Sample County Schools', about: 'I teach math.',
+      positions: [{ title: 'High School Teacher', company: 'Sample County Schools', dates: 'August 2017 - Present (9 years)', description: 'I moved 3 teams.' },
+                  { title: 'Tutor', company: 'Example Learning Center', dates: 'January 2015 - June 2018', description: '' },
+                  { title: 'Barista', company: 'Cafe', dates: '2010', description: '' }],
+      skills: ['Teaching', 'Mathematics'] };
+    const r = CM.linkedin.review(prof, rec);
+    assert.strictEqual(r.headline.chars, 32);
+    const t1 = r.jobs.filter(j => j.title === 'High School Teacher')[0], t2 = r.jobs.filter(j => j.title === 'Tutor')[0];
+    assert(t1.found); assert.strictEqual(t1.dates, 'same'); assert(t1.li.hasNumber);
+    assert(t2.found); assert.strictEqual(t2.dates, 'differs'); assert.strictEqual(t2.li.words, 0);
+    assert.strictEqual(r.jobs.filter(j => !j.found).length, 1); // the record job with no employer
+    assert.strictEqual(r.extra.length, 1); assert.strictEqual(r.extra[0].company, 'Cafe');
+    assert(r.skills.matched.indexOf('Mathematics') >= 0);
+    assert.strictEqual(CM.linkedin.review({}, rec).about.present, false);
+  });
+
   console.log(failed ? `${failed} FAILED, ${pass} passed` : `All ${pass} checks passed`);
   process.exit(failed ? 1 : 0);
 })();

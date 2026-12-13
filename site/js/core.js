@@ -1036,6 +1036,66 @@
     };
   };
 
+
+  /* Checks of an uploaded LinkedIn profile (text copied out of the user's PDF) against the user's own record.
+     Everything here is plain counting and matching on the user's data. No model, no scores. */
+  var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function norm(t) { return str(t).toLowerCase().replace(/^thin:\s*/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function nwords(t) { var n = str(t).trim(); return n ? n.split(/\s+/).length : 0; }
+  function liPoint(t) {
+    t = str(t).trim().toLowerCase();
+    if (/^(present|current|now)$/.test(t)) return 'present';
+    var m = /^([a-z]{3})[a-z]*\.?\s+((?:19|20)\d\d)$/.exec(t);
+    if (m && MONTHS[m[1]]) return m[2] + '-' + (MONTHS[m[1]] < 10 ? '0' : '') + MONTHS[m[1]];
+    m = /^((?:19|20)\d\d)$/.exec(t);
+    return m ? m[1] : null;
+  }
+  CM.linkedin.parseDates = function (text) {
+    var t = str(text).split('(')[0].replace(/[–—]/g, '-'), parts = t.split(/\s+-\s+|\s*-\s*(?=[A-Za-z])/);
+    if (parts.length < 2) return { start: liPoint(parts[0]), end: null };
+    return { start: liPoint(parts[0]), end: liPoint(parts[1]) };
+  };
+  function sameDate(a, b) { // a from LinkedIn (month or year only), b from the record
+    if (!a || !b) return null;
+    return b.slice(0, a.length) === a || a === b;
+  }
+  CM.linkedin.review = function (profile, record) {
+    profile = profile || {};
+    var jobs = ((record && record.jobs) || []).filter(function (j) { return j.confirmed === true; });
+    var positions = (profile.positions || []).slice(), used = {};
+    var latest = latestJob(record);
+    var head = str(profile.headline).trim(), about = str(profile.about).trim();
+    var out = {
+      headline: { text: head, chars: head.length, hasLatestTitle: head && latest ? norm(head).indexOf(norm(latest.title)) >= 0 : null, latestTitle: latest ? str(latest.title).replace(/^thin:\s*/i, '') : '' },
+      about: { text: about, present: about !== '', words: nwords(about) },
+      jobs: [], extra: [], skills: null
+    };
+    jobs.forEach(function (j) {
+      var emp = norm(j.employer), title = norm(j.title), idx = -1;
+      positions.forEach(function (p, i) {
+        if (idx >= 0 || used[i]) return;
+        var pc = norm(p.company), pt = norm(p.title);
+        var byEmp = emp && pc && (pc.indexOf(emp) >= 0 || emp.indexOf(pc) >= 0);
+        var byTitle = title && pt && (pt === title);
+        if (byEmp || (!emp && byTitle)) idx = i;
+      });
+      var li = null, datesNote = '';
+      if (idx >= 0) {
+        used[idx] = true; var p = positions[idx], d = CM.linkedin.parseDates(p.dates);
+        var s1 = sameDate(d.start, j.start), e1 = d.end === 'present' || j.end === 'present' ? (d.end === 'present' && j.end === 'present') : sameDate(d.end, j.end);
+        if (j.start || j.end) datesNote = (s1 === false || e1 === false) ? 'differs' : (s1 === null && e1 === null ? 'cannot tell' : 'same');
+        else datesNote = 'record has no dates';
+        li = { title: p.title, company: p.company, dates: p.dates, description: p.description, words: nwords(p.description), hasNumber: /\d/.test(p.description || ''), titleDiffers: title && norm(p.title) !== title };
+      }
+      out.jobs.push({ title: str(j.title).replace(/^thin:\s*/i, ''), employer: j.employer, start: j.start, end: j.end, found: !!li, li: li, dates: datesNote, id: j.id });
+    });
+    positions.forEach(function (p, i) { if (!used[i]) out.extra.push({ title: p.title, company: p.company, dates: p.dates, description: p.description, words: nwords(p.description), index: i }); });
+    var liSkills = (profile.skills || []), liSet = {}; liSkills.forEach(function (x) { liSet[norm(x)] = true; });
+    var mine = CM.linkedin.confirmedSkills(record).map(function (x) { return x.name; });
+    out.skills = { count: liSkills.length, list: liSkills, matched: mine.filter(function (n) { return liSet[norm(n)]; }), recordOnly: mine.filter(function (n) { return !liSet[norm(n)]; }) };
+    return out;
+  };
+
   // ---------------------------------------------------------------- storage
   var K_INDEX = 'cm.profiles', K_ACTIVE = 'cm.active', K_PROFILE = 'cm.profile.';
   var MAX_IMPORT = 5 * 1024 * 1024;

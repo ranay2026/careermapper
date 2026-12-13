@@ -23,6 +23,13 @@ const SYSTEM_PROMPT = [
   'Reply with JSON only, no code fence: {"draft": "<the reworded text>", "note": "<one short sentence on what you changed, or what is missing>"}.'
 ].join('\n');
 
+const KIND_RULES = {
+  example: '',
+  headline: 'This text is their LinkedIn HEADLINE. Write one headline of at most 220 characters, using only the role words and skills already in the text or wish. Plain, no buzzwords, no "passionate".',
+  about: 'This text is their LinkedIn ABOUT section. Write it in first person, 2 to 4 short sentences, in their voice. Use only what the text says; do not add a mission, strengths or goals that are not in it.',
+  description: 'This text is the description under one LinkedIn job. Keep their facts, make it specific and easy to scan.'
+};
+
 const hits = new Map();
 
 function json(status, obj) {
@@ -81,6 +88,7 @@ async function handler(event) {
     const role = clean(data.role, 100);
     const wish = clean(data.wish, MAX_NOTE);
     const draft = clean(data.draft, MAX_DRAFT);
+    const kind = Object.prototype.hasOwnProperty.call(KIND_RULES, data.kind) ? data.kind : 'example';
 
     const content = '<role>' + role + '</role>\n<example>\n' + example + '\n</example>\n<wish>' + (wish || 'none') + '</wish>\n<draft>' + (draft || 'none') + '</draft>';
     const ctrl = new AbortController();
@@ -90,7 +98,7 @@ async function handler(event) {
       res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: MODEL, max_tokens: 500, system: SYSTEM_PROMPT, messages: [{ role: 'user', content }] }),
+        body: JSON.stringify({ model: MODEL, max_tokens: 500, system: SYSTEM_PROMPT + (KIND_RULES[kind] ? '\n' + KIND_RULES[kind] : ''), messages: [{ role: 'user', content }] }),
         signal: ctrl.signal
       });
     } finally { clearTimeout(timer); }

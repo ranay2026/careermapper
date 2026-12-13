@@ -598,6 +598,7 @@
     var rec = A.rec, data = A.data, fr = CM.linkedin.fromRecord(rec, data), sum = CM.linkedin.summary(rec);
     app.appendChild(h("h1", { text: "LinkedIn profile guide" }));
     app.appendChild(h("p", { class: "sub", text: "Cards for parts of a LinkedIn profile you may not know about. Each says what it is, why it matters for your path, and how to do it. You do the editing on LinkedIn." }));
+    app.appendChild(liCheckCard());
     app.appendChild(h("div", { class: "card" },
       h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(100 * sum.done / sum.total)), "aria-valuetext": sum.done + " of " + sum.total + " done" }, h("div", { style: "width:" + Math.round(100 * sum.done / sum.total) + "%" })),
       h("p", { style: "margin:4px 0 0" }, h("strong", { text: sum.done + " of " + sum.total + " done" }), ", " + sum.todo + " to do, " + sum.skip + " skipped. Your marks save with your record, so they come back when you download and load the file."),
@@ -640,7 +641,8 @@
     });
   }
 
-  /* Optional AI redraft of one of the user's own examples. Sends only that example. Saves only what the user clicks Save on. */
+  /* Optional AI redraft of text the user already wrote (a recorded example, or text from their own LinkedIn PDF).
+     Sends only that text. Saves only what the user clicks Save on. */
   function liShort(t, n) { if (t.length <= n) return t; var c = t.slice(0, n), i = c.lastIndexOf(" "); return (i > 30 ? c.slice(0, i) : c) + "..."; }
   function liExamples() {
     var out = [];
@@ -650,67 +652,182 @@
         if (liNotThin(a.problem).trim()) parts.push("Situation: " + liNotThin(a.problem).trim());
         if (liNotThin(a.my_part).trim()) parts.push("What I did: " + liNotThin(a.my_part).trim());
         if (liNotThin(a.result).trim()) parts.push("Result: " + liNotThin(a.result).trim());
-        if (liNotThin(a.my_part).trim() || liNotThin(a.result).trim()) out.push({ job: j, ex: a, text: parts.join("\n"), label: liNotThin(j.title) + ": " + liShort((liNotThin(a.my_part) || liNotThin(a.result)).trim(), 70) });
+        if (liNotThin(a.my_part).trim() || liNotThin(a.result).trim()) out.push({ jobId: j.id, exId: a.id, role: liNotThin(j.title), kind: "example", text: parts.join("\n"), label: liNotThin(j.title) + ": " + liShort((liNotThin(a.my_part) || liNotThin(a.result)).trim(), 70) });
       });
     });
     return out;
+  }
+  /* o: {jobId, exId, label, text, role, kind}. One row: saved draft (if any) plus a panel to draft a new one. */
+  function liRewordRow(o) {
+    var mine = (A.rec.linkedin_drafts || []).filter(function (d) { return d.job_id === o.jobId && d.example_id === o.exId; })[0];
+    var row = h("div", { class: "li-rw" }), panel = h("div", { hidden: "" });
+    var wish = h("input", { type: "text", "aria-label": "Optional: what you want from the redraft", placeholder: "Optional: shorter, more direct, bullet points...", maxlength: "300" });
+    row.appendChild(h("div", { class: "row between" }, h("span", { class: "small", text: o.label }),
+      btn(mine ? "Reword again" : "Reword this", "ghost sm", function () { panel.hidden = !panel.hidden; if (!panel.hidden) wish.focus(); })));
+    if (mine) row.appendChild(h("div", { class: "li-saved" }, h("div", { class: "small muted", text: "Your saved draft (" + (mine.date || "no date") + ")" }), h("p", { style: "margin:2px 0;white-space:pre-wrap", text: mine.text }),
+      h("div", { class: "row" }, liCopy(mine.text), btn("Delete draft", "quiet sm", function () { if (A.apply(CM.record.deleteLinkedInDraft(A.rec, mine.id))) A.render(); }))));
+    panel.appendChild(h("div", { class: "small muted", text: "Your words" }));
+    panel.appendChild(h("p", { class: "quote", style: "white-space:pre-wrap;margin:2px 0 8px", text: o.text }));
+    var status = h("div", { class: "small muted", role: "status" }), out = h("div", { hidden: "" });
+    var draft = h("textarea", { "aria-label": "Reworded draft, you can edit it", style: "min-height:90px" }), noteEl = h("p", { class: "small muted" });
+    var gen = btn("Draft it", "", function () {
+      gen.disabled = true; status.textContent = "Drafting...";
+      var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 15000);
+      fetch("/.netlify/functions/reword", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl.signal,
+        body: JSON.stringify({ role: o.role || "", kind: o.kind, example: o.text, wish: wish.value, draft: out.hidden ? "" : draft.value }) })
+        .then(function (r) { if (r.status === 503) throw new Error("nokey"); if (r.status === 429) throw new Error("slow"); if (!r.ok) throw new Error("status"); return r.json(); })
+        .then(function (d) {
+          clearTimeout(timer); gen.disabled = false;
+          if (!d || d.ok !== true) throw new Error("bad");
+          if (d.blocked) { status.textContent = "That draft added a number you did not give, so it was thrown away. Try again, or write it yourself."; return; }
+          if (typeof d.draft !== "string" || !d.draft.trim()) throw new Error("bad");
+          draft.value = d.draft; noteEl.textContent = d.note ? "What changed: " + d.note : ""; out.hidden = false; status.textContent = "Edit it until it sounds like you. Check every fact against what you did.";
+        })
+        .catch(function (e) {
+          clearTimeout(timer); gen.disabled = false;
+          status.textContent = e.message === "nokey" ? "The AI helper is not switched on right now. You can still reword it yourself using your words above."
+            : e.message === "slow" ? "Too many requests in a minute. Wait a moment and try again." : "Could not reach the AI helper. Try again, or reword it yourself.";
+        });
+    });
+    panel.appendChild(h("div", { class: "row" }, wish, gen)); panel.appendChild(status);
+    out.appendChild(draft); out.appendChild(noteEl);
+    out.appendChild(h("div", { class: "row" },
+      btn("Save this draft", "", function () {
+        if (A.apply(CM.record.saveLinkedInDraft(A.rec, { job_id: o.jobId, example_id: o.exId, label: o.label, original: o.text, text: draft.value }))) { A.toast("Draft saved to your record."); A.render(); }
+      }),
+      btn("Copy", "quiet sm", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(draft.value).then(function () { A.toast("Copied."); }, function () { A.toast("Could not copy. Select the text and copy it yourself."); });
+        else A.toast("Could not copy. Select the text and copy it yourself.");
+      })));
+    panel.appendChild(out); row.appendChild(panel);
+    return row;
   }
   function liRewordBox() {
     var items = liExamples();
     var box = h("details", { class: "li-reword" }, h("summary", { text: "Reword an example for LinkedIn (AI, optional)" }));
     if (!items.length) { box.appendChild(h("p", { class: "small muted", text: "No example with what you did or a result yet. Add one in My Record first." })); return box; }
     box.appendChild(h("p", { class: "small muted", text: "Pick one of your own examples and the AI will redraft it in LinkedIn style. It may only use facts you already gave: it cannot add skills, tools or numbers, and a draft with a new number is thrown away. Only that one example is sent to an AI service. Nothing is saved unless you press Save, and your original stays as it is." }));
-    var saved = (A.rec.linkedin_drafts || []);
-    items.forEach(function (it) {
-      var mine = saved.filter(function (d) { return d.job_id === it.job.id && d.example_id === it.ex.id; })[0];
-      var row = h("div", { class: "li-rw" });
-      var panel = h("div", { hidden: "" });
-      row.appendChild(h("div", { class: "row between" }, h("span", { class: "small", text: it.label }),
-        btn(mine ? "Reword again" : "Reword this", "ghost sm", function () { panel.hidden = !panel.hidden; if (!panel.hidden) wish.focus(); })));
-      if (mine) row.appendChild(h("div", { class: "li-saved" }, h("div", { class: "small muted", text: "Your saved draft (" + (mine.date || "no date") + ")" }), h("p", { style: "margin:2px 0;white-space:pre-wrap", text: mine.text }),
-        h("div", { class: "row" }, liCopy(mine.text), btn("Delete draft", "quiet sm", function () { if (A.apply(CM.record.deleteLinkedInDraft(A.rec, mine.id))) A.render(); }))));
-      panel.appendChild(h("div", { class: "small muted", text: "Your words" }));
-      panel.appendChild(h("p", { class: "quote", style: "white-space:pre-wrap;margin:2px 0 8px", text: it.text }));
-      var wish = h("input", { type: "text", "aria-label": "Optional: what you want from the redraft", placeholder: "Optional: shorter, more direct, bullet points...", maxlength: "300" });
-      var status = h("div", { class: "small muted", role: "status" });
-      var out = h("div", { hidden: "" });
-      var draft = h("textarea", { "aria-label": "Reworded draft, you can edit it", style: "min-height:90px" });
-      var noteEl = h("p", { class: "small muted" });
-      var gen = btn("Draft it", "", function () {
-        gen.disabled = true; status.textContent = "Drafting...";
-        var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 15000);
-        fetch("/.netlify/functions/reword", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl.signal,
-          body: JSON.stringify({ role: liNotThin(it.job.title), example: it.text, wish: wish.value, draft: out.hidden ? "" : draft.value }) })
-          .then(function (r) { if (r.status === 503) throw new Error("nokey"); if (r.status === 429) throw new Error("slow"); if (!r.ok) throw new Error("status"); return r.json(); })
-          .then(function (d) {
-            clearTimeout(timer); gen.disabled = false;
-            if (!d || d.ok !== true) throw new Error("bad");
-            if (d.blocked) { status.textContent = "That draft added a number you did not give, so it was thrown away. Try again, or write it yourself."; return; }
-            if (typeof d.draft !== "string" || !d.draft.trim()) throw new Error("bad");
-            draft.value = d.draft; noteEl.textContent = d.note ? "What changed: " + d.note : ""; out.hidden = false; status.textContent = "Edit it until it sounds like you. Check every fact against what you did.";
-          })
-          .catch(function (e) {
-            clearTimeout(timer); gen.disabled = false;
-            status.textContent = e.message === "nokey" ? "The AI helper is not switched on right now. You can still reword it yourself using your words above."
-              : e.message === "slow" ? "Too many requests in a minute. Wait a moment and try again."
-              : "Could not reach the AI helper. Try again, or reword it yourself.";
-          });
-      });
-      panel.appendChild(h("div", { class: "row" }, wish, gen));
-      panel.appendChild(status);
-      out.appendChild(draft); out.appendChild(noteEl);
-      out.appendChild(h("div", { class: "row" },
-        btn("Save this draft", "", function () {
-          if (A.apply(CM.record.saveLinkedInDraft(A.rec, { job_id: it.job.id, example_id: it.ex.id, label: it.label, original: it.text, text: draft.value }))) { A.toast("Draft saved to your record."); A.render(); }
-        }), btn("Copy", "quiet sm", function () {
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(draft.value).then(function () { A.toast("Copied."); }, function () { A.toast("Could not copy. Select the text and copy it yourself."); });
-          else A.toast("Could not copy. Select the text and copy it yourself.");
-        })));
-      panel.appendChild(out);
-      row.appendChild(panel);
-      box.appendChild(row);
-    });
+    items.forEach(function (it) { box.appendChild(liRewordRow(it)); });
     return box;
+  }
+
+  /* ---- Check my LinkedIn profile: upload the PDF LinkedIn makes ("Save to PDF"). The text is read in this browser,
+     emails, phone numbers and web links are removed, and only that text goes to the AI service, which copies out the
+     headline, About, jobs and skills. The checks below are plain matching against your own record. Not saved. ---- */
+  var liReview = null; /* { recId, fileName, profile } */
+  function liReadPdf(file) {
+    return import("/vendor/pdfjs/pdf.min.mjs").then(function (pdfjs) {
+      pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
+      return file.arrayBuffer().then(function (buf) {
+        return pdfjs.getDocument({ data: buf, isEvalSupported: false, useSystemFonts: false }).promise;
+      });
+    }).then(function (pdf) {
+      var pages = [], n = Math.min(pdf.numPages, 8), chain = Promise.resolve();
+      for (var i = 1; i <= n; i++) (function (k) {
+        chain = chain.then(function () { return pdf.getPage(k); }).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
+          var line = "", lastY = null, out = [];
+          tc.items.forEach(function (it) {
+            if (typeof it.str !== "string") return;
+            var y = it.transform ? Math.round(it.transform[5]) : null;
+            if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && line) { out.push(line); line = ""; }
+            line += (line && !/\s$/.test(line) && it.str && !/^\s/.test(it.str) ? " " : "") + it.str;
+            if (it.hasEOL && line) { out.push(line); line = ""; }
+            lastY = y;
+          });
+          if (line) out.push(line);
+          pages.push(out.join("\n"));
+        });
+      })(i);
+      return chain.then(function () { return pages.join("\n"); });
+    });
+  }
+  function liStrip(t) {
+    return String(t).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "").replace(/(?:https?:\/\/|www\.)\S+/gi, "").replace(/\(?\+?\d[\d\s().-]{6,}\d/g, function (m) { return /^\s*(?:19|20)\d\d\s*[-–]\s*(?:19|20)\d\d\s*$/.test(m) ? m : ""; });
+  }
+  function liCheckCard() {
+    if (liReview && liReview.recId !== A.rec.profile.id) liReview = null;
+    var card = h("div", { class: "card" }, h("h2", { text: "Check my LinkedIn profile" }));
+    var status = h("div", { class: "small muted", role: "status" });
+    card.appendChild(h("p", { class: "sub", text: "Upload the PDF LinkedIn makes for you (on your profile: More, then Save to PDF). It reads your headline, About, jobs and skills and lines them up with your record. It only copies what is there. It does not score you and it never adds anything." }));
+    card.appendChild(h("p", { class: "small muted", text: "Privacy: the PDF is read in your browser. Emails, phone numbers and web links are removed, then the remaining text is sent to an AI service to copy the sections out. Your PDF is not stored, and this check is not saved in your record (saved rewrites are)." }));
+    var inp = h("input", { type: "file", accept: "application/pdf,.pdf", hidden: "", "aria-label": "Choose your LinkedIn PDF",
+      onchange: function () { var f = inp.files[0]; inp.value = ""; if (f) run(f); } });
+    var pick = btn(liReview ? "Check a different PDF" : "Choose my LinkedIn PDF", "", function () { inp.click(); });
+    card.appendChild(h("div", { class: "row" }, pick, inp, status));
+    function run(f) {
+      if (f.size > 4 * 1024 * 1024) { status.textContent = "That file is over 4 MB. A LinkedIn profile PDF is usually well under 1 MB."; return; }
+      pick.disabled = true; status.textContent = "Reading the PDF in your browser...";
+      liReadPdf(f).then(function (text) {
+        text = liStrip(text).replace(/[ \t]+/g, " ").trim();
+        if (text.length < 80) throw new Error("empty");
+        status.textContent = "Copying out your headline, About, jobs and skills...";
+        var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 30000);
+        return fetch("/.netlify/functions/linkedin-extract", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl.signal, body: JSON.stringify({ text: text.slice(0, 24000) }) })
+          .then(function (r) { clearTimeout(timer); if (r.status === 503) throw new Error("nokey"); if (r.status === 429) throw new Error("slow"); if (!r.ok) throw new Error("status"); return r.json(); });
+      }).then(function (d) {
+        if (!d || d.ok !== true || !d.profile) throw new Error("bad");
+        liReview = { recId: A.rec.profile.id, fileName: f.name, profile: d.profile }; A.render();
+      }).catch(function (e) {
+        pick.disabled = false;
+        status.textContent = e.message === "nokey" ? "The AI helper is not switched on right now, so the PDF cannot be read here. The guide cards below still work."
+          : e.message === "slow" ? "Too many requests in a minute. Wait a moment and try again."
+          : e.message === "empty" ? "I could not find text in that PDF. Is it the one LinkedIn made with Save to PDF? A screenshot or scan will not work."
+          : "Could not read that file. Try again, or use the guide cards below.";
+      });
+    }
+    if (liReview) card.appendChild(liReviewBody(liReview.profile));
+    return card;
+  }
+  function liReviewBody(profile) {
+    var r = CM.linkedin.review(profile, A.rec), body = h("div", { class: "li-review" });
+    var sec = function (t) { body.appendChild(h("h3", { style: "margin:16px 0 4px", text: t })); };
+    var line = function (kids) { return h("p", { style: "margin:4px 0" }, kids); };
+    body.appendChild(note("What follows is what your PDF shows, lined up with your own record. A mismatch is not an error: your record or LinkedIn may be the one to update. Nothing here is a score."));
+    sec("Headline");
+    if (!r.headline.text) body.appendChild(line([A.na(), " No headline found in the PDF."]));
+    else {
+      body.appendChild(h("p", { class: "quote", style: "margin:4px 0", text: r.headline.text }));
+      body.appendChild(h("p", { class: "small muted", style: "margin:2px 0", text: r.headline.chars + " characters (LinkedIn allows 220)." + (r.headline.hasLatestTitle === null ? "" : r.headline.hasLatestTitle ? " It includes your latest confirmed job title (" + r.headline.latestTitle + ")." : " It does not include your latest confirmed job title (" + r.headline.latestTitle + ").") }));
+      body.appendChild(liRewordRow({ jobId: "li", exId: "headline", label: "Reword my headline", text: r.headline.text, role: "", kind: "headline" }));
+    }
+    sec("About");
+    if (!r.about.present) body.appendChild(line([A.na(), " No About section found in the PDF. The About card below says how to add one."]));
+    else {
+      body.appendChild(h("p", { class: "quote", style: "margin:4px 0;white-space:pre-wrap", text: r.about.text }));
+      body.appendChild(h("p", { class: "small muted", style: "margin:2px 0", text: r.about.words + " words." }));
+      body.appendChild(liRewordRow({ jobId: "li", exId: "about", label: "Reword my About", text: r.about.text, role: "", kind: "about" }));
+    }
+    sec("Experience: your confirmed jobs on LinkedIn");
+    if (!r.jobs.length) body.appendChild(line(["No confirmed jobs in your record yet."]));
+    r.jobs.forEach(function (j) {
+      var box = h("div", { class: "li-job" });
+      box.appendChild(h("div", {}, h("strong", { text: j.title }), " · " + (j.employer || CM.NA), " ", tag(j.found ? "On LinkedIn" : "Not found on LinkedIn", j.found ? "shown" : "gap")));
+      if (j.found) {
+        var li = j.li, bits = [];
+        bits.push("LinkedIn says: " + (li.title || CM.NA) + " at " + (li.company || CM.NA) + ", " + (li.dates || "no dates"));
+        if (j.dates === "differs") bits.push("The dates differ from your record (" + (j.start || CM.NA) + " to " + (j.end || CM.NA) + "). Check which is right.");
+        if (li.titleDiffers) bits.push("The job title differs from your record.");
+        box.appendChild(h("div", { class: "small muted", text: bits.join(" ") }));
+        if (!li.words) box.appendChild(h("div", { class: "small", text: "No description on LinkedIn for this job. Your record has " + (A.rec.jobs.filter(function (x) { return x.id === j.id; })[0].accomplishments || []).length + " example(s) you could use: see the reword box below." }));
+        else {
+          box.appendChild(h("div", { class: "small muted", text: "Description: " + li.words + " words. " + (li.hasNumber ? "It includes at least one number." : "It has no numbers or results.") }));
+          box.appendChild(liRewordRow({ jobId: "li", exId: "job_" + j.id, label: "Reword the LinkedIn description for " + j.title, text: li.description, role: j.title, kind: "description" }));
+        }
+      } else box.appendChild(h("div", { class: "small muted", text: "I did not find this employer or title in the PDF. If it is on LinkedIn under another name, that is fine." }));
+      body.appendChild(box);
+    });
+    if (r.extra.length) {
+      sec("On LinkedIn but not in your record");
+      body.appendChild(h("p", { class: "small muted", text: "These are in your PDF but not among your confirmed jobs. Add them in the interview if you want them on your record." }));
+      r.extra.forEach(function (p) { body.appendChild(h("div", { class: "li-job" }, h("strong", { text: p.title || CM.NA }), " · " + (p.company || CM.NA) + " · " + (p.dates || "no dates"))); });
+    }
+    sec("Skills");
+    body.appendChild(line([r.skills.count + " skill(s) listed in the PDF" + (r.skills.list.length ? ": " + r.skills.list.join(", ") : "") + ". (Your PDF may show only your top skills.)"]));
+    body.appendChild(line(["Confirmed in your record and also on LinkedIn: ", r.skills.matched.length ? r.skills.matched.join(", ") : A.na()]));
+    body.appendChild(h("p", { class: "small muted", style: "margin:4px 0", text: "Confirmed in your record, not found by that exact name on LinkedIn: " + (r.skills.recordOnly.length ? r.skills.recordOnly.join(", ") : "none") + ". Record skill names come from the BLS list, so LinkedIn may use different words. Add one only if it is true for you." }));
+    sec("What a PDF cannot show");
+    body.appendChild(h("p", { class: "small muted", text: "Your photo, banner, custom URL, recommendations, connections and who sees your profile are not in the PDF. The guide cards below cover them." }));
+    return body;
   }
 
   function liFromRecord(c, fr) {
