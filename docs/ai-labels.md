@@ -33,3 +33,8 @@ Why 60/40 (Raquel): lean pessimistic. The technology is moving fast, and the rea
 
 ## Wording rules
 Never "risk", "safe" or "will be replaced". Use the label names exactly as above.
+
+## Older-code mapping (Dec 13)
+The Index files use O*NET-SOC 2010 codes; the app uses 2019 codes. `scripts/build_ai_labels_all.py` finds each occupation's tasks through O*NET's 2010-to-2019 crosswalk (`scripts/onet-2010-to-2019-crosswalk.csv`). Split or merged older codes pass their tasks to the new occupation (column `mapped_from_older_code`, data only; the app does not flag it). Old "All Other" catch-all codes are never inherited into a different occupation. Brand-new occupations stay Not enough data.
+Where the crosswalk left a previously labelled occupation at Not enough data (3: Environmental Engineers, Teachers and Instructors All Other, Recreational Therapists), the earlier prefix-match label is kept (`scripts/legacy/`, column `kept_earlier_label = yes`) and the Paths table shows an asterisk, explained on Resources (Raquel's call, Dec 13).
+Result: 166 Augment, 104 Replace-leaning, 16 Insulated (so far), 464 Not enough data (286 labelled, was 234).

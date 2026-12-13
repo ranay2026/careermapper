@@ -453,7 +453,8 @@
           h("li", { text: "Augment: AI mostly helps a person do the task." }),
           h("li", { text: "Replace-leaning: AI is mostly used to do the task itself, without a person doing it." }),
           h("li", { text: "Insulated (so far): little AI use seen on these tasks. That does not mean AI cannot do the work." }),
-          h("li", { text: "Not enough data: too few tasks were seen to give a label." })))),
+          h("li", { text: "Not enough data: too few tasks were seen to give a label, or a newer occupation with no task data in the Index." }),
+          h("li", { text: "* after a label: an earlier match of the data. See Resources." })))),
       tile("Skills match (top 3 BLS skills)", h("p", { class: "small", style: "margin:0", text: "Each occupation has 3 top skills (BLS). \"2 of 3 skills match\" means 2 are on your record with an example. \"+1 unverified\" means you listed a skill but have not given an example yet. A skill you have not added is not counted, and it is not a gap. A Gap shows only if you said you lack that skill. The sort order uses these counts." })),
       tile("Good fit?", h("p", { class: "small", style: "margin:0", text: "Your own answer. Yes means you want to consider it. No sets it aside. Leave it blank if unsure. After a Yes, a Choose button appears so you can pick one path. You can change any answer at any time." })));
     guide.appendChild(tiles);
@@ -521,7 +522,7 @@
       var l = CM.labels.aiLabel(data, o.soc);
       if (!l.available) return na();
       var g = CM.AI_GLOSS[l.label] || "";
-      var b = h("button", { type: "button", class: "linkbtn", style: "white-space:nowrap", title: g + " Click for the tasks behind it.", text: l.label, onclick: function () { occPanel(o.soc); } });
+      var b = h("button", { type: "button", class: "linkbtn", style: "white-space:nowrap", title: g + " Click for the tasks behind it.", text: l.label + (l.kept ? "*" : ""), onclick: function () { occPanel(o.soc); } });
       return withGloss && g ? h("span", {}, b, h("div", { class: "small muted", text: g })) : b;
     }
     var t = h("table", { class: "tbl-wide" }, h("caption", { class: "sr", text: "Occupations, BLS 2025 national figures, US growth 2025 to 2035, Florida growth 2024 to 2034" }),
@@ -912,6 +913,7 @@
     b.appendChild(note(CM.NOTES.BLS_EXPOSURE));
     b.appendChild(h("h3", { text: "How AI is used in this work" }));
     b.appendChild(h("p", {}, lab.available ? tag(lab.label) : na(), " ", lab.reason || ""));
+    if (lab.kept) b.appendChild(h("p", { class: "small" }, "* ", lab.keptNote, " See Resources."));
     ["Mostly automation", "Mostly augmentation", "Seen but unclassified", "Not seen"].forEach(function (k) {
       var l = tasks[k] || [];
       b.appendChild(h("details", {}, h("summary", { text: k + " (" + l.length + ")" }), h("ul", {}, l.map(function (t) { return h("li", { text: t }); }))));

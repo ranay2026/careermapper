@@ -420,11 +420,21 @@ const data = built.data;
     const L = data.labels; assert.strictEqual(Object.keys(L).length, 750);
     const allowed = ['Augment', 'Replace-leaning', 'Insulated (so far)', 'Not enough data'];
     data.occupations.forEach(o => { assert(allowed.includes(L[o.soc].label), o.soc); assert(L[o.soc].label_reason, o.soc); });
-    assert.strictEqual(L['13-1071'].label, 'Replace-leaning'); assert.strictEqual(L['11-3111'].label, 'Augment'); assert.strictEqual(L['15-2051'].label, 'Not enough data');
+    assert.strictEqual(L['13-1071'].label, 'Replace-leaning'); assert.strictEqual(L['11-3111'].label, 'Augment'); assert.strictEqual(L['13-1082'].label, 'Not enough data'); assert.strictEqual(L['41-3091'].label, 'Not enough data');
     const counts = {}; data.occupations.forEach(o => counts[L[o.soc].label] = (counts[L[o.soc].label] || 0) + 1);
     assert.strictEqual(counts['Augment'] + counts['Replace-leaning'] + counts['Insulated (so far)'] + counts['Not enough data'], 750);
     data.occupations.filter(o => L[o.soc].label !== 'Not enough data').forEach(o => assert(Number(L[o.soc].tasks_classified) >= 3, o.soc));
     assert.strictEqual(CM.labels.aiLabel(data, '15-1252').available, true);
+  });
+  await t('AI labels use the 2010-to-2019 crosswalk: catch-all and brand-new codes are not borrowed; labels lost on the crosswalk are kept and starred', () => {
+    const L = data.labels;
+    const sw = CM.labels.aiLabel(data, '15-1252');
+    assert.notStrictEqual(sw.label, 'Not enough data'); assert.strictEqual(sw.kept, false);
+    ['17-2081', '25-3099', '29-1125'].forEach(k => { const l = CM.labels.aiLabel(data, k); assert.strictEqual(l.kept, true, k); assert.notStrictEqual(l.label, 'Not enough data', k); assert(l.keptNote, k); });
+    assert.strictEqual(CM.labels.aiLabel(data, '11-3111').kept, false);
+    assert.strictEqual(L['13-1082'].onet_codes_used, '', 'Project Management Specialists would only borrow from All Other catch-all codes');
+        data.occupations.forEach(o => { const r = L[o.soc]; if (r.mapped_from_older_code === 'yes' || r.kept_earlier_label === 'yes') assert(r.crosswalk_note, o.soc); assert(!/\brisk\b|score/i.test(r.label_reason + r.crosswalk_note), o.soc); });
+    const n = data.occupations.filter(o => L[o.soc].label !== 'Not enough data').length; assert.strictEqual(n, 286);
   });
 
   await t('expanded data: every occupation joins Florida + BLS + 3 skills; sources and related links are sane', () => {

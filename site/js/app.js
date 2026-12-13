@@ -376,7 +376,7 @@
           h("dt", { text: "South Florida median pay (BLS OEWS May 2025)" }), h("dd", { text: o.local ? money(o.local.median) : CM.NA }),
           h("dt", { text: "US growth 2025-35" }), h("dd", {}, o.growthPct === null ? na() : [o.growthPct + "% ", o.growing ? tag("Growing", "grow") : null]),
           h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
-          h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? [tag(lab.label), h("div", { class: "small muted", text: CM.AI_GLOSS[lab.label] || "" })] : na())),
+          h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? [tag(lab.label + (lab.kept ? "*" : "")), h("div", { class: "small muted", text: CM.AI_GLOSS[lab.label] || "" })] : na())),
         h("div", { class: "small muted", text: "Your match to the top 3 BLS skills" }),
         h("div", {}, tag(c.shown + " of " + (c.shown + c.partly + c.gap + c.not_asked) + " skills match", "shown"), c.partly ? tag("+" + c.partly + " unverified", "partly") : null, c.gap ? tag(c.gap + " Gap", "gap") : null, c.not_asked ? tag(c.not_asked + " not added yet") : null),
         sourcesToggle([CM.NOTES.BLS_EXPOSURE, CM.NOTES.AI_LABEL, CM.NOTES.LOCAL_PRICES]));
@@ -1245,10 +1245,14 @@
       h("tbody", {}, [
         ["BLS Employment Projections 2025-35 (Tables 1.2, 6.2, 6.5)", "Pay, growth, openings, top 3 skills, all-occupations " + (d.baseline === null ? CM.NA : d.baseline + "%"), "2025-35, released Aug 27, 2026", "Public domain, cite BLS."],
         ["BEA Regional Price Parities, all items, metro", "Price parity " + (rpp === null ? CM.NA : rpp) + " (" + (d.rppYear || "2025") + ", whole metro)", "Read through FRED series RPPALL33100 on Dec 12, 2026; to be confirmed against BEA's table.", "Public data, cite BEA."],
-        ["Anthropic Economic Index", "AI use labels and task lists", "Release 2025-03-27 (tasks 2025-02-10)", "CC-BY."],
+        ["Anthropic Economic Index", "AI use labels and task lists. Index data uses 2010 O*NET codes, linked to current codes with the O*NET 2010-to-2019 crosswalk.", "Release 2025-03-27 (tasks 2025-02-10)", "CC-BY. O*NET crosswalk: CC BY 4.0."],
         ["Anthropic Economic Index", "Context only, global (Claude.ai)", "Release 2026-06-26 (April and May 2026)", "CC-BY."]
       ].map(function (r) { return h("tr", {}, r.map(function (c, i) { return h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null, text: c }); })); })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Data sources" }), h("div", { class: "scroll" }, tbl)));
+    app.appendChild(h("div", { class: "card" }, h("h2", { text: "How the AI use labels were built" }),
+      h("p", { text: "The Anthropic Economic Index lists tasks under 2010 O*NET occupation codes. This app uses the newer 2019 codes. We linked the two with O*NET's own 2010-to-2019 crosswalk file, so each occupation gets the tasks of the older code or codes it came from, including when one older code was split into several or several were combined. Old catch-all \"All Other\" codes are never borrowed. Occupations that are brand new, with no older tasks, show Not enough data." }),
+      h("p", { text: "The labels use the same rules as before: fewer than 3 classified tasks is Not enough data; AI use seen on under 15% of tasks is Insulated (so far); an average automation share of 40% or more is Replace-leaning; everything else is Augment. They show how people used Claude, not a prediction about jobs." }),
+      h("p", { text: "An asterisk (*) on a label in the Paths table means the crosswalk match had too little data for that occupation, so it keeps the label from our earlier match, which grouped tasks by code prefix. That earlier match can include tasks from closely related occupations." })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Not loaded in version 1" }),
       h("ul", {}, ["Local South Florida wages", "State outlook", "Live job postings"].map(function (x) { return h("li", { text: x }); }))));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Area" }),
