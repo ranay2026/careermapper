@@ -155,7 +155,7 @@
   App.loadFile = loadFile; App.fileButton = fileButton;
 
   /* ---------- shell and router ---------- */
-  var TABS = [["home", "Home"], ["record", "My Record"], ["map", "Skills Map"], ["paths", "Paths"], ["linkedin", "LinkedIn"], ["resources", "Resources"]];
+  var TABS = [["home", "Home"], ["record", "My Record"], ["map", "Skills Map"], ["paths", "Paths"], ["pay", "Pay"], ["linkedin", "LinkedIn"], ["resources", "Resources"]];
   function route() { var m = (location.hash || "").match(/^#\/([a-z]+)/); return m ? m[1] : ""; }
   function go(r) { if (route() === r) render(); else location.hash = "#/" + r; }
   App.go = go;
@@ -392,6 +392,9 @@
         : h("p", { text: "All three top skills for this path have some evidence recorded." });
     }
     grid.appendChild(panel("Next steps", "record", nb));
+
+    /* 6a Pay */
+    grid.appendChild(panel("Pay", "pay", App.payTile()));
 
     /* 6b LinkedIn guide */
     var li = CM.linkedin.summary(rec);
