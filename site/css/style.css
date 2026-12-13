@@ -170,3 +170,6 @@ progress{width:100%;height:14px}
 .li-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 @media (max-width:860px){.li-grid{grid-template-columns:1fr}}
 .li-grid>*{min-width:0}
+
+.steplink{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-style:dotted}
+.steplink:hover,.steplink:focus-visible{text-decoration-style:solid;color:var(--brand)}

@@ -188,6 +188,7 @@
     document.getElementById("overlay").textContent = "";
     if (!App.data) return;
     var r = route();
+    if (r !== "interview" && App.iv) App.iv.editJobId = null;
     if (!App.rec) {
       var id = CM.storage.getActive();
       App.rec = id ? CM.storage.get(id) : null;
@@ -566,11 +567,17 @@
     return card;
   }
 
+  function editJobFromRail(j) {
+    var iv = App.iv;
+    iv.editJobId = j.id; iv.stage = null; iv.stageForJob = j.id; iv.jobStage = "part"; iv.part[j.id] = jobParts(j)[0];
+    render();
+  }
+
   function interview(app) {
     var rec = App.rec, iv = App.iv;
     app.appendChild(h("h1", { text: "Interview" }));
     app.appendChild(h("p", { class: "sub", text: "A guided interview, one part at a time. Every question can be skipped, you can go back to any part, and you confirm a summary after each job." }));
-    var job = currentJob();
+    var job = iv.editJobId ? (jobById(iv.editJobId) || currentJob()) : currentJob();
     var stage = ivStage(job);
     if (job && stage === "part" && !firstOpenPart(job) && !iv.part[job.id]) { stage = "summary"; iv.stageForJob = job.id; iv.jobStage = "summary"; }
     var q = null;
@@ -584,8 +591,12 @@
       h("div", { class: "card" }, h("h2", { text: "Progress" }),
         h("p", { class: "small only-phone", text: "Step " + Math.min(nowIdx + 1, steps.length) + " of " + steps.length + ": " + steps[Math.min(nowIdx, steps.length - 1)] }),
         h("ol", { class: "steps tbl-wide" }, steps.map(function (s, i) {
-          return h("li", { class: i < nowIdx ? "done" : i === nowIdx ? "now" : "" }, h("span", { class: "sr", text: i < nowIdx ? "done: " : i === nowIdx ? "now: " : "" }), s);
-        }))),
+          /* a job step is a button once the job has any answers: click to reopen it and edit */
+          var j = i >= 2 && i < 2 + jobs.length ? jobs[i - 2] : null, canEdit = j && jobCounts(j).total && (j.confirmed || i !== nowIdx);
+          var label = canEdit ? h("button", { type: "button", class: "steplink", onclick: function () { editJobFromRail(j); }, title: "Reopen this job to edit your answers" }, s) : s;
+          return h("li", { class: i < nowIdx ? "done" : i === nowIdx ? "now" : "" }, h("span", { class: "sr", text: i < nowIdx ? "done: " : i === nowIdx ? "now: " : "" }), label);
+        })),
+        jobs.some(function (j) { return j.confirmed; }) ? h("p", { class: "small muted", text: "Click a finished job to edit its answers." }) : null),
       detailCard(), mapCard(),
       h("details", { class: "card" }, h("summary", { text: "Parking lot" }),
         h("p", { class: "small muted", text: "Off-topic or later-stage remarks wait here." }),
@@ -923,11 +934,14 @@
     if (!cand.length) area.appendChild(h("p", { text: "Nothing was provided for this job yet. You can confirm it as it is and add more later." }));
     area.appendChild(h("p", { class: "small muted", text: "Your words only. No title, pay or skill was added." }));
     area.appendChild(h("div", { class: "row" },
-      btn("Confirm", "", function () {
+      btn(job.confirmed ? "Save changes" : "Confirm", "", function () {
         App.editRec(function (r) { cand.forEach(function (c, i) { if (inputs[i].value !== c[1]) c[2](r, inputs[i].value); }); });
-        if (!App.apply(CM.record.confirmJob(App.rec, job.id))) return;
-        say("You", "Confirmed.");
-        toast("Job locked in: " + (job.title || "Untitled") + ". Next, tick the skills you showed.");
+        if (job.confirmed) { toast("Changes saved for " + (job.title || "Untitled") + ". Check for new skills, or skip."); }
+        else {
+          if (!App.apply(CM.record.confirmJob(App.rec, job.id))) return;
+          say("You", "Confirmed.");
+          toast("Job locked in: " + (job.title || "Untitled") + ". Next, tick the skills you showed.");
+        }
         App.iv.lastAsked = null; jobStage(jobById(job.id), "skills");
       }),
       btn("Correct something", "ghost", function () { if (inputs[0]) inputs[0].focus(); }),
@@ -951,7 +965,7 @@
     job = jobById(App.iv.stageForJob);
     askOnce(job.id + "skills", "These skills are drawn only from what you told me.");
     var items = jobSkillItems(job);
-    skillsCheck(area, items, function () { App.iv.lastAsked = null; App.iv.stage = null; App.iv.stageForJob = null; gapThen(); });
+    skillsCheck(area, items, function () { App.iv.lastAsked = null; App.iv.stage = null; App.iv.stageForJob = null; App.iv.editJobId = null; gapThen(); });
   };
   function gapThen() { if (gapSocs().length && CM.record.gapQuestions(App.rec, App.data, gapSocs()).filter(skipFilter).length) App.iv.stage = "gaps"; render(); }
   function skipFilter(s) { return App.iv.skippedGaps.indexOf(s) < 0; }
