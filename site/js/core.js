@@ -1072,6 +1072,9 @@
   ];
   CM.PAY_COMPONENTS = ['base', 'supplemental', 'health_employer', 'retirement_match', 'other_employer'];
   CM.PAY_PRESETS = [0, 5, 10, 15, 20];
+  /* Verified by reading the BLS release page (image PDF): News release 26-1656-ATL, Nov 3, 2026. Private industry, 12 months ending Sept 2026, Miami-Port St. Lucie-Fort Lauderdale CSA. A cost-change index, not a pay level. */
+  CM.PAY_ECI = { area: 'Miami-Port St. Lucie-Fort Lauderdale', period: '12 months ending September 2026', compensationPct: 3.5, wagesPct: 3.4, usWagesPct: 3.1, priorYearCompensationPct: 5.7,
+    source: 'BLS Employment Cost Index, Southeast Information Office news release 26-1656-ATL, November 3, 2026' };
   var PAY_MAX = 100000000;
   function payNum(v, max) { var n = util.toNum(v); return n !== null && n >= 0 && n <= (max || PAY_MAX) ? Math.round(n * 100) / 100 : null; }
   function payBlock(o, withLeave) {

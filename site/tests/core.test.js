@@ -517,6 +517,7 @@ const data = built.data;
     const mr = CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'marcus-example.json'), 'utf8'))).record.pay;
     assert.strictEqual(CM.pay.history(mr).length, 0);
   });
+  await t('Pay: ECI reference is sourced', () => { assert.strictEqual(CM.PAY_ECI.wagesPct, 3.4); assert.strictEqual(CM.PAY_ECI.compensationPct, 3.5); assert(/26-1656-ATL/.test(CM.PAY_ECI.source)); });
   await t('Pay: scripts hold no law claims and never state the floor', () => {
     const p = CM.sanitizePay({ current: { base: 80000, supplemental: 4000, health_employer: 6000, retirement_match: 3200, other_employer: 0, you_pay: 2400 }, offer: { assume_same: true }, increase_pct: 10 });
     const floor = String(CM.pay.solve(p, 0).base), target = CM.pay.targetTotal(p, 10);
