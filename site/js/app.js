@@ -215,6 +215,7 @@
     if (!r || (r === "picker" && false)) r = App.rec ? "home" : "picker";
     renderShell(r);
     var y = window.scrollY;
+    stopDictating();
     app.textContent = "";
     var fn = { picker: picker, home: home, interview: interview, resources: resources }[r] || App.screens[r];
     if (!fn) { r = App.rec ? "home" : "picker"; fn = r === "home" ? home : picker; }
@@ -223,6 +224,57 @@
     window.scrollTo(0, y);
   }
   App.render = render;
+
+  /* ---------- Dictation: optional mic button on interview answer boxes ----------
+     Uses the browser's own speech-to-text where it exists (Chrome, Edge, Safari). The words land in the box as editable text,
+     fire the normal input event (so autosave works) and nothing is saved until the person presses Save. The button is not drawn
+     when the browser has no speech recognition. */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var dictating = null;
+  function stopDictating() { if (dictating) { try { dictating.rec.stop(); } catch (e) {} dictating = null; } }
+  function addDictation(ta) {
+    if (!SR || ta.dataset.dict) return;
+    ta.dataset.dict = "1";
+    var status = h("span", { class: "small muted", role: "status" });
+    var b = h("button", { type: "button", class: "btn quiet sm", "aria-pressed": "false", text: "Dictate" });
+    var row = h("div", { class: "row dictate", style: "margin:4px 8px 4px 0;display:inline-flex;vertical-align:middle" }, b, status);
+    ta.parentNode.insertBefore(row, ta.nextSibling);
+    function reset() { b.setAttribute("aria-pressed", "false"); b.textContent = "Dictate"; b.classList.remove("rec"); }
+    b.addEventListener("click", function () {
+      if (dictating && dictating.btn === b) { stopDictating(); return; }
+      stopDictating();
+      var rec = new SR(); rec.lang = (navigator.language || "en-US"); rec.continuous = true; rec.interimResults = true;
+      var interimEl = status, base = ta.value;
+      rec.onresult = function (ev) {
+        var fin = "", interim = "";
+        for (var i = ev.resultIndex; i < ev.results.length; i++) { var t = ev.results[i][0].transcript; if (ev.results[i].isFinal) fin += t; else interim += t; }
+        if (fin) {
+          var cur = ta.value; ta.value = cur + (cur && !/\s$/.test(cur) ? " " : "") + fin.trim();
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        interimEl.textContent = interim ? "Hearing: " + interim : "Listening. Edit the text any time. Nothing is saved until you press Save.";
+      };
+      rec.onerror = function (ev) {
+        var m = ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "The microphone is blocked. Allow it in your browser, or type instead."
+          : ev.error === "no-speech" ? "Did not hear anything. Press Dictate to try again."
+          : ev.error === "network" ? "Dictation needs an internet connection. You can type instead." : "Dictation stopped. You can type instead.";
+        status.textContent = m;
+      };
+      rec.onend = function () { reset(); if (dictating && dictating.btn === b) dictating = null; if (/^(Listening|Hearing)/.test(status.textContent)) status.textContent = ""; };
+      try { rec.start(); } catch (e) { status.textContent = "Dictation could not start. You can type instead."; return; }
+      dictating = { rec: rec, btn: b };
+      b.setAttribute("aria-pressed", "true"); b.textContent = "Stop dictating"; b.classList.add("rec");
+      status.textContent = "Listening. Your browser's speech service hears the audio. Edit the text any time. Nothing is saved until you press Save.";
+    });
+  }
+  if (SR) {
+    new MutationObserver(function () {
+      var r = route(); if (r !== "interview" && r !== "record") return;
+      var ts = document.querySelectorAll("#app textarea:not([data-dict])");
+      for (var i = 0; i < ts.length; i++) addDictation(ts[i]);
+    }).observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
+    window.addEventListener("hashchange", stopDictating);
+  }
   window.addEventListener("hashchange", function () { window.scrollTo(0, 0); render(); });
 
   /* ---------- 2.1 Profile picker ---------- */

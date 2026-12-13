@@ -198,3 +198,5 @@ td select{min-width:15em}
 }
 /* Phone tab bar: the right edge fades while more tabs are off screen, so it reads as scrollable. */
 nav.tabs.more{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+
+.dictate .btn.rec{background:#fff3f0;border-color:#c0392b;color:#8e2417}
