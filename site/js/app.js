@@ -218,6 +218,24 @@
     var list = CM.storage.list();
     app.appendChild(h("h1", { text: "Who's using Career Mapper?" }));
     app.appendChild(h("p", { class: "sub", text: "Start your own profile, or open one you made earlier." }));
+    app.appendChild(h("section", { class: "card howto", "aria-label": "How Career Mapper works" },
+      h("div", {}, h("h2", { text: "How it works" }),
+        h("ol", { class: "plain-ol" },
+          h("li", { text: "Make a profile. A name is all it needs." }),
+          h("li", { text: "Interview: tell it about each job. Skip anything you like." }),
+          h("li", { text: "My Record: check what you said and confirm your skills." }),
+          h("li", { text: "Skills Map: see your skills, each backed by your own words." }),
+          h("li", { text: "Paths: compare 15 occupations and choose one. Home shows next steps." }))),
+      h("div", {}, h("h2", { text: "Save and come back another day" }),
+        h("ul", { class: "plain" },
+          h("li", { text: "Every change saves automatically in this browser." }),
+          h("li", { text: "To keep a copy, open Home and press Download. It saves a file." }),
+          h("li", { text: "Next time, press Load from file below and pick that file." }))),
+      h("div", {}, h("h2", { text: "If you close the browser" }),
+        h("ul", { class: "plain" },
+          h("li", { text: "Your profile stays in this browser when you close the tab or window." }),
+          h("li", { text: "It is gone if you use a private window, clear site data, or switch to another browser or computer." }),
+          h("li", { text: "So download a copy before you stop for the day." })))));
     var err = h("div", { class: "err", role: "alert" });
     var inp = h("input", { type: "text", id: "newname", maxlength: "60", autocomplete: "off" });
     var create = function () {
