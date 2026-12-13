@@ -540,7 +540,7 @@
     function linkLine(o) {
       var l = rel && rel.score[o.soc] && rel.score[o.soc].link;
       if (!l) return null;
-      return h("div", { class: "small muted", text: (l.kind === "own" ? "Matches your past job: " : "O*NET links this to your past job: ") + l.from.join(", ") + (l.kind === "Supplemental" ? " (looser link)" : "") });
+      return h("div", { class: "small muted", style: "text-transform:none;font-weight:400;letter-spacing:0", text: (l.kind === "own" ? "Matches your past job: " : "O*NET links this to your past job: ") + l.from.join(", ") + (l.kind === "Supplemental" ? " (looser link)" : "") });
     }
     var t = h("table", { class: "tbl-wide" }, h("caption", { class: "sr", text: "Occupations, BLS 2025 national figures, US growth 2025 to 2035, Florida growth 2024 to 2034" }),
       h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "South Florida median pay (OEWS May 2025)", "US growth 2025-35", "Florida growth 2024-34 (openings a year)", "AI exposure (BLS)", "AI use label", "Skills match (top 3 BLS skills)", "Good fit?"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
