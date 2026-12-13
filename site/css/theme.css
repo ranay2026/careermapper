@@ -1,0 +1,22 @@
+/* Inspo theme: warm cream + deep teal. Colour-only override, no layout change. */
+:root{--bg:#fbf6ee;--surface:#fffdf9;--ink:#26262a;--muted:#5a5a5e;--line:#e6dccb;
+ --brand:#55683A;--brand-dark:#2f3b1f;--brand-soft:#e9eedb;--radius:14px}
+html,body{font-family:"Avenir Next","Nunito","Segoe UI",system-ui,sans-serif}
+h1,h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.2px}
+header.top{background:#fffdf9;color:var(--ink);border-bottom:1px solid var(--line)}
+header.top .logo{font-family:Georgia,serif;font-size:20px;color:var(--brand);display:flex;align-items:center;gap:10px}
+header.top .logo::before{content:"";width:26px;height:26px;border-radius:8px;background:var(--brand);box-shadow:inset 0 0 0 7px var(--brand),inset 0 0 0 20px var(--brand);background-image:radial-gradient(circle at 70% 30%,#b8862b 0 4px,transparent 5px)}
+.who button{color:var(--brand)}
+.card{box-shadow:0 1px 2px rgba(60,40,10,.05),0 6px 18px rgba(60,40,10,.05)}
+.btn{border-radius:999px;padding:9px 20px}
+nav.tabs{background:#fffdf9}
+.pill.sample{background:#f5ead0;color:#5c4300}
+:root{--l1:#d5deb9;--l2:#8a9e63;--l3:#55683A}
+.tag.shown{background:#e9eedb;border-color:#b3c08c}
+.msg.user{border-color:#c9d5ad}
+header.top .logo::before{background-image:radial-gradient(circle at 70% 30%,#b8862b 0 4px,transparent 5px)}
+.bar-track span{background:#55683A}.bar-track{background:#e8e2d3}
+header.top .logo{font-family:"Trebuchet MS","Segoe UI",sans-serif;font-weight:700;font-size:21px;color:#55683A;text-transform:none}
+header.top .logo::before{width:30px;height:32px;border-radius:0;box-shadow:none;background:url(../img/logo-5-mark.svg) center/contain no-repeat}
+header.top .logo{text-decoration:none}
+header.top .logo .l1{color:#26262a}
