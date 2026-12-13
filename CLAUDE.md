@@ -2,6 +2,8 @@
 
 Career Mapper is a web app where a person builds a record of their work history, sees their skills as a clickable map, and compares career paths against market data. **Version 1 has no AI inside the app, except one optional "Suggest a follow-up question" button (Netlify function, key in a Netlify environment variable; it hides if there is no key).** The AI team below builds it. Class assignment: build any app with your own AI agent team, deployed on Netlify (due Dec 14, 2026).
 
+**Dec 13 addition:** an optional "Ask the interviewer (AI)" box on each interview part (`netlify/functions/interviewer.js`, same key). It only proposes wording; the person clicks to use it and presses Save. Demo-period feature, can be switched off by removing the key.
+
 ## Read first
 1. `docs/project-brief.md` (what to build), then `docs/updates-dec12.md` (it wins where they differ).
 2. `docs/test-cases.md` (done = these pass), `docs/guardrails.md`, `docs/career-record.md`, `docs/profiles.md`, `docs/screens.md`.
