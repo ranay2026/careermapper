@@ -427,6 +427,51 @@ const data = built.data;
     assert.strictEqual(back.record.suggestions.length, 0);
   });
 
+
+  await t('LinkedIn guide: statuses save, survive export and load, unknown cards are dropped', () => {
+    const r0 = CM.record.newRecord('Test Person');
+    assert.strictEqual(CM.linkedin.status(r0, 'headline'), 'todo');
+    const a = CM.record.setLinkedInStatus(r0, 'headline', 'done');
+    assert(a.ok); assert.strictEqual(CM.linkedin.status(a.record, 'headline'), 'done');
+    assert(a.record.activity[0].action.includes('Headline'));
+    const b = CM.record.setLinkedInStatus(a.record, 'headline', 'skip');
+    assert.strictEqual(b.record.linkedin.length, 1); assert.strictEqual(CM.linkedin.status(b.record, 'headline'), 'skip');
+    assert(!CM.record.setLinkedInStatus(r0, 'nope', 'done').ok);
+    assert(!CM.record.setLinkedInStatus(r0, 'headline', 'maybe').ok);
+    const raw = JSON.parse(JSON.stringify(b.record));
+    raw.linkedin.push({ card: 'bogus', status: 'done' }, { card: 'about', status: 'weird' }, { card: 'headline', status: 'done' });
+    const v = CM.record.validate(raw);
+    assert(v.ok); assert.deepStrictEqual(v.record.linkedin, [{ card: 'headline', status: 'skip' }]);
+    const be = memBackend(), st = CM.makeStorage(be);
+    st.save(b.record);
+    const out = st.exportJSON(b.record);
+    const back = CM.record.validate(JSON.parse(out.text || out.json || out.content || JSON.stringify(b.record)));
+    assert.strictEqual(CM.linkedin.status(back.record, 'headline'), 'skip');
+    assert.strictEqual(CM.linkedin.status(st.get(b.record.profile.id), 'headline'), 'skip');
+    const s = CM.linkedin.summary(b.record);
+    assert.strictEqual(s.total, CM.LINKEDIN_CARDS.length); assert.strictEqual(s.skip, 1); assert.strictEqual(s.todo, s.total - 1);
+    assert.strictEqual(CM.record.setLinkedInStatus(b.record, 'headline', 'new').record.linkedin.length, 0);
+  });
+  await t('LinkedIn guide: record-fed content uses only confirmed entries and never invents', () => {
+    const empty = CM.linkedin.fromRecord(CM.record.newRecord('Empty'), data);
+    assert.strictEqual(empty.example, null); assert.strictEqual(empty.headlineDraft, ''); assert.deepStrictEqual(empty.allSkills, []);
+    ['jordan-sample', 'priya-placeholder', 'marcus-example'].forEach(n => {
+      const rec = CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', n + '.json'), 'utf8'))).record;
+      assert(rec.linkedin.length >= 5, n);
+      const fr = CM.linkedin.fromRecord(rec, data);
+      const conf = rec.skills.filter(s => s.confirmed).map(s => s.name);
+      fr.allSkills.forEach(k => assert(conf.includes(k), k));
+      fr.topSkills.forEach(k => assert(fr.allSkills.includes(k)));
+      if (fr.example) {
+        assert(fr.example.result && fr.example.my_part);
+        const ex = rec.jobs.reduce((acc, j) => acc.concat(j.accomplishments), []).find(a => a.result === fr.example.result);
+        assert(ex, 'example text comes from the record');
+        fr.example.skills.forEach(k => assert(conf.includes(k), k));
+      }
+      assert(fr.path, n + ' has chosen path');
+    });
+  });
+
   console.log(failed ? `${failed} FAILED, ${pass} passed` : `All ${pass} checks passed`);
   process.exit(failed ? 1 : 0);
 })();

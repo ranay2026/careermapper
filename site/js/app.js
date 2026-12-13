@@ -155,7 +155,7 @@
   App.loadFile = loadFile; App.fileButton = fileButton;
 
   /* ---------- shell and router ---------- */
-  var TABS = [["home", "Home"], ["record", "My Record"], ["map", "Skills Map"], ["paths", "Paths"], ["resources", "Resources"]];
+  var TABS = [["home", "Home"], ["record", "My Record"], ["map", "Skills Map"], ["paths", "Paths"], ["linkedin", "LinkedIn"], ["resources", "Resources"]];
   function route() { var m = (location.hash || "").match(/^#\/([a-z]+)/); return m ? m[1] : ""; }
   function go(r) { if (route() === r) render(); else location.hash = "#/" + r; }
   App.go = go;
@@ -392,6 +392,15 @@
         : h("p", { text: "All three top skills for this path have some evidence recorded." });
     }
     grid.appendChild(panel("Next steps", "record", nb));
+
+    /* 6b LinkedIn guide */
+    var li = CM.linkedin.summary(rec);
+    var lpct = Math.round(100 * li.done / li.total);
+    grid.appendChild(panel("LinkedIn profile guide", "linkedin", h("div", {},
+      h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(lpct), "aria-valuetext": li.done + " of " + li.total + " cards done" }, h("div", { style: "width:" + lpct + "%" })),
+      h("p", { text: li.done + " of " + li.total + " cards done, " + li.skip + " skipped." }),
+      h("div", {}, CM.LINKEDIN_LEVELS.map(function (lv) { return tag(lv.title + " " + li.levels[lv.id].done + "/" + li.levels[lv.id].total); })),
+      h("p", { style: "margin-top:8px" }, btn("Open the guide", "ghost sm", function () { go("linkedin"); })))));
 
     /* 7 Recent activity */
     var acts = (rec.activity || []).slice(0, 5);

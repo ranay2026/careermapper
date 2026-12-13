@@ -511,6 +511,102 @@
   A.newPathBody = newPathBody;
   function newPathCard() { return h("div", { class: "card" }, h("h2", { text: "None of these fit yet? Find a new path" }), newPathBody()); }
 
+
+  /* ===================== LinkedIn profile guide ===================== */
+  /* Static how-to cards plus, where the record has it, the user's own confirmed entries. Nothing is sent anywhere and nothing is read from LinkedIn. */
+  S.linkedin = function (app) {
+    var rec = A.rec, data = A.data, fr = CM.linkedin.fromRecord(rec, data), sum = CM.linkedin.summary(rec);
+    app.appendChild(h("h1", { text: "LinkedIn profile guide" }));
+    app.appendChild(h("p", { class: "sub", text: "Cards for parts of a LinkedIn profile you may not know about. Each says what it is, why it matters for your path, and how to do it. You do the editing on LinkedIn." }));
+    app.appendChild(h("div", { class: "card" },
+      h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(100 * sum.done / sum.total)), "aria-valuetext": sum.done + " of " + sum.total + " done" }, h("div", { style: "width:" + Math.round(100 * sum.done / sum.total) + "%" })),
+      h("p", { style: "margin:4px 0 0" }, h("strong", { text: sum.done + " of " + sum.total + " done" }), ", " + sum.todo + " to do, " + sum.skip + " skipped. Your marks save with your record, so they come back when you download and load the file."),
+      h("p", { class: "small muted", style: "margin:6px 0 0", text: fr.path ? "Your chosen path: " + fr.path + "." : "You have not chosen a path yet. Cards use the words 'your path' until you do (see Paths)." })));
+    app.appendChild(note("This guide does not connect to LinkedIn, read your profile or send anything out. Cards only draw on what you confirmed in your own record, and never add skills or experience you did not give. LinkedIn changes its menus often, so names here may differ a little from what you see."));
+    CM.LINKEDIN_LEVELS.forEach(function (lv) {
+      app.appendChild(h("h2", { style: "margin-top:20px", text: lv.title + " (" + sum.levels[lv.id].done + " of " + sum.levels[lv.id].total + " done)" }));
+      app.appendChild(h("p", { class: "sub", style: "margin-bottom:10px", text: lv.blurb }));
+      var grid = h("div", { class: "li-grid" });
+      CM.LINKEDIN_CARDS.filter(function (c) { return c.level === lv.id; }).forEach(function (c) { grid.appendChild(liCard(c, fr)); });
+      app.appendChild(grid);
+    });
+  };
+
+  function liSetStatus(c, status) { if (A.apply(CM.record.setLinkedInStatus(A.rec, c.id, status))) A.render(); }
+
+  function liCard(c, fr) {
+    var st = CM.linkedin.status(A.rec, c.id);
+    var card = h("section", { class: "card li-card li-" + st, "aria-label": c.title });
+    card.appendChild(h("div", { class: "row between" }, h("h3", { text: c.title }),
+      h("div", { class: "row", role: "group", "aria-label": "Status for " + c.title },
+        [["todo", "To do"], ["done", "Done"], ["skip", "Skip"]].map(function (p) {
+          return btn(p[1], "chip", function () { liSetStatus(c, p[0]); }, { "aria-pressed": String(st === p[0]), "aria-label": p[1] + ": " + c.title });
+        }))));
+    card.appendChild(h("p", {}, h("strong", { text: "What it is. " }), c.what));
+    card.appendChild(h("p", {}, h("strong", { text: "Why it matters" + (fr.path ? " for " + fr.path : " for your path") + ". " }), c.why));
+    card.appendChild(h("details", {}, h("summary", { text: "How to do it" }), h("ol", {}, c.how.map(function (t) { return h("li", { text: t }); }))));
+    var rf = liFromRecord(c, fr);
+    if (rf) card.appendChild(rf);
+    return card;
+  }
+
+  function liBox(title, kids) { return h("div", { class: "li-rec" }, h("div", { class: "small muted", text: title }), kids); }
+  function liEmpty(text, label, tab) { return h("div", { class: "li-rec" }, h("div", { class: "small muted", text: "From your record" }), h("p", { class: "muted", style: "margin:4px 0", text: text }), label ? btn(label, "ghost sm", function () { A.go(tab); }) : null); }
+  function liNotThin(t) { return String(t || "").replace(/^thin:\s*/i, ""); }
+  function liCopy(text) {
+    return btn("Copy", "quiet sm", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { A.toast("Copied."); }, function () { A.toast("Could not copy. Select the text and copy it yourself."); });
+      else A.toast("Could not copy. Select the text and copy it yourself.");
+    });
+  }
+
+  function liFromRecord(c, fr) {
+    switch (c.use) {
+      case "headline":
+        if (!fr.latest && !fr.topSkills.length) return liEmpty("Nothing to draw on yet. Confirm a job and a skill in My Record.", "Open My Record", "record");
+        return liBox("From your record: building blocks, not a finished headline", h("div", {},
+          h("p", { style: "margin:4px 0" }, "Latest confirmed job title: ", fr.latest ? h("strong", { text: liNotThin(fr.latest.title) }) : A.na()),
+          h("p", { style: "margin:4px 0" }, "Top confirmed skills: ", fr.topSkills.length ? fr.topSkills.join(", ") : A.na()),
+          fr.path ? h("p", { style: "margin:4px 0" }, "Chosen path: ", fr.path) : null,
+          fr.headlineDraft ? h("div", { class: "row", style: "margin-top:6px" }, h("span", { class: "li-draft", text: fr.headlineDraft }), liCopy(fr.headlineDraft)) : null,
+          h("p", { class: "small muted", style: "margin:6px 0 0", text: "A starting point only. Skill names come from the BLS list, so reword them the way you would say them." })));
+      case "about":
+        if (!fr.origin && !fr.patterns) return liEmpty("No origin story or work patterns in your record yet. They come from the goals questions in the interview.", "Open My Record", "record");
+        return liBox("From your record: your own words", h("div", {},
+          fr.origin ? h("p", { class: "quote", style: "margin:4px 0" }, tag("how you started"), " ", fr.origin) : null,
+          fr.patterns ? h("p", { class: "quote", style: "margin:4px 0" }, tag("what you notice"), " ", fr.patterns) : null));
+      case "experience":
+        if (!fr.jobs.length) return liEmpty("No confirmed jobs yet.", "Open the interview", "interview");
+        return liBox("From your record: confirmed jobs and the results you gave", h("ul", { class: "plain" }, fr.jobs.map(function (j) {
+          return h("li", {}, h("strong", { text: liNotThin(j.title) }), " · " + (j.employer || CM.NA) + " · " + ((j.start || j.end) ? (j.start || CM.NA) + " to " + (j.end || CM.NA) : "dates not provided"),
+            j.results.length ? h("div", { class: "small muted", text: "Your result: " + j.results[0] }) : null);
+        })));
+      case "featured":
+        if (!fr.example) return liEmpty("No example with a result behind a confirmed skill yet. Add one in My Record and confirm the skill.", "Open My Record", "record");
+        return liBox("From your record: your strongest example with a result", h("div", {},
+          h("p", { style: "margin:4px 0" }, h("strong", { text: liNotThin(fr.example.job_title) }), " · " + (fr.example.employer || CM.NA)),
+          fr.example.problem ? h("p", { class: "quote", style: "margin:2px 0" }, tag("the situation"), " ", fr.example.problem) : null,
+          h("p", { class: "quote", style: "margin:2px 0" }, tag("what you did"), " ", fr.example.my_part),
+          h("p", { class: "quote", style: "margin:2px 0" }, tag("the result"), " ", fr.example.result),
+          h("p", { class: "small muted", style: "margin:6px 0 0", text: "Backs your confirmed skills: " + fr.example.skills.join(", ") + ". Check it has nothing confidential before sharing." })));
+      case "skills":
+        if (!fr.allSkills.length) return liEmpty("No confirmed skills yet. Confirm skills in My Record.", "Open My Record", "record");
+        return liBox("From your record: skills you confirmed", h("div", {}, fr.allSkills.map(function (n) { return tag(n, "shown"); })));
+      case "opento":
+        return fr.path ? liBox("From your record", h("p", { style: "margin:4px 0" }, "Chosen path: ", h("strong", { text: fr.path }), ". LinkedIn may not use this exact title, so search for the closest titles it offers."))
+          : liEmpty("No chosen path yet.", "Compare paths", "paths");
+      case "network":
+        return fr.path ? liBox("From your record", h("p", { style: "margin:4px 0" }, "Search for: ", h("strong", { text: fr.path }), fr.topSkills.length ? " and, where useful, " + fr.topSkills.join(", ") : ""))
+          : liEmpty("No chosen path yet.", "Compare paths", "paths");
+      case "change":
+        if (!fr.path) return liEmpty("No chosen path yet, so there is nothing to link to.", "Compare paths", "paths");
+        return liBox("From your record", h("div", {},
+          h("p", { style: "margin:4px 0" }, "Latest confirmed job: ", fr.latest ? h("strong", { text: liNotThin(fr.latest.title) }) : A.na(), ". Chosen path: ", h("strong", { text: fr.path }), "."),
+          h("p", { style: "margin:4px 0" }, "Skills you could point to: ", fr.topSkills.length ? fr.topSkills.join(", ") : A.na())));
+      default: return null;
+    }
+  }
+
   /* Occupation panel (drawer) */
   function occPanel(soc) {
     var data = A.data, o = data.bySoc[soc];
