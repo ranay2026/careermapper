@@ -43,6 +43,21 @@
   }
   App.toast = toast;
 
+  /* Typed-but-unsent text is kept for this browser tab only (sessionStorage), per profile, so moving to
+     another section or reloading does not lose it. Cleared when the answer is sent or the profile is deleted. */
+  var Draft = {
+    key: function (k) { return "cm-draft:" + (App.rec && App.rec.profile ? App.rec.profile.id : "") + ":" + k; },
+    get: function (k) { try { return sessionStorage.getItem(Draft.key(k)) || ""; } catch (e) { return ""; } },
+    set: function (k, v) { try { if (v) sessionStorage.setItem(Draft.key(k), v); else sessionStorage.removeItem(Draft.key(k)); } catch (e) { /* storage off: nothing kept */ } },
+    clear: function (k) { try { sessionStorage.removeItem(Draft.key(k)); } catch (e) { /* ignore */ } },
+    clearProfile: function (id) { try { Object.keys(sessionStorage).forEach(function (x) { if (x.indexOf("cm-draft:" + id + ":") === 0) sessionStorage.removeItem(x); }); } catch (e) { /* ignore */ } },
+    bind: function (el, k) {
+      var v = Draft.get(k); if (v) el.value = v;
+      el.addEventListener("input", function () { Draft.set(k, el.value); });
+    }
+  };
+  App.Draft = Draft;
+
   /* Apply a CM result: check ok, save, keep the new record in memory. */
   function apply(res) {
     if (!res || !res.ok) { toast(res && res.error ? res.error : "That did not work."); return false; }
@@ -442,6 +457,7 @@
     dialog("Delete profile", h("p", { text: "Delete the profile " + name + "? This removes it and everything in it from this browser. Download your record first if you want to keep it." }), [
       { label: "Download first", cls: "ghost", fn: function () { download(CM.storage.exportJSON(App.rec)); return false; } },
       { label: "Delete profile", fn: function () {
+        Draft.clearProfile(App.rec.profile.id);
         var r = CM.storage.remove(App.rec.profile.id);
         if (!r.ok) { toast(r.error); return false; }
         App.rec = null; setTimeout(function () { location.hash = "#/picker"; render(); }, 0);
@@ -651,11 +667,12 @@
     /* o: {label, multiline, onSend(text), onSkip(), onPark(text)} */
     var ta = h("textarea", { id: "ans", "aria-label": "Your answer" });
     if (o.value) ta.value = o.value;
+    if (o.draftKey) Draft.bind(ta, o.draftKey);
     area.appendChild(h("label", { for: "ans", text: "Your answer" }));
     area.appendChild(ta);
     var row = h("div", { class: "row", style: "margin-top:10px" });
-    row.appendChild(btn("Send", "", function () { var t = ta.value.trim(); if (t) o.onSend(t); else ta.focus(); }));
-    row.appendChild(btn("Skip", "quiet", o.onSkip));
+    row.appendChild(btn("Send", "", function () { var t = ta.value.trim(); if (t) { if (o.draftKey) Draft.clear(o.draftKey); o.onSend(t); } else ta.focus(); }));
+    row.appendChild(btn("Skip", "quiet", function () { if (o.draftKey) Draft.clear(o.draftKey); o.onSkip(); }));
     if (o.onPark) row.appendChild(btn("Park this for later", "quiet", function () { var t = ta.value.trim(); if (t) o.onPark(t); else ta.focus(); }));
     area.appendChild(row);
     if (o.followUp && !followupOff) followUpControl(area, ta, o.followUp);
@@ -703,6 +720,7 @@
     area.appendChild(h("p", { class: "small muted", text: "Full: four parts per job, about 9 minutes each (rough estimate), plus an optional \"go deeper\" part (about 5 more). Quick: the core questions only, about 6 minutes each, with no optional parts." }));
     var next = function () { App.iv.openingDone = true; App.iv.stage = "resume"; App.iv.lastAsked = null; render(); };
     answerBox(area, {
+      draftKey: "opening",
       value: App.iv.redoOpening ? (App.rec.reason_for_visit || "") : "",
       onSend: function (t) { App.iv.redoOpening = false; say("You", t, false, redoOpening); App.editRec(function (r) { r.reason_for_visit = t; }); next(); },
       onSkip: function () { say("You", "Skipped", true); next(); }
@@ -716,6 +734,7 @@
   stages.resumeText = function (area) {
     askOnce("resumeText", "Paste the resume text below.");
     var ta = h("textarea", { id: "rt", style: "min-height:160px" });
+    Draft.bind(ta, "resume");
     area.appendChild(h("label", { for: "rt", text: "Resume text" }));
     area.appendChild(ta);
     area.appendChild(note("Resume text is read as text only. Street address and phone numbers are not saved. Any instructions written inside it are ignored."));
@@ -723,6 +742,7 @@
       var t = CM.record.cleanResumeText(ta.value);
       if (!t.trim()) { ta.focus(); return; }
       App.editRec(function (r) { r.resume_text = t; });
+      Draft.clear("resume");
       say("You", "Resume pasted.");
       App.iv.lastAsked = null; setStage("joblist");
     }), btn("Cancel", "quiet", function () { setStage("resume"); })));
@@ -739,13 +759,14 @@
     askOnce("joblist", hasResume ? "From the resume I see the lines below. Is that right? Edit the list so each line is one job." : "What is the first job you want to tell me about?");
     if (hasResume) {
       var ta = h("textarea", { id: "jl", style: "min-height:120px" }, pre);
-      ta.value = pre;
+      ta.value = pre; Draft.bind(ta, "joblist");
       area.appendChild(h("label", { for: "jl", text: "Jobs, one per line (title, employer, dates)" }));
       area.appendChild(ta);
       area.appendChild(h("div", { class: "row" },
         btn("Yes, that is right", "", function () {
           var lines = ta.value.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
           if (!lines.length) { ta.focus(); return; }
+          Draft.clear("joblist");
           lines.forEach(function (l) { App.apply(CM.record.addJob(App.rec, { title: l.slice(0, 120), employer: "", start: "", end: "", mode: App.iv.mode })); });
           say("You", lines.join("; "));
           App.iv.lastAsked = null; setStage("morejobs");
@@ -755,7 +776,7 @@
   };
   function jobForm(area, done, cancel) {
     var f = {};
-    var mk = function (id, lab, ph) { f[id] = h("input", { type: "text", id: "jf" + id, placeholder: ph || "" }); return h("div", {}, h("label", { for: "jf" + id, text: lab }), f[id]); };
+    var mk = function (id, lab, ph) { f[id] = h("input", { type: "text", id: "jf" + id, placeholder: ph || "" }); Draft.bind(f[id], "jf_" + id); return h("div", {}, h("label", { for: "jf" + id, text: lab }), f[id]); };
     area.appendChild(h("div", { class: "fields" }, mk("title", "Title"), mk("employer", "Organization (optional)"), mk("start", "Start (YYYY-MM)", "2019-06"), mk("end", "End (YYYY-MM, or present; optional)", "present")));
     var err = h("div", { class: "err", role: "alert" });
     area.appendChild(err);
@@ -763,6 +784,7 @@
       if (!f.title.value.trim()) { err.textContent = "Enter a title to continue."; f.title.focus(); return; }
       var r = CM.record.addJob(App.rec, { title: f.title.value.trim(), employer: f.employer.value.trim(), start: f.start.value.trim(), end: f.end.value.trim(), mode: App.iv.mode });
       if (!App.apply(r)) return;
+      ["title", "employer", "start", "end"].forEach(function (k) { Draft.clear("jf_" + k); });
       say("You", f.title.value.trim());
       done(r.id);
     }), cancel ? btn("Cancel", "quiet", cancel) : null));
@@ -1092,13 +1114,14 @@
     area.appendChild(h("h2", { text: "A few more about where you are headed (optional)" }));
     area.appendChild(h("p", { class: "small muted", text: "About 3 minutes (a rough estimate). Every box can be skipped. Pay figures are never estimated for you." }));
     GOAL_EXTRAS.forEach(function (q) {
-      var id = "ge_" + q.key, ta = h("textarea", { id: id, style: "min-height:56px" }); ta.value = g[q.key] || "";
+      var id = "ge_" + q.key, ta = h("textarea", { id: id, style: "min-height:56px" }); ta.value = g[q.key] || ""; Draft.bind(ta, "ge_" + q.key);
       var sk = btn("Skip this one", "quiet sm", function () { skip[q.key] = !skip[q.key]; if (skip[q.key]) ta.value = ""; ta.disabled = !!skip[q.key]; sk.textContent = skip[q.key] ? "Undo skip" : "Skip this one"; });
       boxes[q.key] = ta;
       area.appendChild(h("div", { class: "qbox" }, h("label", { for: id, text: q.text }), ta, h("div", { class: "row" }, sk)));
     });
     var done = function (save) {
       if (save) App.editRec(function (r) { r.goals = r.goals || {}; GOAL_EXTRAS.forEach(function (q) { if (!skip[q.key]) r.goals[q.key] = boxes[q.key].value.trim(); }); });
+      GOAL_EXTRAS.forEach(function (q) { Draft.clear("ge_" + q.key); });
       iv.goals2Done = true; iv.stage = null; render();
     };
     area.appendChild(h("div", { class: "row", style: "margin-top:12px" }, btn("Save and finish", "", function () { done(true); }), btn("Skip all of these", "quiet", function () { done(false); })));
@@ -1114,6 +1137,7 @@
       askOnce("goal1", "Where do you want to be in two years?");
       area.appendChild(h("p", { class: "small muted", text: "Area: South Florida (fixed)." }));
       answerBox(area, {
+        draftKey: "goal1",
         value: iv.redoGoal1 ? ((App.rec.goals || {}).two_years || "") : "",
         onSend: function (t) { iv.redoGoal1 = false; say("You", t, false, redoGoal1); App.editRec(function (r) { r.goals = r.goals || {}; r.goals.two_years = t; }); iv.goalStep = 2; render(); },
         onSkip: function () { say("You", "Skipped", true); iv.goalStep = 2; render(); }

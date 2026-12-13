@@ -78,10 +78,11 @@
     var box = h("div", { class: "note" });
     box.appendChild(h("p", { text: "Add more to this job. Describe a specific time and your own part." }));
     var ta = h("textarea", { id: "am" + j.id }), out = h("div");
+    A.Draft.bind(ta, "am_" + j.id);
     box.appendChild(h("label", { for: "am" + j.id, text: "What did you do, and what changed?" }));
     box.appendChild(ta);
     box.appendChild(h("div", { class: "row", style: "margin-top:8px" },
-      btn("Suggest skill tags", "", function () { suggest(); }), btn("Cancel", "quiet", function () { S.openAddMore = null; A.render(); })));
+      btn("Suggest skill tags", "", function () { suggest(); }), btn("Cancel", "quiet", function () { A.Draft.clear("am_" + j.id); S.openAddMore = null; A.render(); })));
     box.appendChild(out);
     function suggest() {
       out.textContent = "";
@@ -105,6 +106,7 @@
         ticked.forEach(function (r) {
           A.apply(CM.record.addSkillEvidence(A.rec, { name: r.s.skill, type: "skill", source: "example", jobId: j.id, exampleId: ex.id, quote: text, context: "workplace", level: Number(r.sel.value), confirmed: true }));
         });
+        A.Draft.clear("am_" + j.id);
         A.toast("Saved. The Skills Map and Paths match counts have updated.");
         S.gapAfterAddMore = true; A.render();
       })));
