@@ -37,6 +37,9 @@
     jobs.forEach(function (j) { app.appendChild(jobCard(j)); });
     app.appendChild(skillsCard());
     app.appendChild(goalsCard());
+    app.appendChild((rec.skills || []).length
+      ? A.nextCard("Next: see your Skills Map", "Your answers and goals save as you go. The Skills Map shows each skill with your own words behind it.", "Open the Skills Map", "map", ["Compare paths", "paths"])
+      : A.nextCard("Next: finish the interview", "Skills appear here once you describe an example in the interview.", "Go to the interview", "interview"));
     var acts = rec.activity || [];
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Activity" }),
       acts.length ? h("ul", { style: "margin:0;padding-left:18px" }, acts.map(function (a) { return h("li", {}, h("span", { class: "muted small", text: a.date + " " }), a.action); })) : h("p", { text: "Nothing yet." })));
@@ -193,9 +196,16 @@
         .filter(function (p) { return g[p[1]]; }).map(function (p) { return h("div", { class: "quote" }, tag(p[0]), " ", g[p[1]]); }),
       h("div", { class: "row" }, btn("Save goals", "", function () {
         var split = function (s) { return s.split(",").map(function (x) { return x.trim(); }).filter(Boolean); };
-        if (A.editRec(function (r) { r.goals = r.goals || {}; r.goals.two_years = two.value.trim(); r.goals.priorities = split(pri.value); r.goals.limits = split(lim.value); })) A.toast("Saved.");
+        if (A.editRec(function (r) { r.goals = r.goals || {}; r.goals.two_years = two.value.trim(); r.goals.priorities = split(pri.value); r.goals.limits = split(lim.value); })) A.toast("Goals saved. Next: open the Skills Map below.");
       })));
   }
+
+  /* A "what next" card for the end of a screen, so no tab is a dead end. Order: Interview, My Record, Skills Map, Paths, Pay, LinkedIn, Home. */
+  A.nextCard = function (title, text, label, route, second) {
+    return h("div", { class: "card next-step" }, h("h2", { text: title }), h("p", { text: text }),
+      h("div", { class: "row" }, btn(label, "", function () { A.go(route); }),
+        second ? btn(second[0], "ghost", function () { A.go(second[1]); }) : null));
+  };
 
   /* ===================== Skills Map ===================== */
   var view = null;
@@ -569,6 +579,7 @@
       btn("Show 20 more (" + hidden + " not shown)", "ghost", function () { pathLimit += 20; A.render(); }, {}),
       btn("Show all", "ghost", function () { pathLimit = 100000; A.render(); }, {})));
     app.appendChild(newPathCard());
+    app.appendChild(A.nextCard("Next: look at Pay", "Pay helps you value your current job, set a minimum and a target for a next one, and find words for the conversation. Home keeps your chosen path.", "Open Pay", "pay", ["Back to Home", "home"]));
     app.appendChild(note(CM.NOTES.BLS_EXPOSURE));
     app.appendChild(note(CM.NOTES.STATE_OUTLOOK));
     app.appendChild(h("p", { class: "small muted", text: "Growing = US 2025-35 growth above the " + data.baseline + "% all-occupations rate (BLS). Match counts use each occupation's top 3 BLS skills against your confirmed record. They describe recorded evidence and do not predict hiring. Click an occupation or its AI label for details." }));
@@ -644,6 +655,7 @@
       CM.LINKEDIN_CARDS.filter(function (c) { return c.level === lv.id; }).forEach(function (c) { grid.appendChild(liCard(c, fr)); });
       app.appendChild(grid);
     });
+    app.appendChild(A.nextCard("Last step: keep a copy", "Home has the buttons to print a PDF report or download your record, so you can open it again later.", "Back to Home", "home"));
   };
 
   function liSetStatus(c, status) { if (A.apply(CM.record.setLinkedInStatus(A.rec, c.id, status))) A.render(); }

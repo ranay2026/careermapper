@@ -230,6 +230,7 @@
     app.appendChild(historyCard(p));
     app.appendChild(targetCard(p, A.data));
     app.appendChild(scriptsCard(p));
+    app.appendChild(A.nextCard("Next: the LinkedIn guide", "Turn your record into a stronger LinkedIn profile, one card at a time.", "Open the LinkedIn guide", "linkedin", ["Back to Home", "home"]));
   };
 
   /* Home tile */
