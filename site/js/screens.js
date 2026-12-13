@@ -241,7 +241,7 @@
     var w = k.split(" "), i = Math.ceil(w.length / 2);
     return [w.slice(0, i).join(" "), w.slice(i).join(" ")];
   }
-  function bubbleMap(skills, sel) {
+  function bubbleMap(skills, sel, plain) { /* plain: static drawing for the printed report (no buttons, no click) */
     var W = 760, H = 430;
     var info = skills.map(function (s, i) {
       var n = CM.calc.countExamples(s), m = CM.calc.countMentions(s), sl = SLOTS[i % SLOTS.length];
@@ -249,7 +249,7 @@
     });
     var NS = "http://www.w3.org/2000/svg";
     function s(name, attrs, kids) { var e = document.createElementNS(NS, name); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); (kids || []).forEach(function (c) { e.appendChild(c); }); return e; }
-    var svg = s("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", role: "img", "aria-label": "Bubble map of skills. A table with the same information is under the Table button." });
+    var svg = s("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", role: "img", "aria-label": plain ? "Bubble map of skills. The skills table below has the same information." : "Bubble map of skills. A table with the same information is under the Table button." });
     var byName = {}; info.forEach(function (b) { byName[b.s.name] = b; });
     var related = sel ? CM.calc.relatedSkills(A.rec, sel) : [];
     info.forEach(function (b) {
@@ -278,7 +278,7 @@
     info.forEach(function (b) {
       var dim = sel && b.s.name !== sel && related.indexOf(b.s.name) < 0;
       var open = function () { S.mapSel = b.s.name; A.render(); setTimeout(function () { var q = document.querySelector("[data-skill=\"" + b.s.name.replace(/"/g, "") + "\"]"); if (q) q.focus(); }, 0); };
-      var g = s("g", { class: "bub", tabindex: "0", role: "button", "data-skill": b.s.name, "aria-label": b.s.name + ", " + LEVELS[b.s.level] + ", " + b.m + " mention" + (b.m === 1 ? "" : "s"), opacity: dim ? .6 : 1 }, [
+      var g = s("g", Object.assign({ class: "bub" }, plain ? {} : { tabindex: "0", role: "button", "data-skill": b.s.name }, { "aria-label": b.s.name + ", " + LEVELS[b.s.level] + ", " + b.m + " mention" + (b.m === 1 ? "" : "s"), opacity: dim ? .6 : 1 }), [
         s("circle", { class: "main", cx: b.cx, cy: b.cy, r: b.r, fill: fills[b.s.level], stroke: b.s.level === 0 ? "#55683A" : "#fff", "stroke-width": 2, "stroke-dasharray": b.s.level === 0 ? "6 4" : "none" }),
         (function () {
           var ls = labelLines(b.s.name), t = s("text", { x: b.cx, y: b.cy + b.r + 16, "text-anchor": "middle", "font-size": 12.5, fill: "#1a1d23", stroke: "#fffefb", "stroke-width": 4, "paint-order": "stroke", "stroke-linejoin": "round" });
@@ -288,8 +288,10 @@
         })(),
         (function () { var t = s("title", {}); t.textContent = b.s.name + ": " + LEVELS[b.s.level] + ", " + b.n + " example" + (b.n === 1 ? "" : "s") + ", " + (b.m - b.n) + " self-reported"; return t; })()
       ]);
-      g.addEventListener("click", open);
-      g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+      if (!plain) {
+        g.addEventListener("click", open);
+        g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+      }
       svg.appendChild(g);
     });
     return h("div", {}, svg,
@@ -300,6 +302,8 @@
         h("span", {}, h("span", { class: "sw", style: "background:#55683A" }), "Example with result")),
       h("p", { class: "small muted", text: "Size is not strength. No score is calculated. Lines join skills that share an example." }));
   }
+
+  A.bubbleMapPlain = function (skills) { return bubbleMap(skills, null, true); };
 
   function skillTable(skills, sel) {
     var t = h("table", {}, h("caption", { text: "Skills with evidence in your record" }),

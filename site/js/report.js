@@ -107,7 +107,10 @@
     a.appendChild(sec("1. Goals", dl(R.goals.map(function (g) { return [g.label, g.value]; }))));
     a.appendChild(sec("2. Your jobs and projects", R.jobs.length ? R.jobs.map(jobBlock) : np("No jobs on your record yet.")));
     var sk = h("div", {});
-    if (R.skills.length) sk.appendChild(skillsTable(R.skills)); else sk.appendChild(np("No skills on your record yet. A skill appears only from your own answers or resume lines."));
+    if (R.skills.length) {
+      sk.appendChild(h("div", { class: "rp-map" }, A.bubbleMapPlain(CM.calc.skillsOnMap(A.rec))));
+      sk.appendChild(skillsTable(R.skills));
+    } else sk.appendChild(np("No skills on your record yet. A skill appears only from your own answers or resume lines."));
     if (R.gaps.length) sk.appendChild(h("p", { text: "Skills you said you do not have (Gap): " + R.gaps.join(", ") }));
     sk.appendChild(h("p", { class: "rp-meta", text: "Levels: Listed (resume line only), Self-reported, Example, Example with result. Each skill keeps the words you gave as evidence. Rejected tags are left out." }));
     a.appendChild(sec("3. Skills Map: skills and their evidence", sk));
