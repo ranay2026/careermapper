@@ -653,6 +653,7 @@ const data = built.data;
     const blank = CM.report.build(CM.record.newRecord('Test Person'), data);
     assert.strictEqual(blank.jobs.length, 0); assert.strictEqual(blank.skills.length, 0); assert.strictEqual(blank.paths.length, 0); assert.strictEqual(blank.pay, null);
     assert(blank.goals.every(g => g.value === '' || g.value === undefined));
+  });
 
   await t('LinkedIn redrafts: save, replace per example, delete, survive validate; empty text refused', () => {
     const r0 = CM.record.newRecord('Test Person');
