@@ -67,7 +67,8 @@ const data = built.data;
     assert.strictEqual(CM.labels.exposure(data, '99-9999'), 'Not available');
     assert.strictEqual(CM.labels.exposure(null, '13-1071'), 'Not available');
     assert.strictEqual(data.occupations.filter(o => S15.has(o.soc) && o.exposure === null).length, 0);
-    assert.strictEqual(data.occupations.filter(o => !S15.has(o.soc) && o.exposure === null).length, 735);
+    assert.strictEqual(data.occupations.filter(o => !S15.has(o.soc) && o.exposure === null).length, 0);
+    assert.deepStrictEqual(Object.keys(data.occupations.reduce((a, o) => (a[o.exposure] = 1, a), {})).sort(), ['High', 'Low', 'Moderate', 'Very high']);
     assert.strictEqual(CM.util.exposureCategory(' very HIGH '), 'Very high');
     ['', null, undefined, 'Severe', 'Safe', '7'].forEach(v => assert.strictEqual(CM.util.exposureCategory(v), null));
     const csv = files['ai-exposure-outlook.csv'].split('\n');
@@ -415,6 +416,17 @@ const data = built.data;
     const ch = CM.record.choosePath(rec, '15-1252'); const ref = CM.pay.reference(ch.record || ch, data);
     assert.strictEqual(ref.local.median, 132650);
   });
+  await t('AI labels for all 750: same rules, original 15 unchanged, Not enough data where the Index has no task list', () => {
+    const L = data.labels; assert.strictEqual(Object.keys(L).length, 750);
+    const allowed = ['Augment', 'Replace-leaning', 'Insulated (so far)', 'Not enough data'];
+    data.occupations.forEach(o => { assert(allowed.includes(L[o.soc].label), o.soc); assert(L[o.soc].label_reason, o.soc); });
+    assert.strictEqual(L['13-1071'].label, 'Replace-leaning'); assert.strictEqual(L['11-3111'].label, 'Augment'); assert.strictEqual(L['15-2051'].label, 'Not enough data');
+    const counts = {}; data.occupations.forEach(o => counts[L[o.soc].label] = (counts[L[o.soc].label] || 0) + 1);
+    assert.strictEqual(counts['Augment'] + counts['Replace-leaning'] + counts['Insulated (so far)'] + counts['Not enough data'], 750);
+    data.occupations.filter(o => L[o.soc].label !== 'Not enough data').forEach(o => assert(Number(L[o.soc].tasks_classified) >= 3, o.soc));
+    assert.strictEqual(CM.labels.aiLabel(data, '15-1252').available, true);
+  });
+
   await t('expanded data: every occupation joins Florida + BLS + 3 skills; sources and related links are sane', () => {
     const f = data.bySoc;
     data.occupations.forEach(o => { assert(o.florida && o.florida.pct !== null && o.florida.openings !== null, o.soc); assert.strictEqual(o.top3.length, 3, o.soc); });
@@ -578,14 +590,14 @@ const data = built.data;
   await t('suggestions beyond the first 15: O*NET Core tasks, drawn in the person\'s relevance order, never counted as evidence', () => {
     const f = data.onetTasks; const socs = Object.keys(f);
     assert(socs.length > 600);
-    socs.forEach(k => { assert(f[k].length >= 1 && f[k].length <= 8, k); assert(!data.tasks[k], k + ' also has AEI tasks'); f[k].forEach(x => assert(x.task_type === 'Core' && x.task.length > 10)); });
+    socs.forEach(k => { assert(f[k].length >= 1 && f[k].length <= 8, k); assert(!S15.has(k), k + ' is one of the original 15, which keep their AEI task rows'); f[k].forEach(x => assert(x.task_type === 'Core' && x.task.length > 10)); });
     const mkS = n => ({ name: n, type: 'skill', level: 2, confirmed: true, evidence: [{ example_id: 'e' + n, job_id: 'j1', source: 'example', quote: 'made-up example', rejected: false }] });
     let r = CM.record.newRecord('IT Test'); r.jobs = [{ id: 'j1', employer: 'Acme', title: 'Tech', accomplishments: [] }];
     r.skills = [mkS('Computers and information technology'), mkS('Problem solving and decision making')];
     const sug = CM.calc.suggestionsFor(r, data, 'Computers and information technology');
     assert(sug.length === 3);
     sug.forEach(x => { assert(data.bySoc[x.soc].top3.includes('Computers and information technology')); assert.strictEqual(x.status, 'new'); });
-    assert(sug.some(x => !data.tasks[x.soc]), 'at least one suggestion should come from an O*NET-only occupation');
+    assert(sug.some(x => !S15.has(x.soc)), 'at least one suggestion should come from an occupation beyond the first 15');
     assert(sug.every(x => /^15-|^17-|^11-3021|^43-9/.test(x.soc)), sug.map(x => x.soc).join(','));
     assert.strictEqual(CM.calc.skillsOnMap(r).length, 2);
   });

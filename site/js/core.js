@@ -32,7 +32,7 @@
     AI_LABEL: 'Based on how people used Claude on these tasks in early 2025 (Anthropic Economic Index). It shows patterns of use, not a prediction about jobs.',
     AEI_2026: 'Anthropic Economic Index, April to May 2026, Claude.ai, global (not US or South Florida). Time and autonomy are estimates made by Anthropic\'s classifiers. The label above comes from the 2025 task roll-up; the 2026 split needs new cutoffs before it can set a label. BLS exposure categories and the Economic Index are different measures and are never combined into one number.',
     LOCAL_PRICES: '"Same pay at South Florida prices" is the national median divided by (price parity / 100): what that national pay would buy in South Florida. It is not local pay. Local pay is the separate "South Florida median pay" column (BLS OEWS May 2025, Miami-Fort Lauderdale-West Palm Beach metro); where BLS does not publish a figure it shows Not available and is not estimated. Fort Lauderdale alone has no BEA price parity; the figure covers the whole metro.',
-    STATE_OUTLOOK: 'Florida outlook: Florida long-term occupational projections, 2024 to 2034 (floridajobs.org). It covers the whole state, not South Florida alone. Occupations missing from that file show Not available. AI exposure and AI use labels are loaded for the first 15 occupations only; the rest show Not available. Related occupations: O*NET 31.0 Database by USDOL/ETA, used under CC BY 4.0; O*NET is a trademark of USDOL/ETA. The BLS skills, national pay and US growth columns are BLS Employment Projections 2025-35. South Florida median pay is BLS OEWS May 2025 for the Miami-Fort Lauderdale-West Palm Beach metro; it is reference data, not your pay.'
+    STATE_OUTLOOK: 'Florida outlook: Florida long-term occupational projections, 2024 to 2034 (floridajobs.org). It covers the whole state, not South Florida alone. Occupations missing from that file show Not available. AI exposure is the BLS relative category for every occupation. AI use labels come from the Anthropic Economic Index 2025-03-27 task data; where the tasks of an occupation are not in that data or fewer than 3 tasks could be classified, the label is Not enough data. Related occupations: O*NET 31.0 Database by USDOL/ETA, used under CC BY 4.0; O*NET is a trademark of USDOL/ETA. The BLS skills, national pay and US growth columns are BLS Employment Projections 2025-35. South Florida median pay is BLS OEWS May 2025 for the Miami-Fort Lauderdale-West Palm Beach metro; it is reference data, not your pay.'
   };
 
   // ---------------------------------------------------------------- util
@@ -383,7 +383,7 @@
       return o.name !== skillName && calc.activeEvidence(o).some(function (e) { return e.example_id && mine[e.example_id]; });
     }).map(function (o) { return o.name; });
   };
-  /* Suggested tasks for one skill on the map. Source: O*NET task statements (ai-task-detail.csv for the first 15 occupations, onet-tasks.csv for the rest) of the occupations
+  /* Suggested tasks for one skill on the map. Source: O*NET task statements (onet-tasks.csv: top 8 Core tasks by importance; the first 15 occupations use their ai-task-detail.csv rows) of the occupations
      where this skill is a top-3 BLS skill. Never counted as evidence; only the user's own answer changes status. */
   calc.suggestionsFor = function (record, data, skillName, max) {
     var limit = max || 3, lists = [];
@@ -391,7 +391,7 @@
     var rel = calc.relevance(record, data), pool = rel ? rel.order : ((data && data.occupations) || []);
     pool.forEach(function (o) {
       if (o.top3.indexOf(skillName) < 0) return;
-      var rows = ((data.tasks && data.tasks[o.soc]) || (data.onetTasks && data.onetTasks[o.soc]) || []).slice().sort(function (a, b) {
+      var rows = ((data.onetTasks && data.onetTasks[o.soc]) || (data.tasks && data.tasks[o.soc]) || []).slice().sort(function (a, b) {
         return (a.task_type === 'Core' ? 0 : 1) - (b.task_type === 'Core' ? 0 : 1) || util.toNum(a.task_id) - util.toNum(b.task_id);
       });
       lists.push({ soc: o.soc, title: o.title, rows: rows });

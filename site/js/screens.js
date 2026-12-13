@@ -508,7 +508,7 @@
     }
     function aiLabel(o) {
       var l = CM.labels.aiLabel(data, o.soc);
-      return l.available ? h("button", { type: "button", class: "linkbtn", text: l.label, onclick: function () { occPanel(o.soc); } }) : na();
+      return l.available ? h("button", { type: "button", class: "linkbtn", style: "white-space:nowrap", text: l.label, onclick: function () { occPanel(o.soc); } }) : na();
     }
     var t = h("table", { class: "tbl-wide" }, h("caption", { class: "sr", text: "Occupations, BLS 2025 national figures, US growth 2025 to 2035, Florida growth 2024 to 2034" }),
       h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "South Florida median pay (OEWS May 2025)", "US growth 2025-35", "Florida growth 2024-34 (openings a year)", "AI exposure (BLS)", "AI use label", "Skills match (top 3 BLS skills)", "Good fit?"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
