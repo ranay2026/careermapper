@@ -376,9 +376,9 @@
           h("dt", { text: "South Florida median pay (BLS OEWS May 2025)" }), h("dd", { text: o.local ? money(o.local.median) : CM.NA }),
           h("dt", { text: "US growth 2025-35" }), h("dd", {}, o.growthPct === null ? na() : [o.growthPct + "% ", o.growing ? tag("Growing", "grow") : null]),
           h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
-          h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? tag(lab.label) : na())),
-        h("div", { class: "small muted", text: "Match to top 3 BLS skills" }),
-        h("div", {}, tag(c.shown + " Shown", "shown"), tag(c.partly + " Partly shown", "partly"), tag(c.gap + " Gap", "gap"), tag(c.not_asked + " Skill Not On Record")),
+          h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? [tag(lab.label), h("div", { class: "small muted", text: CM.AI_GLOSS[lab.label] || "" })] : na())),
+        h("div", { class: "small muted", text: "Your match to the top 3 BLS skills" }),
+        h("div", {}, tag(c.shown + " of " + (c.shown + c.partly + c.gap + c.not_asked) + " skills match", "shown"), c.partly ? tag("+" + c.partly + " unverified", "partly") : null, c.gap ? tag(c.gap + " Gap", "gap") : null, c.not_asked ? tag(c.not_asked + " not added yet") : null),
         sourcesToggle([CM.NOTES.BLS_EXPOSURE, CM.NOTES.AI_LABEL, CM.NOTES.LOCAL_PRICES]));
     }
     var chosenCard = panel("Chosen path", "paths", pb);
@@ -420,9 +420,7 @@
 
     /* 6b LinkedIn guide */
     var li = CM.linkedin.summary(rec);
-    var lpct = Math.round(100 * li.done / li.total);
     grid.appendChild(panel("LinkedIn profile guide", "linkedin", h("div", {},
-      h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(lpct), "aria-valuetext": li.done + " of " + li.total + " cards done" }, h("div", { style: "width:" + lpct + "%" })),
       h("p", { text: li.done + " of " + li.total + " cards done, " + li.skip + " skipped." }),
       h("div", {}, CM.LINKEDIN_LEVELS.map(function (lv) { return tag(lv.title + " " + li.levels[lv.id].done + "/" + li.levels[lv.id].total); })),
       h("p", { style: "margin-top:8px" }, btn("Open the guide", "ghost sm", function () { go("linkedin"); })))));
