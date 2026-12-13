@@ -16,6 +16,27 @@
   function field(id, label, hint, val) {
     return h("div", {}, h("label", { for: id, text: label }), numInput(id, val, hint ? { "aria-describedby": id + "-h" } : {}), hint ? h("div", { id: id + "-h", class: "small muted", text: hint }) : null);
   }
+  /* Retirement match entered as percents, which is what most people know. The code turns it into dollars. */
+  function matchBox(prefix, block, who) {
+    var r = block.retirement_pct || {}, f = CM.pay.matchFraction(block);
+    var box = h("div", { class: "optcard", style: "margin-top:10px" },
+      h("h3", { text: who + " retirement match, if you know it as a percent" }),
+      h("p", { class: "small muted", text: "Example: \"we match 100% of what you put in, up to 5% of your pay\" is match rate 100, up to 5. If you fill in all three boxes, they are used and the dollar box above is ignored." }),
+      h("div", { class: "fields" },
+        field(prefix + "m-rate", "Employer matches this % of what you contribute", "Often 50 or 100.", r.rate),
+        field(prefix + "m-cap", "...up to this % of your pay", "The match limit in your plan summary.", r.cap),
+        field(prefix + "m-contrib", "You contribute this % of your pay", "Your own contribution rate.", r.contrib)));
+    if (f !== null) {
+      box.appendChild(h("p", { class: "small", style: "margin:6px 0 0" }, "Estimated employer match: ", h("strong", { text: pct(f * 100, 1) + " of base pay" }),
+        block.base !== null ? h("span", {}, " = ", h("strong", { text: money(Math.round(block.base * f)) }), " a year at your base") : " (dollars once a base is known)",
+        ". It counts your contribution only up to the match limit. This is an estimate; vesting is not applied."));
+    }
+    return box;
+  }
+  function readMatch(prefix) {
+    var g = function (k) { var el = document.getElementById(prefix + "m-" + k); return el ? el.value : ""; };
+    return { rate: g("rate"), cap: g("cap"), contrib: g("contrib") };
+  }
   function read(prefix, keys) { var o = {}; keys.forEach(function (k) { var el = document.getElementById(prefix + k); o[k] = el ? el.value : ""; }); return o; }
 
   /* ---- education tiles ---- */
@@ -55,9 +76,11 @@
     CM.PAY_FIELDS.forEach(function (f) { fields.appendChild(field("cur-" + f.key, f.label, f.where, c[f.key])); });
     fields.appendChild(field("cur-leave_days", "Paid leave and holidays (days a year)", "Leave policy. Shown as days; never added to the total.", c.leave_days));
     card.appendChild(fields);
+    card.appendChild(matchBox("cur-", c, "Your"));
     card.appendChild(h("div", { class: "row", style: "margin-top:12px" }, btn("Save and calculate", "", function () {
       var np = JSON.parse(JSON.stringify(p));
       np.current = read("cur-", CM.PAY_FIELDS.map(function (f) { return f.key; }).concat(["leave_days"]));
+      np.current.retirement_pct = readMatch("cur-");
       save(np, "Pay saved.");
     })));
     if (t.total === null) { card.appendChild(note("Enter at least your base pay to see your total.")); return card; }
@@ -67,7 +90,7 @@
       h("dt", { text: "Employer-paid benefits" }), h("dd", { text: money(t.benefits) }),
       h("dt", { text: "Benefits share of total" }), h("dd", { text: t.share === null ? CM.NA : pct(t.share * 100) }),
       h("dt", { text: "What you pay for benefits" }), h("dd", { text: c.you_pay === null ? CM.NA : money(c.you_pay) }),
-      h("dt", { text: "Paid leave" }), h("dd", { text: c.leave_days === null ? CM.NA : c.leave_days + " days (already inside base pay)" })));
+      h("dt", { text: "Paid leave" }), h("dd", { text: c.leave_days === null ? CM.NA : c.leave_days + " days (not factored into total compensation number)" })));
     if (!t.complete) card.appendChild(note("Unknown, so not counted: " + t.unknown.map(function (k) { return CM.PAY_FIELDS.filter(function (f) { return f.key === k; })[0].label.replace(/ \(yearly\)$/, "").toLowerCase(); }).join(", ") + ". Filling them in could raise your total and benefits share.", true));
     card.appendChild(note("Before tax. Employer-paid benefits and after-tax salary are not equal dollar for dollar, and this tool does not calculate anyone's taxes."));
     return card;
@@ -113,12 +136,14 @@
     fields.appendChild(field("off-leave_days", "Offer: paid leave (days a year)", "Shown as days only.", o.leave_days));
     fields.appendChild(field("leaving", "One-time costs of leaving (dollars)", "Unvested retirement money, repayment of a bonus, a bonus you would miss. Shown separately, not in the base.", p.leaving_costs));
     card.appendChild(fields);
+    card.appendChild(matchBox("off-", o, "The offer's"));
     var chk = h("input", { type: "checkbox", id: "off-assume", checked: o.assume_same ? "checked" : null });
     if (!o.assume_same) chk.removeAttribute("checked");
     card.appendChild(h("p", {}, h("label", { class: "inline", for: "off-assume" }, chk, "For any offer box I leave blank, assume it is the same as my current job (an assumption, labeled below).")));
     card.appendChild(h("div", { class: "row" }, btn("Save and calculate", "", function () {
       var np = JSON.parse(JSON.stringify(p));
       np.offer = read("off-", CM.PAY_FIELDS.filter(function (f) { return f.key !== "base"; }).map(function (f) { return f.key; }).concat(["leave_days"]));
+      np.offer.retirement_pct = readMatch("off-");
       np.offer.assume_same = document.getElementById("off-assume").checked;
       np.leaving_costs = document.getElementById("leaving").value;
       save(np, "Offer saved.");

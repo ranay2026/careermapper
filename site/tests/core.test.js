@@ -517,6 +517,19 @@ const data = built.data;
     const mr = CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'marcus-example.json'), 'utf8'))).record.pay;
     assert.strictEqual(CM.pay.history(mr).length, 0);
   });
+  await t('Pay: retirement match from percents, in current and offer, solved exactly', () => {
+    const p = CM.sanitizePay({ current: { base: 60000, supplemental: 0, health_employer: 6000, other_employer: 0, you_pay: 2000, retirement_pct: { rate: 50, cap: 6, contrib: 8 } },
+      offer: { supplemental: 0, health_employer: 5000, other_employer: 0, you_pay: 2500, retirement_pct: { rate: 100, cap: 4, contrib: 6 } } });
+    assert.strictEqual(CM.pay.matchFraction(p.current), 0.03);       // min(8,6)=6% x 50%
+    assert.strictEqual(CM.pay.resolve(p.current).retirement_match, 1800);
+    const tt = CM.pay.total(p.current); assert.strictEqual(tt.total, 60000 + 6000 + 1800); assert(tt.complete);
+    const f = CM.pay.solve(p, 0);   // curNet 65800; base*(1.04) = 65800 + 2500 - 5000
+    assert.strictEqual(f.base, Math.round((65800 + 2500 - 5000) / 1.04)); assert.strictEqual(f.offerRetirement, Math.round(f.base * 0.04));
+    const part = CM.sanitizePay({ current: { base: 60000, retirement_match: 999, retirement_pct: { rate: 100, cap: 5 } } });
+    assert.strictEqual(CM.pay.resolve(part.current).retirement_match, 999, 'incomplete percents fall back to dollars');
+    const same = CM.sanitizePay({ current: { base: 60000, supplemental: 0, health_employer: 0, other_employer: 0, you_pay: 0, retirement_pct: { rate: 100, cap: 5, contrib: 5 } }, offer: { assume_same: true } });
+    const fs2 = CM.pay.solve(same, 0); assert.strictEqual(fs2.base, 60000); assert(fs2.assumed.length >= 1);
+  });
   await t('Pay: ECI reference is sourced', () => { assert.strictEqual(CM.PAY_ECI.wagesPct, 3.4); assert.strictEqual(CM.PAY_ECI.compensationPct, 3.5); assert(/26-1656-ATL/.test(CM.PAY_ECI.source)); });
   await t('Pay: scripts hold no law claims and never state the floor', () => {
     const p = CM.sanitizePay({ current: { base: 80000, supplemental: 4000, health_employer: 6000, retirement_match: 3200, other_employer: 0, you_pay: 2400 }, offer: { assume_same: true }, increase_pct: 10 });

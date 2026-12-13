@@ -1066,7 +1066,7 @@
     { key: 'base', label: 'Base pay (yearly)', where: 'Pay slip or offer letter. For hourly pay: rate x weekly hours x 52.' },
     { key: 'supplemental', label: 'Supplemental pay (yearly)', where: 'Bonus, commission, overtime or stipends. Use your target if you do not know last year\'s actual.' },
     { key: 'health_employer', label: 'Employer-paid health premiums (yearly)', where: 'Benefits statement or enrollment page. Only the employer\'s share.' },
-    { key: 'retirement_match', label: 'Employer retirement match or contribution (yearly)', where: 'Retirement plan summary. Dollars per year.' },
+    { key: 'retirement_match', label: 'Employer retirement match or contribution (yearly)', where: 'Retirement plan summary. Dollars per year, or fill in the percent boxes below instead.' },
     { key: 'other_employer', label: 'Other employer contributions (yearly)', where: 'HSA deposits, tuition help, commuter benefits.' },
     { key: 'you_pay', label: 'What you pay for benefits (yearly)', where: 'Your own premiums, from your pay slip.' }
   ];
@@ -1082,6 +1082,8 @@
     var out = {};
     CM.PAY_FIELDS.forEach(function (f) { out[f.key] = payNum(o[f.key]); });
     if (withLeave) out.leave_days = payNum(o.leave_days, 365);
+    var r = o.retirement_pct && typeof o.retirement_pct === 'object' ? o.retirement_pct : {};
+    out.retirement_pct = { rate: payNum(r.rate, 100), cap: payNum(r.cap, 100), contrib: payNum(r.contrib, 100) };
     return out;
   }
   function payLabel(key) { var f = CM.PAY_FIELDS.filter(function (x) { return x.key === key; })[0]; return f ? f.label.replace(/ \(yearly\)$/, '') : key; }
@@ -1110,9 +1112,22 @@
   var pay = CM.pay = {};
   pay.get = function (record) { return CM.sanitizePay(record && record.pay); };
   pay.hasCurrent = function (p) { return p && p.current && p.current.base !== null; };
+  /* Retirement match from percents people usually know: "employer matches RATE% of what you contribute, up to CAP% of pay", and you contribute CONTRIB% of pay.
+     Estimate = base x min(CONTRIB, CAP)% x RATE%. Used only when all three are typed; otherwise the dollar entry is used. Vesting is not applied. */
+  pay.matchFraction = function (block) {
+    var r = block && block.retirement_pct;
+    if (!r || r.rate === null || r.cap === null || r.contrib === null) return null;
+    return Math.min(r.contrib, r.cap) / 100 * (r.rate / 100);
+  };
+  pay.resolve = function (block) {
+    var b = Object.assign({}, block), f = pay.matchFraction(block);
+    if (f !== null) b.retirement_match = block.base !== null ? Math.round(block.base * f) : null;
+    return b;
+  };
   pay.unknownComponents = function (block) { return CM.PAY_COMPONENTS.filter(function (k) { return block[k] === null; }); };
   /* Total = base + supplemental + employer health + retirement + other employer. Paid leave is NOT added (it is already inside base). */
   pay.total = function (block) {
+    block = block ? pay.resolve(block) : block;
     if (!block || block.base === null) return { total: null, benefits: null, share: null, unknown: pay.unknownComponents(block || {}), complete: false };
     var unknown = pay.unknownComponents(block), total = 0, ben = 0;
     CM.PAY_COMPONENTS.forEach(function (k) { if (block[k] !== null) total += block[k]; });
@@ -1137,24 +1152,26 @@
   /* The offer base at which (offer total - what you pay) = (current total - what you pay) x (1 + pct/100).
      pct 0 is the break-even floor. Every needed entry must be typed (0 is allowed); a blank offer entry may be filled from the current job only when the user turned on "assume the same". */
   pay.solve = function (p, pct) {
-    var c = p.current, o = p.offer, missing = [], assumed = [];
+    var c = pay.resolve(p.current), o = p.offer, missing = [], assumed = [], offFrac = 0;
     var need = CM.PAY_COMPONENTS.filter(function (k) { return k !== 'base'; }).concat(['you_pay']);
     if (c.base === null) missing.push('Current base pay');
     need.forEach(function (k) { if (c[k] === null) missing.push('Current ' + payLabel(k).toLowerCase()); });
     var off = {};
     need.forEach(function (k) {
-      if (o[k] !== null) off[k] = o[k];
+      if (k === 'retirement_match' && pay.matchFraction(o) !== null) { off[k] = 0; offFrac = pay.matchFraction(o); }
+      else if (k === 'retirement_match' && o[k] === null && o.assume_same && pay.matchFraction(p.current) !== null) { off[k] = 0; offFrac = pay.matchFraction(p.current); assumed.push(payLabel(k)); }
+      else if (o[k] !== null) off[k] = o[k];
       else if (o.assume_same && c[k] !== null) { off[k] = c[k]; assumed.push(payLabel(k)); }
       else missing.push('Offer ' + payLabel(k).toLowerCase());
     });
     if (missing.length) return { base: null, missing: missing, assumed: assumed };
     var curNet = c.base + c.supplemental + c.health_employer + c.retirement_match + c.other_employer - c.you_pay;
     var targetNet = curNet * (1 + (util.toNum(pct) || 0) / 100);
-    var base = targetNet + off.you_pay - (off.supplemental + off.health_employer + off.retirement_match + off.other_employer);
+    var base = (targetNet + off.you_pay - (off.supplemental + off.health_employer + off.retirement_match + off.other_employer)) / (1 + offFrac);
     if (base < 0) return { base: null, missing: [], assumed: assumed, negative: true };
     base = Math.round(base);
     return { base: base, missing: [], assumed: assumed, currentNet: Math.round(curNet), targetNet: Math.round(targetNet),
-      offerTotal: Math.round(base + off.supplemental + off.health_employer + off.retirement_match + off.other_employer) };
+      offerTotal: Math.round(base + off.supplemental + off.health_employer + off.retirement_match + base * offFrac + off.other_employer), offerRetirement: Math.round(off.retirement_match + base * offFrac) };
   };
   pay.targetTotal = function (p, pct) {
     var t = pay.total(p.current);
