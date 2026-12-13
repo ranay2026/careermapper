@@ -518,6 +518,16 @@
     };
   }
 
+  var LI_STATUSES = ['todo', 'done', 'skip'];
+  function liIds() { return (CM.LINKEDIN_CARDS || []).map(function (c) { return c.id; }); }
+  function sanitizeLinkedIn(v) {
+    var ids = liIds(), seen = {};
+    return (Array.isArray(v) ? v.slice(0, 100) : []).filter(function (x) {
+      if (!x || typeof x !== 'object' || ids.indexOf(x.card) < 0 || LI_STATUSES.indexOf(x.status) < 0 || seen[x.card]) return false;
+      seen[x.card] = true; return true;
+    }).map(function (x) { return { card: x.card, status: x.status }; });
+  }
+
   // Whitelist copy: unknown keys (and any age, race, health, address, phone field) are dropped.
   rec.validate = function (obj) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, record: null, error: CM.MSG.BAD_FILE };
@@ -552,6 +562,7 @@
           where: w && ['job', 'school project', 'personal project'].indexOf(w.kind) >= 0
             ? { kind: w.kind, job_id: w.kind === 'job' && isStr(w.job_id) ? w.job_id.slice(0, 40) : '', note: str(w.note, 300) } : null };
       }),
+      linkedin: sanitizeLinkedIn(obj.linkedin),
       skill_checks: (Array.isArray(obj.skill_checks) ? obj.skill_checks.slice(0, 100) : []).filter(function (c) {
         return c && isStr(c.skill) && ['has', 'does not have', 'skipped'].indexOf(c.answer) >= 0;
       }).map(function (c) { return { skill: c.skill.slice(0, 100), answer: c.answer }; }),
@@ -578,7 +589,7 @@
       version: 1, profile: { id: util.newProfileId(), name: cleanName(name).slice(0, 60), created: today, sample: false },
       updated: today, reason_for_visit: '', resume_text: '', jobs: [], skills: [], training: [],
       goals: { two_years: '', priorities: [], limits: [], metros: [CM.METRO.cbsa] }, parking_lot: [], paths: [],
-      skill_checks: [], suggestions: [], activity: [{ date: today, action: 'Profile created' }]
+      skill_checks: [], suggestions: [], linkedin: [], activity: [{ date: today, action: 'Profile created' }]
     };
   };
 
@@ -741,9 +752,168 @@
     p.chosen = true;
     return { ok: true, record: rec.addActivity(r, 'Path chosen: ' + p.title) };
   };
+
+  /* LinkedIn profile guide: status per card ('todo', 'done', 'skip'; 'new' clears it). Never touches skills, jobs or evidence. */
+  rec.setLinkedInStatus = function (record, cardId, status) {
+    var card = (CM.LINKEDIN_CARDS || []).filter(function (c) { return c.id === cardId; })[0];
+    if (!card) return fail('That LinkedIn card does not exist.');
+    if (LI_STATUSES.indexOf(status) < 0 && status !== 'new') return fail('Status must be to do, done or skip.');
+    var r = clone(record);
+    r.linkedin = (Array.isArray(r.linkedin) ? r.linkedin : []).filter(function (x) { return x.card !== cardId; });
+    if (status !== 'new') r.linkedin.push({ card: cardId, status: status });
+    if (status === 'done') r = rec.addActivity(r, 'LinkedIn guide: ' + card.title + ' marked done');
+    return { ok: true, record: r };
+  };
   rec.progress = function (record) {
     var jobs = (record && record.jobs) || [];
     return { jobs: jobs.length, confirmed: jobs.filter(function (j) { return j.confirmed === true; }).length };
+  };
+
+
+  // ---------------------------------------------------------------- LinkedIn profile guide (school build: static cards + the user's own record)
+  CM.LINKEDIN_LEVELS = [
+    { id: 'foundation', title: 'Foundation', blurb: 'The basics every profile needs.' },
+    { id: 'proof', title: 'Proof', blurb: 'Show what you did, not only what you are called.' },
+    { id: 'visibility', title: 'Visibility', blurb: 'Help the right people find and place you.' },
+    { id: 'situational', title: 'Situational', blurb: 'Only if it applies to you. Skip the rest.' }
+  ];
+  /* what/how are fixed guidance text. 'why' gets the chosen path title where one exists. 'use' names which part of the record feeds the card. */
+  CM.LINKEDIN_CARDS = [
+    { id: 'photo', level: 'foundation', title: 'Profile photo and banner', use: null,
+      what: 'A clear photo of your face, and an optional banner image behind it.',
+      why: 'It is the first thing people see next to your name in search results, comments and requests.',
+      how: ['Open your profile and press the photo to add or change it.', 'Pick a recent photo where your face fills most of the frame.', 'A banner is optional. A plain colour is fine.'] },
+    { id: 'headline', level: 'foundation', title: 'Headline', use: 'headline',
+      what: 'The line under your name. LinkedIn fills it with your latest job title unless you change it.',
+      why: 'It shows beside your name everywhere your profile appears, so it is your short answer to "who is this?"',
+      how: ['Open your profile and press the pencil next to your name.', 'Edit the headline. Use the draft building blocks from your record below as a start, and rewrite them in your own words.', 'Say what you do now. If you are changing direction, you may add the direction you are heading.'] },
+    { id: 'about', level: 'foundation', title: 'About section', use: 'about',
+      what: 'A short paragraph in your own voice, near the top of the profile.',
+      why: 'It is the one place to connect your past work to where you want to go.',
+      how: ['Write 3 to 5 short sentences: what you do, one thing you are proud of, and what you want next.', 'Keep every claim to something you actually did. Your record below shows your own words you can reuse.', 'Read it aloud once. Cut anything you would not say to a person.'] },
+    { id: 'experience', level: 'foundation', title: 'Experience entries', use: 'experience',
+      what: 'Your jobs, each with title, employer, dates and a short description.',
+      why: 'A reader checks this list to see whether your work history matches what your headline says.',
+      how: ['Add each job with the same title, employer and dates as in your record.', 'Under each, write one to three lines about what you did and any result you gave in your interview.', 'Do not add numbers you do not have. A plain true sentence beats an invented figure.'] },
+    { id: 'featured', level: 'proof', title: 'Featured section', use: 'featured',
+      what: 'A shelf near the top of your profile where you can pin a post, link or file.',
+      why: 'It lets a reader see one real example before reading anything else.',
+      how: ['Open your profile and use Add profile section, then Featured.', 'Choose one example that has a result. Your strongest one from the record is shown below.', 'Write it as a short post, or attach a file you are allowed to share. Leave out anything confidential or private.'] },
+    { id: 'skills', level: 'proof', title: 'Skills section', use: 'skills',
+      what: 'A list of skills on your profile that others can endorse.',
+      why: 'It tells a reader which skills you want to be known for.',
+      how: ['Open your profile and use Add profile section, then Skills.', 'Add only skills you have confirmed in your record (shown below).', 'Choose which ones show first. Put the ones that match your path at the top.'] },
+    { id: 'recommendation', level: 'proof', title: 'One recommendation', use: null,
+      what: 'A short written note from someone who saw your work.',
+      why: 'It is evidence from someone other than you.',
+      how: ['Pick one person who saw an example from your Featured section.', 'Message them first and tell them which example you mean.', 'Use the Request a recommendation option on your profile. Never write one for yourself.'] },
+    { id: 'url', level: 'visibility', title: 'Custom profile address', use: null,
+      what: 'The web address of your profile, which you can shorten and make readable.',
+      why: 'A short address fits on a resume or email signature and is easy to read.',
+      how: ['Open your profile and look for Edit public profile and URL.', 'Choose a plain version of your name.', 'Add the address to your resume.'] },
+    { id: 'opento', level: 'visibility', title: 'Open to Work setting', use: 'opento',
+      what: 'A setting that tells people you are looking, with the job titles you want.',
+      why: 'It lets the right people know what you are looking for.',
+      how: ['Open your profile and look for Open to, then Finding a new job.', 'Enter the job titles you want. Your chosen path is shown below if you have one.', 'Check who can see it. LinkedIn lets you limit it to recruiters only. Pick the option that fits your situation, for example if your current employer should not see it.'] },
+    { id: 'network', level: 'visibility', title: 'Follow and connect in your field', use: 'network',
+      what: 'Following companies and people, and sending connection requests with a short note.',
+      why: 'Your feed and the people you connect with start to match the direction you are heading.',
+      how: ['Search for the job title of your path and follow a few companies and people in that work.', 'When you send a connection request, add one sentence about why you are reaching out.', 'Keep it to people you have a real reason to contact.'] },
+    { id: 'change', level: 'situational', title: 'Changing direction', use: 'change',
+      what: 'One or two sentences that explain how your past work leads to the new path.',
+      why: 'When your job titles and your chosen path differ, a reader needs the link spelled out.',
+      how: ['Put one sentence in your About section that links the old work to the new direction.', 'Use only skills and examples from your record.', 'Skip this card if your path matches your current work.'] },
+    { id: 'gap', level: 'situational', title: 'A gap in your work history', use: null,
+      what: 'A period with no job, such as study, caregiving, health or a job search.',
+      why: 'An unexplained gap makes a reader guess. One plain line removes the guess.',
+      how: ['Add one line where the gap sits, or in your About section.', 'You decide how much to say. You do not owe details.', 'Skip this card if you have no gap.'] },
+    { id: 'training', level: 'situational', title: 'Education, licenses and certifications', use: null,
+      what: 'Schools, courses, licenses and certificates, each in its own section.',
+      why: 'Training can show a skill that no job has yet shown.',
+      how: ['Open your profile and use Add profile section for Education or Licenses and certifications.', 'Add only what you completed.', 'In the record, training alone does not count as workplace evidence, and the same care applies here: list it as training.'] },
+    { id: 'projects', level: 'situational', title: 'Volunteer work and projects', use: null,
+      what: 'Volunteer roles and school or personal projects, in their own sections.',
+      why: 'If your paid jobs do not cover a skill, a project may be the honest place it shows.',
+      how: ['Open your profile and use Add profile section for Volunteer experience or Projects.', 'Add one line on what you did and what came of it.', 'Skip this card if your jobs already show it.'] }
+  ];
+  CM.linkedin = {};
+  CM.linkedin.status = function (record, cardId) {
+    var l = (record && Array.isArray(record.linkedin)) ? record.linkedin : [];
+    for (var i = 0; i < l.length; i++) if (l[i].card === cardId) return l[i].status;
+    return 'todo';
+  };
+  CM.linkedin.summary = function (record) {
+    var out = { total: CM.LINKEDIN_CARDS.length, done: 0, todo: 0, skip: 0, levels: {} };
+    CM.LINKEDIN_LEVELS.forEach(function (lv) { out.levels[lv.id] = { total: 0, done: 0 }; });
+    CM.LINKEDIN_CARDS.forEach(function (c) {
+      var s = CM.linkedin.status(record, c.id);
+      out[s]++; out.levels[c.level].total++; if (s === 'done') out.levels[c.level].done++;
+    });
+    return out;
+  };
+  function chosenPathTitle(record, data) {
+    var p = ((record && record.paths) || []).filter(function (x) { return x.chosen; })[0];
+    if (!p) return '';
+    var o = data && data.bySoc && data.bySoc[p.soc];
+    return (o && o.title) || p.title || '';
+  }
+  function latestJob(record) {
+    var jobs = ((record && record.jobs) || []).filter(function (j) { return j.confirmed === true && str(j.title).trim() !== ''; });
+    if (!jobs.length) return null;
+    var key = function (j) { return j.end === 'present' ? '9999-99' : (j.end || j.start || ''); };
+    return jobs.slice().sort(function (a, b) { return key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0; })[0];
+  }
+  /* Top confirmed skills: most separate examples first, then level, then name. Confirmed means the user confirmed it. */
+  CM.linkedin.confirmedSkills = function (record) {
+    return calc.skillsOnMap(record).filter(function (s) { return s.confirmed === true; }).sort(function (a, b) {
+      return calc.countExamples(b) - calc.countExamples(a) || b.level - a.level || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    });
+  };
+  /* Strongest example: written by the user, has a "what I did" and a result, and sits behind at least one confirmed skill.
+     Ranked by how many confirmed skills it backs, then the highest level among them. Returns null if none qualifies. */
+  CM.linkedin.strongestExample = function (record) {
+    var best = null;
+    var confirmed = CM.linkedin.confirmedSkills(record);
+    ((record && record.jobs) || []).forEach(function (j) {
+      (j.accomplishments || []).forEach(function (a) {
+        if (str(a.my_part).trim() === '' || str(a.result).trim() === '') return;
+        var backs = confirmed.filter(function (s) {
+          return calc.activeEvidence(s).some(function (e) { return e.source === 'example' && e.example_id === a.id; });
+        });
+        if (!backs.length) return;
+        var lvl = Math.max.apply(null, backs.map(function (s) { return s.level; }));
+        if (!best || backs.length > best.backs || (backs.length === best.backs && lvl > best.level)) {
+          best = { job_id: j.id, job_title: j.title, employer: j.employer, problem: str(a.problem), my_part: str(a.my_part), result: str(a.result), skills: backs.map(function (s) { return s.name; }), backs: backs.length, level: lvl };
+        }
+      });
+    });
+    return best;
+  };
+  /* What each card can show from the record. Only the user's own confirmed entries; empty pieces stay empty. */
+  CM.linkedin.fromRecord = function (record, data) {
+    var top = CM.linkedin.confirmedSkills(record);
+    var job = latestJob(record), g = (record && record.goals) || {};
+    var path = chosenPathTitle(record, data);
+    var jobs = ((record && record.jobs) || []).filter(function (j) { return j.confirmed === true; }).map(function (j) {
+      return { title: j.title, employer: j.employer, start: j.start, end: j.end,
+        results: (j.accomplishments || []).filter(function (a) { return str(a.result).trim() !== ''; }).map(function (a) { return str(a.result); }) };
+    });
+    return {
+      path: path,
+      latest: job ? { title: job.title, employer: job.employer } : null,
+      topSkills: top.slice(0, 3).map(function (s) { return s.name; }),
+      allSkills: top.map(function (s) { return s.name; }),
+      example: CM.linkedin.strongestExample(record),
+      jobs: jobs,
+      origin: str(g.origin_story).trim(), patterns: str(g.patterns).trim(),
+      /* draft parts for the headline: a starting point built from confirmed entries only */
+      headlineDraft: (function () {
+        var parts = [];
+        if (job) parts.push(str(job.title).replace(/^thin:\s*/i, ''));
+        if (top.length) parts.push(top.slice(0, 3).map(function (s) { return s.name; }).join(' · '));
+        return parts.join(' | ');
+      })()
+    };
   };
 
   // ---------------------------------------------------------------- storage

@@ -516,6 +516,14 @@
       "chosen": false
     }
   ],
+  "linkedin": [
+    {"card": "photo", "status": "done"},
+    {"card": "headline", "status": "done"},
+    {"card": "experience", "status": "done"},
+    {"card": "recommendation", "status": "skip"},
+    {"card": "gap", "status": "skip"},
+    {"card": "training", "status": "skip"}
+  ],
   "skill_checks": [],
   "activity": [
     {

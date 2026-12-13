@@ -65,3 +65,6 @@ One record per profile. Stored in the browser under that profile; the user can d
 - Loading a file checks `version` and rejects text that is not valid JSON.
 - One record per profile. `profile.id` is made by code and never shown for editing; `profile.name` is a display name only.
 - `activity` is a short log written by code for key events only: profile created, job confirmed, skill tag rejected or restored, path marked yes or no, path chosen, file loaded. Newest first, capped at 50 entries.
+
+## LinkedIn guide statuses (Dec 13, optional)
+`linkedin`: array of `{ "card": "<card id>", "status": "todo" | "done" | "skip" }`. A missing card counts as to do. Unknown card ids or statuses are dropped on load. Set only by the user pressing To do, Done or Skip on the LinkedIn tab; it never changes skills, jobs or evidence. Version stays 1.

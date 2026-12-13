@@ -504,6 +504,15 @@
       "chosen": false
     }
   ],
+  "linkedin": [
+    {"card": "photo", "status": "done"},
+    {"card": "headline", "status": "done"},
+    {"card": "experience", "status": "done"},
+    {"card": "url", "status": "done"},
+    {"card": "featured", "status": "todo"},
+    {"card": "change", "status": "skip"},
+    {"card": "gap", "status": "skip"}
+  ],
   "skill_checks": [
     {
       "skill": "Mathematics",
