@@ -17,24 +17,38 @@
       "title_changes": "",
       "start": "2023-03",
       "end": "present",
-      "found_how": "",
-      "why_taken": "",
+      "found_how": "A friend who is a member told me they were hiring.",
+      "why_taken": "It was indoors, daytime hours, and closer to an office-type job than retail.",
+      "org": "A neighborhood gym with about a dozen staff.",
+      "hired_vs_did": "Hired to check people in. I also handle billing questions and the opening routine.",
+      "work_products": "The one-page opening checklist; a short script for billing mix-ups.",
       "duties": [
-        "Handles member questions and billing mix-ups",
-        "thin: I just help people"
+        "Checks members in and answers questions at the desk",
+        "Sorts out billing mix-ups with members",
+        "Opens the gym using the checklist I wrote"
       ],
       "accomplishments": [
         {
           "id": "ex2",
-          "problem": "",
-          "my_part": "Made a one-page opening checklist",
+          "problem": "Every opening depended on who was working that morning.",
+          "my_part": "Wrote a one-page opening checklist.",
           "tools": [],
-          "result": "Coworkers now use it"
+          "result": "Coworkers now use it and openings run the same no matter who is on."
+        },
+        {
+          "id": "ex3",
+          "problem": "A member was charged twice and was upset at the desk.",
+          "my_part": "Calmed them down, found the duplicate charge and got it flagged for correction.",
+          "tools": [
+            "Billing system",
+            "Phone"
+          ],
+          "result": ""
         }
       ],
-      "joy": "Solving problems",
-      "drain": "Repeating the same fix",
-      "would_repeat": "",
+      "joy": "Solving a member's problem on the spot.",
+      "drain": "Fixing the same billing issue over and over.",
+      "would_repeat": "Yes, for the people and the daytime hours, but not as a long-term job.",
       "how_ended": "",
       "earnings_start": {
         "amount": 16,
@@ -46,14 +60,26 @@
         "unit": "hourly"
       },
       "reader_view": {
-        "points_toward": "",
-        "provable": "",
-        "attention": "",
-        "possible_confusion": ""
+        "points_toward": "Office or customer support work.",
+        "provable": "The checklist is something I made that coworkers still use.",
+        "attention": "I should say what the checklist changed, with a real example.",
+        "possible_confusion": "Two retail-type jobs in a row could read as no growth.",
+        "surprise": "That I wrote the opening checklist; people assume I just check people in.",
+        "resume_hides": "That I'm the one people send the upset members to."
       },
       "mode": "full",
       "skipped": [],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "Learned the billing screens by shadowing; the opening routine took a week.",
+      "team_climate": "Friendly, small team; managers are easy to ask.",
+      "learned_from": "The weekend manager, who showed me how to handle upset members.",
+      "proudest": "The opening checklist, since coworkers still use it.",
+      "undersold": "That I fix billing problems, not only check people in.",
+      "lessons": "Write down a fix once so I don't repeat it.",
+      "keep_drop": "Keep the daytime hours and the people; drop the repeat billing fixes.",
+      "benefits": "Free gym membership; no health insurance.",
+      "money_lessons": "",
+      "took_with": "A habit of writing things down."
     },
     {
       "id": "job1",
@@ -62,22 +88,90 @@
       "title_changes": "",
       "start": "2021-06",
       "end": "2023-02",
-      "found_how": "Through a store sign",
-      "why_taken": "",
-      "duties": [],
+      "found_how": "A hiring sign in the store window.",
+      "why_taken": "First job that offered regular hours after school ended.",
+      "org": "A neighborhood grocery store.",
+      "hired_vs_did": "Hired to ring up customers. I also trained new cashiers and covered other registers.",
+      "work_products": "Training walk-throughs for new cashiers.",
+      "duties": [
+        "Rang up customers and bagged orders",
+        "Counted and balanced my drawer at close"
+      ],
       "accomplishments": [
         {
           "id": "ex1",
-          "problem": "",
-          "my_part": "Trained four new cashiers",
+          "problem": "Four new cashiers started within a few months.",
+          "my_part": "Trained them on the register and on returns.",
           "tools": [],
           "result": ""
+        },
+        {
+          "id": "ex4",
+          "problem": "Schedules changed with little notice and two coworkers called out one night.",
+          "my_part": "Picked up the closing shift and covered the express lane.",
+          "tools": [],
+          "result": ""
+        },
+        {
+          "id": "ex5",
+          "problem": "The manager used to recount my drawer at close.",
+          "my_part": "Balanced my drawer at close every shift.",
+          "tools": [],
+          "result": "The manager stopped recounting it."
         }
       ],
-      "joy": "Regular customers",
-      "drain": "Last-minute schedules",
-      "would_repeat": "",
-      "how_ended": "Left for more hours",
+      "joy": "Regular customers who asked for me.",
+      "drain": "Last-minute schedules.",
+      "would_repeat": "No, I would look for set hours first.",
+      "how_ended": "Left for more hours.",
+      "earnings_start": null,
+      "negotiated": null,
+      "earnings_end": null,
+      "reader_view": {
+        "points_toward": "Customer service and trusted with cash.",
+        "provable": "The manager stopped recounting my drawer.",
+        "attention": "Say how many cashiers I trained and what happened after.",
+        "possible_confusion": "Short job, then a move for hours.",
+        "surprise": "That I trained other cashiers.",
+        "resume_hides": "Covering shifts on short notice."
+      },
+      "mode": "full",
+      "skipped": [
+        "earnings"
+      ],
+      "confirmed": true,
+      "first_month": "Scared of the register at first; counted my drawer twice for a month.",
+      "team_climate": "Busy and a bit rushed.",
+      "learned_from": "A senior cashier who taught me returns.",
+      "proudest": "The manager stopped recounting my drawer.",
+      "undersold": "That I trained other cashiers.",
+      "lessons": "Ask about hours before taking a job.",
+      "keep_drop": "Keep regular customers; drop last-minute schedules.",
+      "benefits": "Store discount.",
+      "money_lessons": "",
+      "took_with": "Comfort with customers and cash."
+    },
+    {
+      "id": "job3",
+      "employer": "Example Hardware",
+      "title": "Weekend stock associate",
+      "title_changes": "",
+      "start": "2020-09",
+      "end": "2021-05",
+      "found_how": "A cousin worked there.",
+      "why_taken": "Part-time work during school.",
+      "org": "",
+      "hired_vs_did": "",
+      "work_products": "",
+      "duties": [
+        "thin: stocked shelves",
+        "Unloaded deliveries"
+      ],
+      "accomplishments": [],
+      "joy": "Working at my own pace.",
+      "drain": "Heavy lifting.",
+      "would_repeat": "Yes, for a school job.",
+      "how_ended": "Left when the school year ended.",
       "earnings_start": null,
       "negotiated": null,
       "earnings_end": null,
@@ -85,16 +179,55 @@
         "points_toward": "",
         "provable": "",
         "attention": "",
-        "possible_confusion": ""
+        "possible_confusion": "",
+        "surprise": "",
+        "resume_hides": ""
       },
-      "mode": "full",
+      "mode": "quick",
       "skipped": [
-        "earnings"
+        "earnings",
+        "reader view"
       ],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "",
+      "team_climate": "",
+      "learned_from": "",
+      "proudest": "",
+      "undersold": "",
+      "lessons": "",
+      "keep_drop": "",
+      "benefits": "",
+      "money_lessons": "",
+      "took_with": ""
     }
   ],
   "skills": [
+    {
+      "name": "Customer service",
+      "type": "skill",
+      "level": 3,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "energizes",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex3",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Calmed down a member charged twice, found the duplicate charge and got it flagged for correction",
+          "rejected": false
+        },
+        {
+          "example_id": "ex1",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Regular customers asked for me at the register",
+          "rejected": false
+        }
+      ]
+    },
     {
       "name": "Writing and reading",
       "type": "skill",
@@ -115,6 +248,96 @@
       ]
     },
     {
+      "name": "Detail oriented",
+      "type": "skill",
+      "level": 3,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2023,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex5",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Balanced my drawer at close every shift; the manager stopped recounting it",
+          "rejected": false
+        },
+        {
+          "example_id": "ex2",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Wrote a one-page opening checklist so nothing gets missed",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Adaptability",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2023,
+      "energy": "drains",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex4",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Picked up the closing shift and covered the express lane when two coworkers called out",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Problem solving and decision making",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "energizes",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex3",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Found a member's duplicate charge and got it flagged",
+          "rejected": false
+        },
+        {
+          "example_id": "ex4",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Picked up the closing shift and covered the express lane when two coworkers called out",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Speaking and listening",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "ex3",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Calmed down a member charged twice at the desk",
+          "rejected": false
+        }
+      ]
+    },
+    {
       "name": "Leadership",
       "type": "skill",
       "level": 2,
@@ -130,11 +353,18 @@
           "source": "example",
           "quote": "Trained four new cashiers",
           "rejected": false
+        },
+        {
+          "example_id": "",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Closed the front desk alone on slow nights",
+          "rejected": true
         }
       ]
     },
     {
-      "name": "Problem solving and decision making",
+      "name": "Interpersonal",
       "type": "skill",
       "level": 1,
       "context": "workplace",
@@ -145,9 +375,85 @@
       "evidence": [
         {
           "example_id": "",
-          "job_id": "job2",
+          "job_id": "job1",
           "source": "self",
-          "quote": "Handles member questions and billing mix-ups; joy: solving problems",
+          "quote": "I get along with the regulars and the staff",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Mathematics",
+      "type": "skill",
+      "level": 1,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2023,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "job1",
+          "source": "self",
+          "quote": "Made change and counted my drawer",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Computers and information technology",
+      "type": "skill",
+      "level": 1,
+      "context": "formal training",
+      "independence": "on own",
+      "last_used": 2025,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "",
+          "source": "self",
+          "quote": "Took an evening computer basics class at the community college",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Project management",
+      "type": "skill",
+      "level": 1,
+      "context": "personal or volunteer",
+      "independence": "on own",
+      "last_used": 2025,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "",
+          "source": "self",
+          "quote": "Organized the sign-up sheet for a neighborhood clean-up day",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Physical strength and stamina",
+      "type": "skill",
+      "level": 1,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2021,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "job3",
+          "source": "self",
+          "quote": "Unloaded deliveries and stocked shelves on weekends",
           "rejected": false
         }
       ]
@@ -166,7 +472,14 @@
     ],
     "metros": [
       "33100"
-    ]
+    ],
+    "timing": "Within the next two years; sooner if the hours are steady.",
+    "level": "Entry-level office role, with room to move up.",
+    "environment": "Indoors, daytime, a steady team.",
+    "dealbreakers": "Evening shifts, because I take classes at night.",
+    "money": "Enough to cover rent comfortably; stability matters more than the top number.",
+    "origin_story": "I started in retail because it was the first job that hired me and stayed because I liked the customers.",
+    "patterns": "I do best when I can solve a problem for a person in front of me."
   },
   "parking_lot": [],
   "paths": [
@@ -174,24 +487,52 @@
       "soc": "43-6014",
       "title": "Secretaries and Administrative Assistants, Except Legal, Medical, and Executive",
       "why": "Office role within two years (goal).",
-      "trade_offs": "",
+      "trade_offs": "Steady daytime hours fit my priorities; I need to show computer skills beyond a class.",
       "user_response": "yes",
       "chosen": true
+    },
+    {
+      "soc": "43-4051",
+      "title": "Customer Service Representatives",
+      "why": "Closest to what I already do at the desk.",
+      "trade_offs": "Familiar work, but I want room to move up and I'd like to see how it compares on outlook.",
+      "user_response": "yes",
+      "chosen": false
+    },
+    {
+      "soc": "43-1011",
+      "title": "First-Line Supervisors of Office and Administrative Support Workers",
+      "why": "Could be a longer-term step after an office job.",
+      "trade_offs": "Needs leadership I can show with results, not just training four cashiers.",
+      "user_response": "none",
+      "chosen": false
+    },
+    {
+      "soc": "41-3091",
+      "title": "Sales Representatives of Services, Except Advertising, Insurance, Financial Services, and Travel",
+      "why": "Shown because I like talking with customers.",
+      "trade_offs": "Pay may depend on selling, and I rank stability first.",
+      "user_response": "no",
+      "chosen": false
     }
   ],
   "skill_checks": [],
   "activity": [
     {
       "date": "2026-12-12",
-      "action": "Path chosen: Secretaries and Administrative Assistants, Except Legal, Medical, and Executive"
+      "action": "Path chosen: Secretaries and Administrative Assistants"
     },
     {
       "date": "2026-12-12",
-      "action": "Confirmed job: Front desk associate"
+      "action": "Confirmed job: Weekend stock associate"
     },
     {
       "date": "2026-12-12",
       "action": "Confirmed job: Cashier"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Confirmed job: Front desk associate"
     },
     {
       "date": "2026-12-12",

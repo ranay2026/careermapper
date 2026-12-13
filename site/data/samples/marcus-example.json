@@ -7,7 +7,7 @@
     "sample": true
   },
   "updated": "2026-12-12",
-  "reason_for_visit": "Wants higher pay.",
+  "reason_for_visit": "Wants higher pay within two years.",
   "resume_text": "Marcus Example\nHR Coordinator, Sample Logistics Co., 2020-04 to present\n- Coordinates onboarding for new hires\n- Maintains employee records in the HR system\n- Prepares a monthly turnover report\nCustomer Service Lead, Example Telecom, 2016-09 to 2020-03\nSkills: HRIS, Excel, scheduling, negotiation",
   "jobs": [
     {
@@ -17,8 +17,11 @@
       "title_changes": "",
       "start": "2020-04",
       "end": "present",
-      "found_how": "",
-      "why_taken": "",
+      "found_how": "Moved over from a recruiter who had contacted me.",
+      "why_taken": "I wanted to move from customer service into HR.",
+      "org": "A regional logistics company with two warehouses.",
+      "hired_vs_did": "Hired to coordinate onboarding. I ended up owning the turnover report and the records cleanup.",
+      "work_products": "Monthly turnover report; onboarding checklist; records audit.",
       "duties": [
         "Coordinates onboarding for new hires",
         "Maintains employee records in the HR system",
@@ -27,50 +30,157 @@
       "accomplishments": [
         {
           "id": "ex1",
-          "problem": "",
-          "my_part": "Built the monthly turnover report himself",
-          "tools": [],
-          "result": "Managers now review it monthly (no number given for the effect)"
+          "problem": "Managers had no regular view of who was leaving.",
+          "my_part": "Built the monthly turnover report myself from HR system exports.",
+          "tools": [
+            "HRIS",
+            "Excel"
+          ],
+          "result": "Managers now review it monthly (no number given for the effect)."
+        },
+        {
+          "id": "ex2",
+          "problem": "Employee records didn't match payroll before open enrollment.",
+          "my_part": "Audited the records against payroll and fixed the mismatches.",
+          "tools": [
+            "HRIS",
+            "Excel"
+          ],
+          "result": "No mismatches carried into payroll that cycle."
+        },
+        {
+          "id": "ex3",
+          "problem": "New hires from a hiring surge needed paperwork and orientation on the same day.",
+          "my_part": "Coordinated their start dates and walked each through the first-week steps.",
+          "tools": [
+            "HRIS"
+          ],
+          "result": ""
         }
       ],
-      "joy": "Building reports",
-      "drain": "Paperwork chasing",
-      "would_repeat": "",
+      "joy": "Building reports.",
+      "drain": "Chasing people for paperwork.",
+      "would_repeat": "Yes, but I want to be paid for the analysis part.",
       "how_ended": "",
       "earnings_start": {
         "amount": 48000,
         "unit": "yearly"
       },
-      "negotiated": null,
+      "negotiated": "no",
       "earnings_end": {
         "amount": 52000,
         "unit": "yearly"
       },
       "reader_view": {
-        "points_toward": "",
-        "provable": "",
-        "attention": "",
-        "possible_confusion": ""
+        "points_toward": "HR analytics or compensation work.",
+        "provable": "The turnover report that managers use monthly.",
+        "attention": "I can't say what the report changed in numbers yet.",
+        "possible_confusion": "Coordinator title may read as administrative.",
+        "surprise": "That I built the turnover report myself.",
+        "resume_hides": "The records audit before open enrollment."
       },
       "mode": "full",
       "skipped": [],
-      "confirmed": true
+      "confirmed": true,
+      "first_month": "Learned the HR system and shadowed the HR manager through two onboarding cycles.",
+      "team_climate": "Small HR team; deadline-driven.",
+      "learned_from": "The HR manager, on records and compliance.",
+      "proudest": "The turnover report that managers use every month.",
+      "undersold": "That I built the report and ran the records audit.",
+      "lessons": "Ask what the number will be used for before building the report.",
+      "keep_drop": "Keep the reports and analysis; drop the paperwork chasing.",
+      "benefits": "Health insurance, 401k match, paid time off.",
+      "money_lessons": "I took the first offer and didn't negotiate; I want to do better next time.",
+      "took_with": "Comfort with HR data and reporting."
     },
     {
       "id": "job2",
       "employer": "Example Telecom",
       "title": "Customer Service Lead",
-      "title_changes": "",
+      "title_changes": "Started as a customer service representative; promoted to lead after about a year.",
       "start": "2016-09",
       "end": "2020-03",
+      "found_how": "Online posting.",
+      "why_taken": "Steady pay and a clear way to move up.",
+      "org": "A telecom call center.",
+      "hired_vs_did": "Hired to take calls. As lead I handled escalations and wrote the weekly schedule.",
+      "work_products": "Weekly shift schedule; escalation notes.",
+      "duties": [
+        "Took escalated calls",
+        "Wrote the weekly shift schedule",
+        "Trained new representatives"
+      ],
+      "accomplishments": [
+        {
+          "id": "ex4",
+          "problem": "Upset customers were being passed between agents.",
+          "my_part": "Took the escalated calls myself and documented the fixes.",
+          "tools": [
+            "Phone",
+            "Ticketing system"
+          ],
+          "result": "I became the person escalations were routed to and was promoted to lead."
+        },
+        {
+          "id": "ex5",
+          "problem": "New representatives took weeks to get comfortable.",
+          "my_part": "Trained three new representatives and shadowed their first calls.",
+          "tools": [],
+          "result": ""
+        }
+      ],
+      "joy": "Turning an upset customer around.",
+      "drain": "Metrics reviews every week.",
+      "would_repeat": "No, I wanted HR.",
+      "how_ended": "Left to move into HR.",
+      "earnings_start": null,
+      "negotiated": null,
+      "earnings_end": null,
+      "reader_view": {
+        "points_toward": "Customer-facing HR roles.",
+        "provable": "Promotion to lead.",
+        "attention": "Say how big the team was.",
+        "possible_confusion": "Call center to HR may look like a big jump.",
+        "surprise": "That I wrote the shift schedule.",
+        "resume_hides": "That I trained the new hires."
+      },
+      "mode": "full",
+      "skipped": [
+        "earnings"
+      ],
+      "confirmed": true,
+      "first_month": "Learned the ticketing system and the escalation script on a shadow shift.",
+      "team_climate": "High pressure with weekly metrics reviews.",
+      "learned_from": "The center manager.",
+      "proudest": "Becoming the escalation person.",
+      "undersold": "That I wrote the schedule.",
+      "lessons": "Staying calm de-escalates the call.",
+      "keep_drop": "Keep helping customers; drop the metrics pressure.",
+      "benefits": "",
+      "money_lessons": "",
+      "took_with": "Calm under pressure and clear explanations."
+    },
+    {
+      "id": "job3",
+      "employer": "Example Retail",
+      "title": "Stock clerk",
+      "title_changes": "",
+      "start": "2014-06",
+      "end": "2016-08",
       "found_how": "",
       "why_taken": "",
-      "duties": [],
+      "org": "",
+      "hired_vs_did": "",
+      "work_products": "",
+      "duties": [
+        "Stocked shelves",
+        "Counted inventory"
+      ],
       "accomplishments": [],
-      "joy": "",
-      "drain": "",
-      "would_repeat": "",
-      "how_ended": "",
+      "joy": "Counting inventory when it matched.",
+      "drain": "Early mornings.",
+      "would_repeat": "Yes, for a first job.",
+      "how_ended": "Left for the telecom job.",
       "earnings_start": null,
       "negotiated": null,
       "earnings_end": null,
@@ -78,11 +188,26 @@
         "points_toward": "",
         "provable": "",
         "attention": "",
-        "possible_confusion": ""
+        "possible_confusion": "",
+        "surprise": "",
+        "resume_hides": ""
       },
       "mode": "quick",
-      "skipped": [],
-      "confirmed": true
+      "skipped": [
+        "earnings",
+        "reader view"
+      ],
+      "confirmed": true,
+      "first_month": "",
+      "team_climate": "",
+      "learned_from": "",
+      "proudest": "",
+      "undersold": "",
+      "lessons": "",
+      "keep_drop": "",
+      "benefits": "",
+      "money_lessons": "",
+      "took_with": ""
     }
   ],
   "skills": [
@@ -100,7 +225,14 @@
           "example_id": "ex1",
           "job_id": "job1",
           "source": "example",
-          "quote": "Built the monthly turnover report himself; managers now review it monthly",
+          "quote": "Built the monthly turnover report myself; managers now review it monthly",
+          "rejected": false
+        },
+        {
+          "example_id": "ex2",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Found why records did not match payroll and fixed them",
           "rejected": false
         }
       ]
@@ -108,7 +240,45 @@
     {
       "name": "Detail oriented",
       "type": "skill",
-      "level": 1,
+      "level": 3,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex2",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Audited employee records against payroll and fixed the mismatches; none carried into payroll that cycle",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Customer service",
+      "type": "skill",
+      "level": 3,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2020,
+      "energy": "energizes",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex4",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Took the escalated calls myself; became the person escalations were routed to and was promoted to lead",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Computers and information technology",
+      "type": "skill",
+      "level": 2,
       "context": "workplace",
       "independence": "on own",
       "last_used": 2026,
@@ -117,28 +287,163 @@
       "evidence": [
         {
           "example_id": "",
+          "job_id": "",
+          "source": "resume",
+          "quote": "HRIS, Excel",
+          "rejected": false
+        },
+        {
+          "example_id": "ex1",
           "job_id": "job1",
-          "source": "self",
-          "quote": "Maintains employee records in the HR system",
+          "source": "example",
+          "quote": "Built the turnover report from HR system exports in Excel",
           "rejected": false
         }
       ]
     },
     {
-      "name": "Computers and information technology",
+      "name": "Interpersonal",
       "type": "skill",
-      "level": 0,
+      "level": 2,
       "context": "workplace",
-      "independence": "",
-      "last_used": null,
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex3",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Walked each new hire through the first-week steps",
+          "rejected": false
+        },
+        {
+          "example_id": "ex5",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Trained three new representatives and shadowed their first calls",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Project management",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "ex3",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Coordinated start dates for a hiring surge",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Problem solving and decision making",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2026,
+      "energy": "not asked",
+      "confirmed": true,
+      "evidence": [
+        {
+          "example_id": "ex2",
+          "job_id": "job1",
+          "source": "example",
+          "quote": "Found why records didn't match payroll and fixed them",
+          "rejected": false
+        },
+        {
+          "example_id": "ex4",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Took the escalated calls myself and documented the fixes",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Writing and reading",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2020,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "ex4",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Wrote the escalation notes with the fixes",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Leadership",
+      "type": "skill",
+      "level": 2,
+      "context": "workplace",
+      "independence": "led or taught others",
+      "last_used": 2020,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "ex5",
+          "job_id": "job2",
+          "source": "example",
+          "quote": "Trained three new representatives and shadowed their first calls",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Adaptability",
+      "type": "skill",
+      "level": 1,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2020,
       "energy": "not asked",
       "confirmed": false,
       "evidence": [
         {
           "example_id": "",
-          "job_id": "",
-          "source": "resume",
-          "quote": "HRIS, Excel",
+          "job_id": "job1",
+          "source": "self",
+          "quote": "Changed teams and industries from call center to HR",
+          "rejected": false
+        }
+      ]
+    },
+    {
+      "name": "Speaking and listening",
+      "type": "skill",
+      "level": 1,
+      "context": "workplace",
+      "independence": "on own",
+      "last_used": 2020,
+      "energy": "not asked",
+      "confirmed": false,
+      "evidence": [
+        {
+          "example_id": "",
+          "job_id": "job2",
+          "source": "self",
+          "quote": "Talked customers down on escalated calls",
           "rejected": false
         }
       ]
@@ -153,24 +458,70 @@
     "limits": [],
     "metros": [
       "33100"
-    ]
+    ],
+    "timing": "Within two years.",
+    "level": "Specialist, with a path toward management later.",
+    "environment": "An HR or analytics team that values data.",
+    "dealbreakers": "",
+    "money": "Higher pay is my first priority; I want to prepare to negotiate.",
+    "origin_story": "I moved from customer service into HR because I wanted to work with people's records and reports.",
+    "patterns": "I'm happiest when I'm building a report that helps managers decide."
   },
-  "parking_lot": [],
+  "parking_lot": [
+    "Negotiation is on my resume but I can't give an example yet."
+  ],
   "paths": [
     {
       "soc": "13-1141",
       "title": "Compensation, Benefits, and Job Analysis Specialists",
       "why": "Higher pay within two years (goal, ranked first).",
-      "trade_offs": "",
+      "trade_offs": "Fits my reports and records work; I need to show examples of pay or job-matching work.",
       "user_response": "yes",
       "chosen": true
+    },
+    {
+      "soc": "13-1071",
+      "title": "Human Resources Specialists",
+      "why": "The next step from my current coordinator job.",
+      "trade_offs": "Familiar, but I want to compare the pay with the other options before deciding.",
+      "user_response": "yes",
+      "chosen": false
+    },
+    {
+      "soc": "11-3111",
+      "title": "Compensation and Benefits Managers",
+      "why": "A longer-term goal.",
+      "trade_offs": "Likely needs management experience I don't have yet.",
+      "user_response": "none",
+      "chosen": false
+    },
+    {
+      "soc": "15-2031",
+      "title": "Operations Research Analysts",
+      "why": "Shown because I like building reports.",
+      "trade_offs": "Heavy on math, and I've told the app I don't have that.",
+      "user_response": "no",
+      "chosen": false
     }
   ],
-  "skill_checks": [],
+  "skill_checks": [
+    {
+      "skill": "Mathematics",
+      "answer": "does not have"
+    }
+  ],
   "activity": [
     {
       "date": "2026-12-12",
       "action": "Path chosen: Compensation, Benefits, and Job Analysis Specialists"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Skill checked: Mathematics (does not have)"
+    },
+    {
+      "date": "2026-12-12",
+      "action": "Confirmed job: Stock clerk"
     },
     {
       "date": "2026-12-12",
