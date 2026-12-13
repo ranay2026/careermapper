@@ -255,12 +255,12 @@
         svg.appendChild(s("g", { "data-suggested": String(i + 1) }, [s("circle", { cx: sx, cy: sy, r: 14, fill: tc ? "#fff4d2" : "#fff", stroke: "#c28a00", "stroke-width": 2, "stroke-dasharray": "4 3" }), t, tt]));
       });
     }
-    var fills = ["#fff", "#b9d4f5", "#6aa6ec", "#1f5fb8"];
+    var fills = ["#fff", "#d5deb9", "#8a9e63", "#55683A"];
     info.forEach(function (b) {
       var dim = sel && b.s.name !== sel && related.indexOf(b.s.name) < 0;
       var open = function () { S.mapSel = b.s.name; A.render(); setTimeout(function () { var q = document.querySelector("[data-skill=\"" + b.s.name.replace(/"/g, "") + "\"]"); if (q) q.focus(); }, 0); };
       var g = s("g", { class: "bub", tabindex: "0", role: "button", "data-skill": b.s.name, "aria-label": b.s.name + ", level " + b.s.level + ", " + b.n + " example" + (b.n === 1 ? "" : "s"), opacity: dim ? .3 : 1 }, [
-        s("circle", { class: "main", cx: b.cx, cy: b.cy, r: b.r, fill: fills[b.s.level], stroke: b.s.level === 0 ? "#1f5fb8" : "#fff", "stroke-width": 2, "stroke-dasharray": b.s.level === 0 ? "6 4" : "none" }),
+        s("circle", { class: "main", cx: b.cx, cy: b.cy, r: b.r, fill: fills[b.s.level], stroke: b.s.level === 0 ? "#55683A" : "#fff", "stroke-width": 2, "stroke-dasharray": b.s.level === 0 ? "6 4" : "none" }),
         (function () { var t = s("text", { x: b.cx, y: b.cy + 5, "text-anchor": "middle", "font-size": 15, fill: b.s.level >= 3 ? "#fff" : "#1a1d23", "font-weight": 700 }); t.textContent = String(b.n); return t; })(),
         (function () {
           var ls = labelLines(b.s.name), t = s("text", { x: b.cx, y: b.cy + b.r + 16, "text-anchor": "middle", "font-size": 12.5, fill: "#1a1d23" });
@@ -276,9 +276,9 @@
     return h("div", {}, svg,
       h("div", { class: "legend", style: "margin-top:8px" },
         h("span", {}, h("span", { class: "sw d" }), "Listed only (no example)"),
-        h("span", {}, h("span", { class: "sw", style: "background:#b9d4f5" }), "Self-reported"),
-        h("span", {}, h("span", { class: "sw", style: "background:#6aa6ec" }), "Example"),
-        h("span", {}, h("span", { class: "sw", style: "background:#1f5fb8" }), "Example with result")),
+        h("span", {}, h("span", { class: "sw", style: "background:#d5deb9" }), "Self-reported"),
+        h("span", {}, h("span", { class: "sw", style: "background:#8a9e63" }), "Example"),
+        h("span", {}, h("span", { class: "sw", style: "background:#55683A" }), "Example with result")),
       h("p", { class: "small muted", text: "Size is not strength. No single score is calculated. Lines join skills that share an example." }));
   }
 
