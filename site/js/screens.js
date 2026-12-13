@@ -422,11 +422,18 @@
   }
 
   /* ===================== Paths ===================== */
+  /* Plain one-line meanings for the AI label names. The labels themselves come from the data and are not changed. */
+  CM.AI_GLOSS = {
+    "Augment": "AI mostly helps a person do these tasks.",
+    "Replace-leaning": "AI is mostly used to do these tasks itself.",
+    "Insulated (so far)": "Little AI use seen on these tasks so far.",
+    "Not enough data": "Too few tasks seen to label."
+  };
   var sortBy = "relevance", pathQuery = "", pathLimit = 20;
   S.paths = function (app) {
     var rec = A.rec, data = A.data, match = CM.calc.matchAll(rec, data);
     app.appendChild(h("h1", { text: "Paths" }));
-    app.appendChild(h("p", { class: "sub", text: data.occupations.length + " occupations. The list starts with the 20 most relevant to you; search or show more to see the rest. Mark each path yes or no, then choose one. The app shows trade-offs and never recommends." }));
+    app.appendChild(h("p", { class: "sub", text: "Compare " + data.occupations.length + " occupations. Mark each one Yes or No, then choose one. The app shows trade-offs and never tells you what to pick." }));
     var diff = data.rpp === null ? null : Math.round((data.rpp - 100) * 10) / 10;
     var bar = h("div", { class: "card" }, h("div", { class: "row" },
       h("strong", { text: "Area: " + CM.METRO.name + " (" + CM.METRO.full.replace(", FL", "") + " metro)" }),
@@ -436,27 +443,28 @@
     bar.appendChild(h("div", { style: "max-width:220px;margin-top:8px" }, h("label", { for: "sort", text: "Sort" }), sel));
     app.appendChild(bar);
     function tile(title, body) { return h("div", { class: "card", style: "margin:0" }, h("h3", { style: "margin-top:0", text: title }), body); }
-    var guide = h("div", { class: "card" }, h("h2", { style: "margin-top:0", text: "How to read this table" }),
+    var guide = h("details", { class: "card guide-fold" }, h("summary", { text: "How to read this table" }),
       h("p", { class: "small muted", text: "Each row is one occupation. Compare them, then answer Good fit? for the ones you have an opinion on. The table describes the work and your recorded evidence. It does not tell you what to pick." }));
     var tiles = h("div", { class: "grid2" },
       tile("AI exposure (BLS)", h("p", { class: "small", style: "margin:0", text: "From the Bureau of Labor Statistics. It shows how much of an occupation's work AI could touch, compared with the other occupations. BLS says it does not mean job loss or automation." })),
       tile("AI use label (Anthropic Economic Index)", h("div", { class: "small" },
-        h("p", { style: "margin:0 0 6px", text: "Based on how people actually used Claude on the occupation's tasks in early 2025. It shows patterns of use, not a prediction about jobs. Click a label to see the tasks behind it." }),
+        h("p", { style: "margin:0 0 6px", text: "How people actually used Claude on this occupation's tasks in early 2025. It shows how AI is used today, not a prediction about jobs. Click a label to see the tasks behind it." }),
         h("ul", { style: "margin:0;padding-left:18px" },
-          h("li", { text: "Augment: AI is used mostly to help a person do the task." }),
-          h("li", { text: "Replace-leaning: AI is used mostly to carry out the task itself." }),
-          h("li", { text: "Insulated (so far): AI use seen on few of the tasks. It does not prove AI cannot do the work." }),
-          h("li", { text: "Not enough data: too few tasks to label, or a newer occupation with no task data in the Index." }),
+          h("li", { text: "Augment: AI mostly helps a person do the task." }),
+          h("li", { text: "Replace-leaning: AI is mostly used to do the task itself, without a person doing it." }),
+          h("li", { text: "Insulated (so far): little AI use seen on these tasks. That does not mean AI cannot do the work." }),
+          h("li", { text: "Not enough data: too few tasks were seen to give a label, or a newer occupation with no task data in the Index." }),
           h("li", { text: "* after a label: an earlier match of the data. See Resources." })))),
-      tile("Skills match (top 3 BLS skills)", h("p", { class: "small", style: "margin:0", text: "Every occupation has 3 top BLS skills. \"N of 3 skills match\" counts the ones that are on your record and backed by an example. \"+N unverified\" counts skills you listed or self-reported without an example yet. Skills not counted are Skill Not On Record: you have not added them yet, which is not a gap. Gap appears only if you said you lack a skill. The sort order uses these counts." })),
-      tile("Good fit?", h("p", { class: "small", style: "margin:0", text: "This is your own answer. Yes means you want this path considered. No sets it aside. Leave it blank if you are unsure. Once you say Yes, a Choose button appears so you can pick one path. You can change any answer at any time." })));
+      tile("Skills match (top 3 BLS skills)", h("p", { class: "small", style: "margin:0", text: "Each occupation has 3 top skills (BLS). \"2 of 3 skills match\" means 2 are on your record with an example. \"+1 unverified\" means you listed a skill but have not given an example yet. A skill you have not added is not counted, and it is not a gap. A Gap shows only if you said you lack that skill. The sort order uses these counts." })),
+      tile("Good fit?", h("p", { class: "small", style: "margin:0", text: "Your own answer. Yes means you want to consider it. No sets it aside. Leave it blank if unsure. After a Yes, a Choose button appears so you can pick one path. You can change any answer at any time." })));
     guide.appendChild(tiles);
     app.appendChild(guide);
     var occ = data.occupations.slice(), rel = CM.calc.relevance(rec, data);
     if (sortBy === "relevance" && rel) occ = rel.order.slice();
-    if (sortBy === "relevance") app.appendChild(h("p", { class: "small muted", style: "margin:0 0 8px", text: rel
-      ? "Sorted by your confirmed skills: 2 points for each Shown skill and 1 for each Partly shown skill among an occupation's top 3 BLS skills. Ties go to occupations whose top skills are rarer across all occupations, so Adaptability counts least. Skills you have not confirmed add nothing. This is an order, not a recommendation."
-      : "Add skills to your record to sort by relevance. Until then the list is in its fixed order." }));
+    if (sortBy === "relevance") app.appendChild(rel
+      ? h("details", { class: "small muted", style: "margin:0 0 8px" }, h("summary", { style: "font-weight:400", text: "Sorted by your confirmed skills, best matches first. This is an order, not a recommendation. How the order works" }),
+        h("p", { style: "margin:4px 0 0", text: "2 points for each Shown skill and 1 for each Partly shown skill among an occupation's top 3 BLS skills. Ties go to occupations whose top skills are rarer across all occupations, so Adaptability counts least. Skills you have not confirmed add nothing." }))
+      : h("p", { class: "small muted", style: "margin:0 0 8px", text: "Add skills to your record to sort by relevance. Until then the list is in its fixed order." }));
     if (sortBy === "pay") occ.sort(function (a, b) { return (b.medianPay === null) - (a.medianPay === null) || b.medianPay - a.medianPay; });
     if (sortBy === "growth") occ.sort(function (a, b) { return (b.growthPct === null) - (a.growthPct === null) || b.growthPct - a.growthPct; });
     function pathOf(soc) { return (rec.paths || []).filter(function (p) { return p.soc === soc; })[0] || {}; }
@@ -474,7 +482,7 @@
     app.appendChild(find);
     var relYes = CM.calc.relatedToYes(rec, data);
     if (relYes.length) {
-      var rl = h("div", { class: "card" }, h("h2", { style: "margin-top:0", text: "Related to paths you said Yes to" }),
+      var rl = h("details", { class: "card guide-fold" }, h("summary", { text: "Related to paths you said Yes to (" + Math.min(relYes.length, 20) + ")" }),
         h("p", { class: "small muted", text: "From the O*NET 31.0 Related Occupations list: Primary links first, then Supplemental. It shows what O*NET links to the paths you marked Yes. It does not rank them for you." }));
       var ul = h("ul", { style: "margin:0;padding-left:18px" });
       relYes.slice(0, 20).forEach(function (r) {
@@ -510,9 +518,12 @@
       var f = o.florida;
       return f && f.pct !== null ? h("span", {}, f.pct + "%", f.openings !== null ? h("div", { class: "small muted", text: f.openings.toLocaleString("en-US") + " openings a year" }) : null) : na();
     }
-    function aiLabel(o) {
+    function aiLabel(o, withGloss) {
       var l = CM.labels.aiLabel(data, o.soc);
-      return l.available ? h("span", {}, h("button", { type: "button", class: "linkbtn", style: "white-space:nowrap", text: l.label + (l.kept ? "*" : ""), onclick: function () { occPanel(o.soc); } })) : na();
+      if (!l.available) return na();
+      var g = CM.AI_GLOSS[l.label] || "";
+      var b = h("button", { type: "button", class: "linkbtn", style: "white-space:nowrap", title: g + " Click for the tasks behind it.", text: l.label + (l.kept ? "*" : ""), onclick: function () { occPanel(o.soc); } });
+      return withGloss && g ? h("span", {}, b, h("div", { class: "small muted", text: g })) : b;
     }
     var t = h("table", { class: "tbl-wide" }, h("caption", { class: "sr", text: "Occupations, BLS 2025 national figures, US growth 2025 to 2035, Florida growth 2024 to 2034" }),
       h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "South Florida median pay (OEWS May 2025)", "US growth 2025-35", "Florida growth 2024-34 (openings a year)", "AI exposure (BLS)", "AI use label", "Skills match (top 3 BLS skills)", "Good fit?"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
@@ -532,7 +543,7 @@
           h("dt", { text: "US growth 2025-35" }), h("dd", {}, growth(o)),
           h("dt", { text: "Florida growth 2024-34" }), h("dd", {}, flGrowth(o)),
           h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
-          h("dt", { text: "AI use label" }), h("dd", {}, aiLabel(o)),
+          h("dt", { text: "AI use label" }), h("dd", {}, aiLabel(o, true)),
           h("dt", { text: "Match" }), h("dd", {}, matchTags(o))),
         h("div", { style: "margin-top:10px" }, callCell(o))));
     });
@@ -556,7 +567,7 @@
     var out = h("div", { class: "note", hidden: true, "aria-live": "polite" });
     var confirmed = CM.calc.skillsOnMap(rec).filter(function (s) { return s.confirmed === true; });
     var body = h("div", {},
-      h("p", { class: "muted", text: opts.intro || "For a direction that is not in the occupation list. The app has no pay, growth or AI data for it, so it shows none." }),
+      h("p", { class: "muted", text: opts.intro || "Write down any job or direction you want to explore, even if it is not in this app's library of " + (A.data && A.data.occupations ? A.data.occupations.length : "") + " jobs. Your note is saved with your record. Pay and job-outlook numbers only show for jobs in the library, so a job outside it shows none." }),
       h("label", { for: "newpath", text: "What do you want to explore?" }), ta,
       h("div", { class: "row" }, btn("Save note", "", function () {
         if (A.apply(CM.record.setNewPathNote(A.rec, ta.value))) A.toast("Saved.");
