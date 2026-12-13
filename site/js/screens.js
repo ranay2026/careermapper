@@ -300,7 +300,7 @@
         h("span", {}, h("span", { class: "sw", style: "background:#d5deb9" }), "Self-reported"),
         h("span", {}, h("span", { class: "sw", style: "background:#8a9e63" }), "Example"),
         h("span", {}, h("span", { class: "sw", style: "background:#55683A" }), "Example with result")),
-      h("p", { class: "small muted", text: "Size is not strength. No score is calculated. Lines join skills that share an example." }));
+      h("p", { class: "small muted", text: "Size of bubble is not indicative of strength or proficiency level. Lines join skills that share an example." }));
   }
 
   A.bubbleMapPlain = function (skills) { return bubbleMap(skills, null, true); };
