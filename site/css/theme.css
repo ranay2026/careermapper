@@ -23,3 +23,41 @@ header.top .logo .l1{color:#26262a}
 .keep-banner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:#f5ead0;border-color:#e3cf9b}
 .keep-banner h2{margin:0 0 2px}.keep-banner p{margin:0;max-width:560px;color:#3b3b3f}
 .keep-banner .btn{font-size:16px;padding:11px 24px;white-space:nowrap}
+
+/* Full report: on screen it reads like a page; when printed only the report shows. */
+.rp-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.report{background:#fff;color:#1a1a1a;border:1px solid var(--line);border-radius:var(--radius);padding:32px 40px;max-width:860px;margin:0 auto 24px;font-size:14px;line-height:1.45}
+.report h1{font-family:Georgia,serif;font-size:26px;margin:0 0 6px}
+.report h2{font-family:Georgia,serif;font-size:18px;margin:26px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--brand)}
+.report h3{font-size:15px;margin:14px 0 4px}
+.rp-brand{font-family:Georgia,serif;color:var(--brand);font-size:15px;margin:0 0 10px}
+.rp-meta{color:#555;font-size:13px;margin:2px 0 6px}
+.rp-np{color:#777;font-style:italic;margin:2px 0}
+.rp-flag{color:#7a5a00;font-size:12px;font-weight:400}
+.rp-chosen{background:var(--brand-soft);color:var(--brand-dark);font-size:12px;border-radius:10px;padding:1px 8px}
+.rp-kv{margin:4px 0 8px;display:grid;grid-template-columns:210px 1fr;gap:3px 14px}
+.rp-kv dt{font-weight:600;color:#333}.rp-kv dd{margin:0;white-space:pre-wrap}
+.rp-job{margin-bottom:14px;padding-bottom:6px;border-bottom:1px solid #e6e6e6}
+.rp-ex{margin:6px 0 6px 12px;padding-left:10px;border-left:3px solid var(--brand-soft)}
+.rp-tbl{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.rp-tbl th,.rp-tbl td{border-bottom:1px solid #e3e3e3;padding:4px 6px;text-align:left;vertical-align:top}
+.rp-tbl thead th{border-bottom:2px solid #999;font-size:12px}
+.rp-ev{margin:0 0 6px;padding-left:18px;font-size:13px}.rp-evrow td{border-bottom:1px solid #e3e3e3;padding-top:0}
+.rp-kind{font-weight:600}
+.rp-foot{margin-top:28px;font-size:12px;color:#444}.rp-foot h2{font-size:15px}
+@media print{
+  @page{margin:16mm 14mm}
+  html,body{background:#fff !important}
+  header.top,nav.tabs,#foot,.rp-bar,.skip-link,#toast,#overlay{display:none !important}
+  main{padding:0 !important;max-width:none !important}
+  .report{border:0;border-radius:0;padding:0;max-width:none;margin:0;font-size:11pt}
+  .rp-sec>h2,.report h3{break-after:avoid}
+  .rp-job,.rp-ex,.rp-tbl tr,.rp-foot{break-inside:avoid}
+  .rp-cover{break-after:avoid}
+}
+.report .rp-tbl th{text-transform:none;letter-spacing:0;background:none;font-size:13px;font-weight:600;word-break:normal;overflow-wrap:normal}
+.report .rp-tbl thead th{font-size:12px;color:#333}
+.report .rp-tbl td{word-break:normal}
+.rp-map{margin:6px 0 10px;break-inside:avoid}
+.rp-map svg{max-height:430px;display:block}
+.rp-map .legend,.rp-map .sw{-webkit-print-color-adjust:exact;print-color-adjust:exact}
