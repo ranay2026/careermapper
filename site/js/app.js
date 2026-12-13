@@ -381,17 +381,33 @@
         h("div", {}, tag(c.shown + " of " + (c.shown + c.partly + c.gap + c.not_asked) + " skills match", "shown"), c.partly ? tag("+" + c.partly + " unverified", "partly") : null, c.gap ? tag(c.gap + " Gap", "gap") : null, c.not_asked ? tag(c.not_asked + " not added yet") : null),
         sourcesToggle([CM.NOTES.BLS_EXPOSURE, CM.NOTES.AI_LABEL, CM.NOTES.LOCAL_PRICES]));
     }
-    var chosenCard = panel("Chosen path", "paths", pb);
-    if (chosen && o) chosenCard.className += " dash-tall";
-    grid.appendChild(chosenCard);
-
+    /* Paths (Yes/No answers) and next steps live inside this tile */
+    var hasAnswers = (rec.paths || []).some(function (p) { return p.user_response === "yes" || p.user_response === "no"; });
     /* 4 Paths */
     var yes = (rec.paths || []).filter(function (p) { return p.user_response === "yes"; });
     var nos = (rec.paths || []).filter(function (p) { return p.user_response === "no"; });
     var pt = (!yes.length && !nos.length) ? empty("Your Yes and No answers on Paths show here.", "Compare paths", "paths")
       : h("div", {}, h("p", { text: yes.length + " marked Yes, " + nos.length + " marked No" }),
         yes.length ? h("ul", { class: "plain" }, yes.map(function (p) { return h("li", { text: p.title || (data.bySoc[p.soc] || {}).title || p.soc }); })) : null);
-    grid.appendChild(panel("Paths", "paths", pt));
+    /* 6 Next steps */
+    var nb;
+    if (!chosen || !o) nb = empty("Once you choose a path, skills to add more about appear here.", "Compare paths", "paths");
+    else {
+      var items = CM.calc.matchTop3(rec, o.top3).items.filter(function (i) { return i.label === "Gap" || i.label === "Not asked"; });
+      nb = items.length ? h("div", {}, h("p", {}, "Skills from the top 3 for " + o.title + " with no evidence yet: "),
+        h("div", {}, items.map(function (i) { return tag(i.skill + " (" + i.label + ")", i.label === "Gap" ? "gap" : "na wrap"); })),
+        h("p", {}, h("a", { href: "#/record", text: "Add more in My Record" })))
+        : h("p", { text: "All three top skills for this path have some evidence recorded." });
+    }
+
+    var extra = [];
+    if (hasAnswers) extra.push(h("h3", { class: "dash-sub", text: "Your Yes and No answers" }), pt);
+    if (chosen && o) extra.push(h("h3", { class: "dash-sub", text: "Next steps" }), nb);
+    if (extra.length) pb = h("div", {}, pb, extra);
+    var chosenCard = panel("Chosen path", "paths", pb);
+    if (chosen && o) chosenCard.className += " dash-tall";
+    grid.appendChild(chosenCard);
+
     if (App.newPathBody) grid.appendChild(panel("Find a new path", "paths", App.newPathBody()));
 
     /* 5 Goals */
@@ -403,18 +419,6 @@
       h("dt", { text: "What matters most" }), h("dd", {}, listOrNP(g.priorities)),
       h("dt", { text: "Limits" }), h("dd", {}, listOrNP(g.limits)))));
 
-    /* 6 Next steps */
-    var nb;
-    if (!chosen || !o) nb = empty("Once you choose a path, skills to add more about appear here.", "Compare paths", "paths");
-    else {
-      var items = CM.calc.matchTop3(rec, o.top3).items.filter(function (i) { return i.label === "Gap" || i.label === "Not asked"; });
-      nb = items.length ? h("div", {}, h("p", {}, "Skills from the top 3 for " + o.title + " with no evidence yet: "),
-        h("div", {}, items.map(function (i) { return tag(i.skill + " (" + i.label + ")", i.label === "Gap" ? "gap" : "na wrap"); })),
-        h("p", {}, h("a", { href: "#/record", text: "Add more in My Record" })))
-        : h("p", { text: "All three top skills for this path have some evidence recorded." });
-    }
-    grid.appendChild(panel("Next steps", "record", nb));
-
     /* 6a Pay */
     grid.appendChild(panel("Pay", "pay", App.payTile()));
 
@@ -425,21 +429,12 @@
       h("div", {}, CM.LINKEDIN_LEVELS.map(function (lv) { return tag(lv.title + " " + li.levels[lv.id].done + "/" + li.levels[lv.id].total); })),
       h("p", { style: "margin-top:8px" }, btn("Open the guide", "ghost sm", function () { go("linkedin"); })))));
 
-    /* 7 Recent activity */
-    var acts = (rec.activity || []).slice(0, 5);
-    grid.appendChild(panel("Recent activity", "record", acts.length
-      ? h("ul", { class: "plain" }, acts.map(function (a) { return h("li", {}, h("span", { class: "muted small", text: a.date + " " }), a.action); }))
-      : empty("Each save adds a line here.", "Open My Record", "record")));
-
-    /* 8 Privacy */
-    grid.appendChild(panel("Privacy", "resources", h("div", {}, h("p", { class: "small", text: "Everything you enter belongs to this profile only. Profiles stay in this browser." }),
-      h("p", { class: "small muted", text: CM.NOTES.PRIVACY }))));
     app.appendChild(grid);
 
-    app.appendChild(h("div", { class: "card" }, h("h2", { text: "Your profile" }), h("div", { class: "row" },
-      btn("Rename", "ghost", renameDialog),
-      btn("Download your record", "ghost", function () { download(CM.storage.exportJSON(App.rec)); }),
-      btn("Delete", "quiet", deleteDialog))));
+    app.appendChild(h("div", { class: "row small home-foot" },
+      btn("Rename profile", "quiet sm", renameDialog),
+      btn("Delete profile", "quiet sm", deleteDialog),
+      h("a", { href: "#/resources", text: "Privacy and sources" })));
   }
   function renameDialog() {
     var inp = h("input", { type: "text", id: "rn", maxlength: "60", value: App.rec.profile.name });
