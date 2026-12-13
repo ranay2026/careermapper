@@ -382,13 +382,11 @@
         sourcesToggle([CM.NOTES.BLS_EXPOSURE, CM.NOTES.AI_LABEL, CM.NOTES.LOCAL_PRICES]));
     }
     /* Paths (Yes/No answers) and next steps live inside this tile */
-    var hasAnswers = (rec.paths || []).some(function (p) { return p.user_response === "yes" || p.user_response === "no"; });
+    var hasAnswers = (rec.paths || []).some(function (p) { return p.user_response === "yes"; });
     /* 4 Paths */
     var yes = (rec.paths || []).filter(function (p) { return p.user_response === "yes"; });
     var nos = (rec.paths || []).filter(function (p) { return p.user_response === "no"; });
-    var pt = (!yes.length && !nos.length) ? empty("Your Yes and No answers on Paths show here.", "Compare paths", "paths")
-      : h("div", {}, h("p", { text: yes.length + " marked Yes, " + nos.length + " marked No" }),
-        yes.length ? h("ul", { class: "plain" }, yes.map(function (p) { return h("li", { text: p.title || (data.bySoc[p.soc] || {}).title || p.soc }); })) : null);
+    var pt = h("ul", { class: "plain" }, yes.map(function (p) { return h("li", { text: p.title || (data.bySoc[p.soc] || {}).title || p.soc }); }));
     /* 6 Next steps */
     var nb;
     if (!chosen || !o) nb = empty("Once you choose a path, skills to add more about appear here.", "Compare paths", "paths");
@@ -401,7 +399,7 @@
     }
 
     var extra = [];
-    if (hasAnswers) extra.push(h("h3", { class: "dash-sub", text: "Your Yes and No answers" }), pt);
+    if (hasAnswers) extra.push(h("h3", { class: "dash-sub", text: "Roles you said may match" }), pt);
     if (chosen && o) extra.push(h("h3", { class: "dash-sub", text: "Next steps" }), nb);
     if (extra.length) pb = h("div", {}, pb, extra);
     var chosenCard = panel("Chosen path", "paths", pb);
