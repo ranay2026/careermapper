@@ -292,6 +292,30 @@
     ((data && data.occupations) || []).forEach(function (o) { out[o.soc] = calc.matchTop3(record, o.top3); });
     return out;
   };
+  /* Relevance order for Paths. Uses only the confirmed record (via matchAll) and the BLS top-3 skill data:
+     points = 2 per Shown + 1 per Partly shown skill in the occupation's top 3. Ties: skills that are top-3 for fewer of the
+     15 occupations count more (a rare skill says more than Adaptability, which is top-3 almost everywhere), then fewer Gaps,
+     then the listed order. Returns null when the person has no skills on the map yet (no basis to rank). */
+  calc.relevance = function (record, data) {
+    var occs = (data && data.occupations) || [];
+    if (!calc.skillsOnMap(record).length) return null;
+    var match = calc.matchAll(record, data), freq = {};
+    occs.forEach(function (o) { o.top3.forEach(function (n) { freq[n] = (freq[n] || 0) + 1; }); });
+    var score = {};
+    occs.forEach(function (o, i) {
+      var m = match[o.soc], pts = 0, rare = 0;
+      m.items.forEach(function (it) {
+        var w = it.label === 'Shown' ? 2 : it.label === 'Partly shown' ? 1 : 0;
+        pts += w; rare += w / (freq[it.skill] || 1);
+      });
+      score[o.soc] = { points: pts, rare: rare, gaps: m.counts.gap, idx: i };
+    });
+    var order = occs.slice().sort(function (a, b) {
+      var x = score[a.soc], y = score[b.soc];
+      return (y.points - x.points) || (y.rare - x.rare) || (x.gaps - y.gaps) || (x.idx - y.idx);
+    });
+    return { order: order, score: score };
+  };
   calc.whereUsed = function (skillName, data) {
     var res = { skill: skillName, socs: [], titles: [], count: 0, growingCount: 0, labelCounts: {}, exposureCounts: {}, exposure: CM.NA };
     ((data && data.occupations) || []).forEach(function (o) {

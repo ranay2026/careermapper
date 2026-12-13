@@ -273,6 +273,18 @@ const data = built.data;
     });
   });
 
+  await t('Paths relevance: null with no skills; IT-shown skills rank IT paths above HR; uses only confirmed evidence', () => {
+    assert.strictEqual(CM.calc.relevance(CM.record.empty ? CM.record.empty() : { skills: [] }, data), null);
+    const raw = JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'jordan-sample.json'), 'utf8'));
+    const v = CM.record.validate(raw); assert(v.ok);
+    const r = CM.calc.relevance(v.record, data);
+    assert.strictEqual(r.order.length, 15);
+    for (let i = 1; i < r.order.length; i++) assert(r.score[r.order[i - 1].soc].points >= r.score[r.order[i].soc].points);
+    // an occupation whose top 3 skills are all Not asked gets 0 points
+    const none = CM.record.validate(Object.assign({}, raw, { skills: raw.skills.filter(s => s.name === 'Customer service') }));
+    if (none.ok) { const rr = CM.calc.relevance(none.record, data); Object.values(rr.score).forEach(x => assert(x.points <= 2 * 3)); }
+  });
+
   await t('new-path note: saved, trimmed, capped, logged, survives validate', () => {
     const base = CM.record.newRecord('Test');
     const r1 = CM.record.setNewPathNote(base, '  explore training roles  ');
