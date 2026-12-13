@@ -168,7 +168,7 @@
     card.appendChild(h("dl", { class: "kv", style: "margin-top:8px" },
       h("dt", { text: "Pay growth in your metro" }), h("dd", { text: "Wages and salaries +" + eci.wagesPct + "%, total compensation +" + eci.compensationPct + "% (" + eci.period + ", private industry, " + eci.area + " area; U.S. wages +" + eci.usWagesPct + "%)" })));
     card.appendChild(h("p", { class: "small muted", text: "Source: " + eci.source + ". It measures how employers' labor costs changed over the year across the whole metro. It is not a pay level and not a raise guarantee. The year before it was +" + eci.priorYearCompensationPct + "% for compensation, so it moves." }));
-    card.appendChild(note("These are national figures. We do not hold South Florida pay percentiles, so this tool cannot say what people in your role are paid locally. Use the median to sense-check, not as your target."));
+    card.appendChild(note("The pay figures above are national. We do not hold South Florida pay percentiles, so this tool cannot say what people in your role are paid locally. Use the median to sense-check, not as your target."));
     return card;
   }
 
