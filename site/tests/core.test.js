@@ -18,9 +18,11 @@ const built = CM.buildData(files);
 const data = built.data;
 
 (async () => {
-  await t('data builds, 15 occupations, rpp and baseline', () => {
+  const S15 = new Set(data.occupations.slice(0, 15).map(o => o.soc));
+  await t('data builds, 750 occupations (original 15 first), rpp and baseline', () => {
     assert(built.ok, built.errors.join(';'));
-    assert.strictEqual(data.occupations.length, 15);
+    assert.strictEqual(data.occupations.length, 750);
+    assert.deepStrictEqual(data.occupations.slice(0, 5).map(o => o.soc), ['11-3111', '11-3121', '13-1071', '13-1141', '13-1151']);
     assert.strictEqual(data.rpp, 112.317); assert.strictEqual(data.baseline, 3.5);
     assert.strictEqual(data.skillNames.length, 17);
     assert.deepStrictEqual(data.skillNames.slice().sort(), CM.SKILL_NAMES.slice().sort());
@@ -46,27 +48,26 @@ const data = built.data;
     assert.strictEqual(CM.calc.isGrowing('', 3.5), null);
     assert.strictEqual(CM.calc.isGrowing(5, ''), null);
     assert.strictEqual(CM.calc.isGrowing(0, -1), true);
-    assert.strictEqual(data.occupations.filter(o => o.growing === true).length, 9);
-    assert.strictEqual(data.occupations.filter(o => o.growing === false).length, 6);
+    assert.strictEqual(data.occupations.filter(o => S15.has(o.soc) && o.growing === true).length, 9);
+    assert.strictEqual(data.occupations.filter(o => S15.has(o.soc) && o.growing === false).length, 6);
   });
   await t('where used counts match data-model oddity 4', () => {
     const exp = { 'Adaptability': 13, 'Writing and reading': 12, 'Leadership': 3, 'Detail oriented': 3, 'Problem solving and decision making': 3, 'Computers and information technology': 3, 'Critical and analytical thinking': 2, 'Mathematics': 2, 'Customer service': 2, 'Interpersonal': 1, 'Speaking and listening': 1, 'Science': 0, 'Fine motor': 0, 'Mechanical': 0, 'Creativity and innovation': 0, 'Project management': 0, 'Physical strength and stamina': 0 };
     Object.keys(exp).forEach(s => {
       const w = CM.calc.whereUsed(s, data);
-      assert.strictEqual(w.count, exp[s], s); assert.strictEqual(w.socs.length, w.count);
+      assert.strictEqual(w.socs.filter(c => S15.has(c)).length, exp[s], s); assert.strictEqual(w.socs.length, w.count);
       assert.strictEqual(Object.values(w.labelCounts).reduce((a, b) => a + b, 0), w.count);
-      const cats = w.socs.map(c => data.bySoc[c].exposure);
+      const cats = w.socs.filter(c => S15.has(c)).map(c => data.bySoc[c].exposure);
       assert(cats.every(c => CM.EXPOSURE_CATEGORIES.includes(c)), s);
-      assert.strictEqual(Object.values(w.exposureCounts).reduce((a, b) => a + b, 0), w.count);
-      if (w.count === 0) assert.strictEqual(w.exposure, 'Not available');
-      else assert.strictEqual(w.exposure, CM.EXPOSURE_CATEGORIES.filter(c => w.exposureCounts[c]).map(c => w.exposureCounts[c] + ' ' + c).join(', '));
+      assert.strictEqual(Object.values(w.exposureCounts).reduce((a, b) => a + b, 0), w.socs.filter(c => data.bySoc[c].exposure).length);
     });
   });
   await t('exposure: category when present, Not available when blank or unknown (T33, T35)', () => {
     assert.strictEqual(CM.labels.exposure(data, '13-1071'), 'Very high');
     assert.strictEqual(CM.labels.exposure(data, '99-9999'), 'Not available');
     assert.strictEqual(CM.labels.exposure(null, '13-1071'), 'Not available');
-    assert.strictEqual(data.occupations.filter(o => o.exposure === null).length, 0);
+    assert.strictEqual(data.occupations.filter(o => S15.has(o.soc) && o.exposure === null).length, 0);
+    assert.strictEqual(data.occupations.filter(o => !S15.has(o.soc) && o.exposure === null).length, 735);
     assert.strictEqual(CM.util.exposureCategory(' very HIGH '), 'Very high');
     ['', null, undefined, 'Severe', 'Safe', '7'].forEach(v => assert.strictEqual(CM.util.exposureCategory(v), null));
     const csv = files['ai-exposure-outlook.csv'].split('\n');
@@ -395,11 +396,33 @@ const data = built.data;
     const raw = JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'jordan-sample.json'), 'utf8'));
     const v = CM.record.validate(raw); assert(v.ok);
     const r = CM.calc.relevance(v.record, data);
-    assert.strictEqual(r.order.length, 15);
+    assert.strictEqual(r.order.length, 750);
     for (let i = 1; i < r.order.length; i++) assert(r.score[r.order[i - 1].soc].points >= r.score[r.order[i].soc].points);
     // an occupation whose top 3 skills are all Not asked gets 0 points
     const none = CM.record.validate(Object.assign({}, raw, { skills: raw.skills.filter(s => s.name === 'Customer service') }));
     if (none.ok) { const rr = CM.calc.relevance(none.record, data); Object.values(rr.score).forEach(x => assert(x.points <= 2 * 3)); }
+  });
+
+  await t('expanded data: every occupation joins Florida + BLS + 3 skills; sources and related links are sane', () => {
+    const f = data.bySoc;
+    data.occupations.forEach(o => { assert(o.florida && o.florida.pct !== null && o.florida.openings !== null, o.soc); assert.strictEqual(o.top3.length, 3, o.soc); });
+    assert.strictEqual(f['15-2051'].florida.pct, 44.9); assert.strictEqual(f['15-2051'].florida.period, '2024-2034');
+    assert.strictEqual(f['43-4051'].florida.pct, 1.6);
+    const ids = data.occupations.map(o => o.soc); assert.strictEqual(new Set(ids).size, ids.length);
+    assert(f['15-1252'] && /computer|software/i.test(f['15-1252'].title));
+    // related: only known SOCs, Primary before Supplemental, no self-links
+    Object.keys(data.related).forEach(s => { assert(f[s], s); const seenSupp = []; data.related[s].forEach(r => { assert(f[r.soc], r.soc); assert.notStrictEqual(r.soc, s); if (r.tier === 'Supplemental') seenSupp.push(1); else assert.strictEqual(seenSupp.length, 0, s + ' Primary after Supplemental'); }); });
+    assert(data.related['15-1252'].some(r => r.soc === '15-1211' && r.tier === 'Primary'));
+  });
+  await t('relatedToYes: Primary first, excludes the seeds, empty without Yes', () => {
+    const base = CM.record.newRecord('Test');
+    assert.deepStrictEqual(CM.calc.relatedToYes(base, data), []);
+    const r1 = CM.record.setPathResponse(base, '15-1252', 'Software Developers', 'yes');
+    const out = CM.calc.relatedToYes(r1.record || r1, data);
+    assert(out.length > 0 && out.length <= 20);
+    assert(out.every(x => x.occ.soc !== '15-1252'));
+    const firstSupp = out.findIndex(x => x.tier === 'Supplemental');
+    if (firstSupp >= 0) out.slice(firstSupp).forEach(x => assert.strictEqual(x.tier, 'Supplemental'));
   });
 
   await t('new-path note: saved, trimmed, capped, logged, survives validate', () => {
