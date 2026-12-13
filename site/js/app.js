@@ -378,7 +378,7 @@
           h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
           h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? tag(lab.label) : na())),
         h("div", { class: "small muted", text: "Match to top 3 BLS skills" }),
-        h("div", {}, tag(c.shown + " Shown", "shown"), tag(c.partly + " Partly shown", "partly"), tag(c.gap + " Gap", "gap"), tag(c.not_asked + " Not asked")),
+        h("div", {}, tag(c.shown + " Shown", "shown"), tag(c.partly + " Partly shown", "partly"), tag(c.gap + " Gap", "gap"), tag(c.not_asked + " Skill Not On Record")),
         sourcesToggle([CM.NOTES.BLS_EXPOSURE, CM.NOTES.AI_LABEL, CM.NOTES.LOCAL_PRICES]));
     }
     var chosenCard = panel("Chosen path", "paths", pb);
@@ -1163,7 +1163,7 @@
       btn("Yes, I'll describe a time", "", function () { onDone("describe", jobIdForMore); }),
       btn("No, I don't have this", "ghost", function () { if (App.apply(CM.record.markGap(App.rec, s))) onDone("again"); }),
       btn("Skip", "quiet", function () { App.iv.skippedGaps.push(s); CM.record.skipGap(App.rec, s); onDone("again"); })));
-    area.appendChild(h("p", { class: "small muted", text: "Skipping does not mean you lack it. It stays Not asked." }));
+    area.appendChild(h("p", { class: "small muted", text: "Skipping does not mean you lack it. It stays Skill Not On Record." }));
   }
   App.gapPanel = gapPanel;
   stages.gaps = function (area) {

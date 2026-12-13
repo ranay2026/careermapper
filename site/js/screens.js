@@ -218,7 +218,7 @@
     if (view === "map") left.appendChild(bubbleMap(skills, sel)); else left.appendChild(skillTable(skills, sel));
     var missing = CM.calc.notOnMap(rec, data);
     left.appendChild(h("details", {}, h("summary", { text: "Not on the map (no example or listing yet): " + missing.length + " of " + data.skillNames.length + " BLS skills" }),
-      h("p", { text: missing.join(", ") }), h("p", { class: "small muted", text: "These show as Not asked in Paths." })));
+      h("p", { text: missing.join(", ") }), h("p", { class: "small muted", text: "These show as Skill Not On Record in Paths." })));
     var rej = rejectedSkills();
     if (rej.length) left.appendChild(h("details", {}, h("summary", { text: "Rejected tags (" + rej.length + ")" }),
       rej.map(function (s) { return h("div", { class: "row" }, s.name, btn("Open", "quiet sm", function () { S.mapSel = s.name; A.render(); })); })));
@@ -415,7 +415,7 @@
       h("strong", { text: "Area: " + CM.METRO.name + " (" + CM.METRO.full.replace(", FL", "") + " metro)" }),
       diff === null ? na() : tag("Prices " + Math.abs(diff) + "% " + (diff >= 0 ? "above" : "below") + " the US average (BEA 2025 price parity " + data.rpp + ", whole metro)", "wrap")));
     var sel = h("select", { id: "sort", onchange: function () { sortBy = sel.value; A.render(); } },
-      [["relevance", "Most relevant to you"], ["default", "Listed order (HR first)"], ["pay", "Median pay"], ["growth", "Growth"]].map(function (o) { return h("option", { value: o[0], text: o[1], selected: sortBy === o[0] }); }));
+      [["relevance", "Most relevant to you"], ["default", "Listed order"], ["pay", "Median pay"], ["growth", "Growth"]].map(function (o) { return h("option", { value: o[0], text: o[1], selected: sortBy === o[0] }); }));
     bar.appendChild(h("div", { style: "max-width:220px;margin-top:8px" }, h("label", { for: "sort", text: "Sort" }), sel));
     app.appendChild(bar);
     function tile(title, body) { return h("div", { class: "card", style: "margin:0" }, h("h3", { style: "margin-top:0", text: title }), body); }
@@ -430,7 +430,7 @@
           h("li", { text: "Replace-leaning: AI is used mostly to carry out the task itself." }),
           h("li", { text: "Insulated (so far): AI use seen on few of the tasks. It does not prove AI cannot do the work." }),
           h("li", { text: "Not enough data: too few tasks to label." })))),
-      tile("Match to top 3 BLS skills", h("p", { class: "small", style: "margin:0", text: "Compares each occupation's top 3 BLS skills with your confirmed record. Shown and Partly shown come from your evidence. Not asked means you have not told the app either way. The sort order uses these counts." })),
+      tile("Skills match (top 3 BLS skills)", h("p", { class: "small", style: "margin:0", text: "Every occupation has 3 top BLS skills. \"N of 3 skills match\" counts the ones that are on your record and backed by an example. \"+N unverified\" counts skills you listed or self-reported without an example yet. Skills not counted are Skill Not On Record: you have not added them yet, which is not a gap. Gap appears only if you said you lack a skill. The sort order uses these counts." })),
       tile("Good fit?", h("p", { class: "small", style: "margin:0", text: "This is your own answer. Yes means you want this path considered. No sets it aside. Leave it blank if you are unsure. Once you say Yes, a Choose button appears so you can pick one path. You can change any answer at any time." })));
     guide.appendChild(tiles);
     app.appendChild(guide);
@@ -468,9 +468,9 @@
     function matchTags(o) {
       var m = match[o.soc];
       if (!m || !m.hasSkills) return h("span", { class: "muted", text: "No skills yet" });
-      var c = m.counts, out = [h("div", { text: c.shown + " Shown" }), h("div", { text: c.partly + " Partly" })];
+      var c = m.counts, out = [h("div", { text: c.shown + " of " + m.total + " skills match" })];
+      if (c.partly > 0) out.push(h("div", { class: "muted", text: "+" + c.partly + " unverified" }));
       if (c.gap > 0) out.push(h("div", { text: c.gap + " Gap" }));
-      out.push(h("div", { text: c.not_asked + " Not asked" }));
       return out;
     }
     function callCell(o) {
@@ -497,7 +497,7 @@
       return l.available ? h("button", { type: "button", class: "linkbtn", text: l.label, onclick: function () { occPanel(o.soc); } }) : na();
     }
     var t = h("table", { class: "tbl-wide" }, h("caption", { class: "sr", text: "Occupations, BLS 2025 national figures, US growth 2025 to 2035, Florida growth 2024 to 2034" }),
-      h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "South Florida median pay (OEWS May 2025)", "US growth 2025-35", "Florida growth 2024-34 (openings a year)", "AI exposure (BLS)", "AI use label", "Match to top 3 BLS skills", "Good fit?"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
+      h("thead", {}, h("tr", {}, ["Occupation", "National median pay (BLS 2025)", "South Florida median pay (OEWS May 2025)", "US growth 2025-35", "Florida growth 2024-34 (openings a year)", "AI exposure (BLS)", "AI use label", "Skills match (top 3 BLS skills)", "Good fit?"].map(function (x) { return h("th", { scope: "col", text: x }); }))));
     var tb = h("tbody");
     shown.forEach(function (o) {
       tb.appendChild(h("tr", { class: pathOf(o.soc).chosen ? "chosen" : "" },
