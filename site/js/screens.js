@@ -566,7 +566,7 @@
     var out = h("div", { class: "note", hidden: true, "aria-live": "polite" });
     var confirmed = CM.calc.skillsOnMap(rec).filter(function (s) { return s.confirmed === true; });
     var body = h("div", {},
-      h("p", { class: "muted", text: opts.intro || "For a direction that is not in the occupation list. The app has no pay, growth or AI data for it, so it shows none." }),
+      h("p", { class: "muted", text: opts.intro || "Interested in a job that is not on the list? Write it here. The app has no pay or job-outlook numbers for jobs outside the list, so it shows none." }),
       h("label", { for: "newpath", text: "What do you want to explore?" }), ta,
       h("div", { class: "row" }, btn("Save note", "", function () {
         if (A.apply(CM.record.setNewPathNote(A.rec, ta.value))) A.toast("Saved.");
