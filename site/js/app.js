@@ -352,6 +352,7 @@
       : h("div", {}, h("p", { text: yes.length + " marked Yes, " + nos.length + " marked No" }),
         yes.length ? h("ul", { class: "plain" }, yes.map(function (p) { return h("li", { text: p.title || (data.bySoc[p.soc] || {}).title || p.soc }); })) : null);
     grid.appendChild(panel("Paths", "paths", pt));
+    if (App.newPathBody) grid.appendChild(panel("Find a new path", "paths", App.newPathBody()));
 
     /* 5 Goals */
     var g = rec.goals || {};

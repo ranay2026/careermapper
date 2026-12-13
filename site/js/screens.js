@@ -448,11 +448,61 @@
         h("div", { style: "margin-top:10px" }, callCell(o))));
     });
     app.appendChild(list);
+    app.appendChild(newPathCard());
     app.appendChild(h("div", { class: "note warn" }, h("strong", { text: "Read this column carefully. " }), CM.NOTES.LOCAL_PRICES));
     app.appendChild(note(CM.NOTES.BLS_EXPOSURE));
     app.appendChild(note(CM.NOTES.STATE_OUTLOOK));
     app.appendChild(h("p", { class: "small muted", text: "Growing = US 2025-35 growth above the " + data.baseline + "% all-occupations rate (BLS). Match counts use each occupation's top 3 BLS skills against your confirmed record. They describe recorded evidence and do not predict hiring. Click an occupation or its AI label for details." }));
   };
+
+  /* None of these fit yet: a note for the person's own direction, plus an optional AI idea button.
+     The AI button sends only confirmed skill names, one short quote each and the note; the result is shown, never saved. */
+  /* Body shared by the Paths card and the Home tile; ids are unique because only one screen shows at a time. */
+  function newPathBody() {
+    var rec = A.rec, g = rec.goals || {};
+    var ta = h("textarea", { id: "newpath", maxlength: "2000" }); ta.value = g.new_path_note || "";
+    var out = h("div", { class: "note", hidden: true, "aria-live": "polite" });
+    var confirmed = CM.calc.skillsOnMap(rec).filter(function (s) { return s.confirmed === true; });
+    var body = h("div", {},
+      h("p", { class: "muted", text: "For a direction that is not in the 15 occupations. The app has no pay, growth or AI data for it, so it shows none." }),
+      h("label", { for: "newpath", text: "What do you want to explore?" }), ta,
+      h("div", { class: "row" }, btn("Save note", "", function () {
+        if (A.apply(CM.record.setNewPathNote(A.rec, ta.value))) A.toast("Saved.");
+      })));
+    {
+      var row = h("div", { class: "row", style: "margin-top:8px" });
+      var b = btn("Suggest where my skills could transfer", "ghost", function () {
+        var list = confirmed.slice(0, 12).map(function (s) {
+          var e = CM.calc.activeEvidence(s)[0];
+          return { name: s.name, quote: e && e.quote ? String(e.quote).slice(0, 160) : "" };
+        });
+        b.disabled = true; out.hidden = false; out.textContent = "Thinking...";
+        var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 15000);
+        fetch("/.netlify/functions/transfer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ skills: list, note: ta.value.trim().slice(0, 600) }), signal: ctl.signal })
+          .then(function (r) { if (!r.ok) { var e = new Error("status"); e.status = r.status; throw e; } return r.json(); })
+          .then(function (d) {
+            clearTimeout(timer);
+            if (!d || d.ok !== true || typeof d.text !== "string" || !d.text.trim()) throw new Error("bad");
+            out.textContent = ""; out.appendChild(h("strong", { text: "AI suggestions (not saved; check them yourself)" }));
+            out.appendChild(h("div", { style: "white-space:pre-wrap;margin-top:6px", text: d.text.trim() }));
+            b.disabled = false;
+          })
+          .catch(function (err) {
+            clearTimeout(timer); b.disabled = false; out.hidden = false;
+            var off = err && (err.status === 503 || err.status === 404);
+            out.textContent = off ? "AI suggestions are not turned on for this copy of the app (no AI key is set here). Nothing was sent."
+              : "Could not get suggestions just now. Please try again in a minute. Nothing was saved or changed.";
+          });
+      });
+      if (!confirmed.length) b.disabled = true;
+      row.appendChild(b);
+      row.appendChild(h("span", { class: "small muted", text: confirmed.length ? "Sends only your confirmed skill names, one of your own quotes for each, and this note to an AI service. It uses only those skills." : "Confirm at least one skill in My Record first." }));
+      body.appendChild(row); body.appendChild(out);
+    }
+    return body;
+  }
+  A.newPathBody = newPathBody;
+  function newPathCard() { return h("div", { class: "card" }, h("h2", { text: "None of these fit yet? Find a new path" }), newPathBody()); }
 
   /* Occupation panel (drawer) */
   function occPanel(soc) {
