@@ -461,10 +461,11 @@
     app.appendChild(guide);
     var occ = data.occupations.slice(), rel = CM.calc.relevance(rec, data);
     if (sortBy === "relevance" && rel) occ = rel.order.slice();
+    if (sortBy === "relevance" && !rel) occ.sort(function (a, b) { return a.title < b.title ? -1 : a.title > b.title ? 1 : 0; });
     if (sortBy === "relevance") app.appendChild(rel
       ? h("details", { class: "small muted", style: "margin:0 0 8px" }, h("summary", { style: "font-weight:400", text: "Sorted by your confirmed skills, best matches first. This is an order, not a recommendation. How the order works" }),
-        h("p", { style: "margin:4px 0 0", text: "2 points for each Shown skill and 1 for each Partly shown skill among an occupation's top 3 BLS skills. Ties go to occupations whose top skills are rarer across all occupations, so Adaptability counts least. Skills you have not confirmed add nothing." }))
-      : h("p", { class: "small muted", style: "margin:0 0 8px", text: "Add skills to your record to sort by relevance. Until then the list is in its fixed order." }));
+        h("p", { style: "margin:4px 0 0", text: "2 points for each Shown skill and 1 for each Partly shown skill among an occupation's top 3 BLS skills. Ties go first to occupations whose title shares a word with your own job titles or goals, then to occupations whose top skills are rarer across all occupations, so Adaptability counts least. Skills you have not confirmed add nothing." }))
+      : h("p", { class: "small muted", style: "margin:0 0 8px", text: "Add skills to your record to sort by relevance. Until then the list is in alphabetical order." }));
     if (sortBy === "pay") occ.sort(function (a, b) { return (b.medianPay === null) - (a.medianPay === null) || b.medianPay - a.medianPay; });
     if (sortBy === "growth") occ.sort(function (a, b) { return (b.growthPct === null) - (a.growthPct === null) || b.growthPct - a.growthPct; });
     function pathOf(soc) { return (rec.paths || []).filter(function (p) { return p.soc === soc; })[0] || {}; }

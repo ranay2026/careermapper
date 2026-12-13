@@ -189,6 +189,8 @@
       tabs.appendChild(h("a", { href: "#/" + t[0], text: t[1], "aria-current": (r === t[0] || (r === "interview" && t[0] === "home")) ? "page" : null }));
     });
     foot.appendChild(h("a", { href: "#/resources", text: "Sources and notes" }));
+    var moreTabs = function () { tabs.classList.toggle("more", tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 4); };
+    tabs.onscroll = moreTabs; window.onresize = moreTabs; moreTabs();
   }
   function switchProfile() {
     CM.storage.clearActive(); App.rec = null;
@@ -1110,6 +1112,15 @@
         rows.push({ item: it, sg: sg, args: args, level: sk ? sk.level : (it.source === "resume" ? 0 : 1) });
       });
     });
+    /* One row per skill: the strongest source is shown, and the other places it was found are saved with it if it is ticked. */
+    var byName = {}, uniq = [];
+    rows.forEach(function (r) {
+      var k = r.sg.skill, cur = byName[k];
+      if (!cur) { r.more = []; byName[k] = r; uniq.push(r); }
+      else if (r.level > cur.level) { r.more = cur.more.concat([cur]); cur.more = []; uniq[uniq.indexOf(cur)] = r; byName[k] = r; }
+      else cur.more.push(r);
+    });
+    rows = uniq;
     area.appendChild(h("p", { text: "These skills are drawn only from what you told me. Tick the ones that fit, or tell me it's not right." }));
     if (!rows.length) {
       area.appendChild(h("p", { text: "No keyword matches. Nothing is added." }));
@@ -1127,7 +1138,7 @@
       opts.forEach(function (l) { var o = h("option", { value: String(l), text: "Level " + l + ": " + LEVELS[l] }); if (l === r.level) o.selected = true; sel.appendChild(o); });
       r.cb = cb; r.sel = sel;
       body.appendChild(h("tr", {}, h("td", {}, cb), h("td", { text: r.sg.skill }),
-        h("td", {}, h("div", { class: "small muted", text: r.item.from }), h("div", { text: "“" + r.item.text + "”" }), h("div", { class: "small muted", text: "Matched words: " + r.sg.words.join(", ") })),
+        h("td", {}, h("div", { class: "small muted", text: r.item.from }), h("div", { text: "“" + r.item.text + "”" }), h("div", { class: "small muted", text: "Matched words: " + r.sg.words.join(", ") }), r.more.length ? h("div", { class: "small muted", text: "Also found in " + r.more.length + " other answer" + (r.more.length === 1 ? "" : "s") + "; saved with it if you tick this." }) : null),
         h("td", {}, sel)));
     });
     t.appendChild(body);
@@ -1140,6 +1151,9 @@
           if (!r.cb.checked) return;
           var a = Object.assign({}, r.args, { level: Number(r.sel.value), confirmed: true });
           if (App.apply(CM.record.addSkillEvidence(App.rec, a))) n++;
+          (r.more || []).forEach(function (m) {
+            App.apply(CM.record.addSkillEvidence(App.rec, Object.assign({}, m.args, { level: Math.min(Number(r.sel.value), m.level), confirmed: true })));
+          });
         });
         toast(n ? "Saved " + n + " skill tag" + (n === 1 ? "" : "s") + "." : "Nothing ticked, so nothing was added.");
         done();

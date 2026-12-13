@@ -196,3 +196,5 @@ td select{min-width:15em}
   .sugtable td:first-child{float:left;margin-right:10px}
   .sugtable td:nth-child(2){font-weight:600}
 }
+/* Phone tab bar: the right edge fades while more tabs are off screen, so it reads as scrollable. */
+nav.tabs.more{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}

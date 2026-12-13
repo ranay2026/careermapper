@@ -316,26 +316,35 @@
     return out;
   };
   /* Relevance order for Paths. Uses only the confirmed record (via matchAll) and the BLS top-3 skill data:
-     points = 2 per Shown + 1 per Partly shown skill in the occupation's top 3. Ties: skills that are top-3 for fewer of the
-     15 occupations count more (a rare skill says more than Adaptability, which is top-3 almost everywhere), then fewer Gaps,
+     points = 2 per Shown + 1 per Partly shown skill in the occupation's top 3. Ties: occupations whose title shares words with the person's own job titles or goals come first, then skills that are top-3 for fewer of the
+     occupations count more (a rare skill says more than Adaptability, which is top-3 almost everywhere), then fewer Gaps,
      then the listed order (the original 15 first). Returns null when the person has no skills on the map yet (no basis to rank). */
   calc.relevance = function (record, data) {
     var occs = (data && data.occupations) || [];
     if (!calc.skillsOnMap(record).length) return null;
     var match = calc.matchAll(record, data), freq = {};
     occs.forEach(function (o) { o.top3.forEach(function (n) { freq[n] = (freq[n] || 0) + 1; }); });
+    /* Words the person wrote themselves (job titles, two-year goal, new-path note), used only to break ties. */
+    var STOP = { and: 1, the: 1, for: 1, all: 1, other: 1, except: 1, with: 1, of: 1, to: 1, in: 1, a: 1, an: 1, or: 1 };
+    function stems(text) {
+      var out = {};
+      String(text || '').toLowerCase().split(/[^a-z]+/).forEach(function (w) { if (w.length > 3 && !STOP[w]) out[w.slice(0, 5)] = true; });
+      return out;
+    }
+    var mine = stems(((record.jobs || []).map(function (j) { return j.title; }).concat([(record.goals || {}).two_years, (record.goals || {}).new_path_note])).join(' '));
     var score = {};
     occs.forEach(function (o, i) {
-      var m = match[o.soc], pts = 0, rare = 0;
+      var m = match[o.soc], pts = 0, rare = 0, words = 0;
+      Object.keys(stems(o.title)).forEach(function (k) { if (mine[k]) words++; });
       m.items.forEach(function (it) {
         var w = it.label === 'Shown' ? 2 : it.label === 'Partly shown' ? 1 : 0;
         pts += w; rare += w / (freq[it.skill] || 1);
       });
-      score[o.soc] = { points: pts, rare: rare, gaps: m.counts.gap, idx: i };
+      score[o.soc] = { points: pts, words: words, rare: rare, gaps: m.counts.gap, idx: i };
     });
     var order = occs.slice().sort(function (a, b) {
       var x = score[a.soc], y = score[b.soc];
-      return (y.points - x.points) || (y.rare - x.rare) || (x.gaps - y.gaps) || (x.idx - y.idx);
+      return (y.points - x.points) || (y.words - x.words) || (y.rare - x.rare) || (x.gaps - y.gaps) || (x.idx - y.idx);
     });
     return { order: order, score: score };
   };
