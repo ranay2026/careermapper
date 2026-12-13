@@ -79,14 +79,19 @@
     box.appendChild(h("p", { text: "Add more to this job. Describe a specific time and your own part." }));
     var ta = h("textarea", { id: "am" + j.id }), out = h("div");
     A.Draft.bind(ta, "am_" + j.id);
-    box.appendChild(h("label", { for: "am" + j.id, text: "What did you do, and what changed?" }));
+    box.appendChild(h("label", { for: "am" + j.id, text: "What did you do, and how did it turn out?" }));
     box.appendChild(ta);
     box.appendChild(h("div", { class: "row", style: "margin-top:8px" },
-      btn("Suggest skill tags", "", function () { suggest(); }), btn("Cancel", "quiet", function () { A.Draft.clear("am_" + j.id); S.openAddMore = null; A.render(); })));
+      btn("Suggest skills from this text", "", function () { suggest(); }), btn("Cancel", "quiet", function () { A.Draft.clear("am_" + j.id); S.openAddMore = null; A.render(); })));
     box.appendChild(out);
     function suggest() {
       out.textContent = "";
-      var text = ta.value.trim(); if (!text) { ta.focus(); return; }
+      var text = ta.value.trim();
+      if (!text) {
+        out.appendChild(h("p", { class: "err", role: "status", text: "Write a few words about what you did first, then press this button. Or check what you already told us for this job:" }));
+        out.appendChild(btn("Suggest skills from my earlier answers", "ghost", function () { S.openAddMore = null; S.openSkills = j.id; A.render(); }));
+        ta.focus(); return;
+      }
       var rejected = [];
       (A.rec.skills || []).forEach(function (s) { if ((s.evidence || []).some(function (e) { return e.rejected; })) rejected.push(s.name); });
       var sg = CM.suggestSkills(text, { rejected: rejected });
