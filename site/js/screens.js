@@ -657,7 +657,7 @@
   S.linkedin = function (app) {
     var rec = A.rec, data = A.data, fr = CM.linkedin.fromRecord(rec, data), sum = CM.linkedin.summary(rec);
     app.appendChild(h("h1", { text: "LinkedIn profile guide" }));
-    app.appendChild(h("p", { class: "sub", text: "Cards for parts of a LinkedIn profile you may not know about. Each says what it is, why it matters for your path, and how to do it. You do the editing on LinkedIn." }));
+    app.appendChild(h("p", { class: "sub", text: "Cards for parts of a LinkedIn profile you may not know about. Each says what it is, why it matters for your path, and how to do it. You do the editing on LinkedIn. Career Mapper cannot see your profile, so the To do / Done / Skip marks are a self-check: you mark them yourself." }));
     app.appendChild(liCheckCard());
     app.appendChild(h("div", { class: "card" },
       h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(100 * sum.done / sum.total)), "aria-valuetext": sum.done + " of " + sum.total + " done" }, h("div", { style: "width:" + Math.round(100 * sum.done / sum.total) + "%" })),
