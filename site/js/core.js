@@ -563,6 +563,7 @@
             ? { kind: w.kind, job_id: w.kind === 'job' && isStr(w.job_id) ? w.job_id.slice(0, 40) : '', note: str(w.note, 300) } : null };
       }),
       linkedin: sanitizeLinkedIn(obj.linkedin),
+      pay: CM.sanitizePay(obj.pay),
       skill_checks: (Array.isArray(obj.skill_checks) ? obj.skill_checks.slice(0, 100) : []).filter(function (c) {
         return c && isStr(c.skill) && ['has', 'does not have', 'skipped'].indexOf(c.answer) >= 0;
       }).map(function (c) { return { skill: c.skill.slice(0, 100), answer: c.answer }; }),
@@ -589,7 +590,7 @@
       version: 1, profile: { id: util.newProfileId(), name: cleanName(name).slice(0, 60), created: today, sample: false },
       updated: today, reason_for_visit: '', resume_text: '', jobs: [], skills: [], training: [],
       goals: { two_years: '', priorities: [], limits: [], metros: [CM.METRO.cbsa] }, parking_lot: [], paths: [],
-      skill_checks: [], suggestions: [], linkedin: [], activity: [{ date: today, action: 'Profile created' }]
+      skill_checks: [], suggestions: [], linkedin: [], pay: CM.sanitizePay(null), activity: [{ date: today, action: 'Profile created' }]
     };
   };
 
@@ -1058,6 +1059,146 @@
       }).catch(function () { return bad; });
     };
     return st;
+  };
+
+  // ---------------------------------------------------------------- Pay tab (school build: typed entries only, math in code, before tax)
+  CM.PAY_FIELDS = [
+    { key: 'base', label: 'Base pay (yearly)', where: 'Pay slip or offer letter. For hourly pay: rate x weekly hours x 52.' },
+    { key: 'supplemental', label: 'Supplemental pay (yearly)', where: 'Bonus, commission, overtime or stipends. Use your target if you do not know last year\'s actual.' },
+    { key: 'health_employer', label: 'Employer-paid health premiums (yearly)', where: 'Benefits statement or enrollment page. Only the employer\'s share.' },
+    { key: 'retirement_match', label: 'Employer retirement match or contribution (yearly)', where: 'Retirement plan summary. Dollars per year, or fill in the percent boxes below instead.' },
+    { key: 'other_employer', label: 'Other employer contributions (yearly)', where: 'HSA deposits, tuition help, commuter benefits.' },
+    { key: 'you_pay', label: 'What you pay for benefits (yearly)', where: 'Your own premiums, from your pay slip.' }
+  ];
+  CM.PAY_COMPONENTS = ['base', 'supplemental', 'health_employer', 'retirement_match', 'other_employer'];
+  CM.PAY_PRESETS = [0, 5, 10, 15, 20];
+  /* Verified by reading the BLS release page (image PDF): News release 26-1656-ATL, Nov 3, 2026. Private industry, 12 months ending Sept 2026, Miami-Port St. Lucie-Fort Lauderdale CSA. A cost-change index, not a pay level. */
+  CM.PAY_ECI = { area: 'Miami-Port St. Lucie-Fort Lauderdale', period: '12 months ending September 2026', compensationPct: 3.5, wagesPct: 3.4, usWagesPct: 3.1, priorYearCompensationPct: 5.7,
+    source: 'BLS Employment Cost Index, Southeast Information Office news release 26-1656-ATL, November 3, 2026' };
+  var PAY_MAX = 100000000;
+  function payNum(v, max) { var n = util.toNum(v); return n !== null && n >= 0 && n <= (max || PAY_MAX) ? Math.round(n * 100) / 100 : null; }
+  function payBlock(o, withLeave) {
+    o = o && typeof o === 'object' ? o : {};
+    var out = {};
+    CM.PAY_FIELDS.forEach(function (f) { out[f.key] = payNum(o[f.key]); });
+    if (withLeave) out.leave_days = payNum(o.leave_days, 365);
+    var r = o.retirement_pct && typeof o.retirement_pct === 'object' ? o.retirement_pct : {};
+    out.retirement_pct = { rate: payNum(r.rate, 100), cap: payNum(r.cap, 100), contrib: payNum(r.contrib, 100) };
+    return out;
+  }
+  function payLabel(key) { var f = CM.PAY_FIELDS.filter(function (x) { return x.key === key; })[0]; return f ? f.label.replace(/ \(yearly\)$/, '') : key; }
+  CM.sanitizePay = function (v) {
+    v = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    var seen = {};
+    var hist = (Array.isArray(v.history) ? v.history.slice(0, 40) : []).map(function (h) {
+      var y = util.toNum(h && h.year);
+      if (y === null || y !== Math.floor(y) || y < 1980 || y > 2100 || seen[y]) return null;
+      seen[y] = true;
+      return { year: y, base: payNum(h.base), supplemental: payNum(h.supplemental) };
+    }).filter(Boolean).sort(function (a, b) { return a.year - b.year; });
+    var offer = payBlock(v.offer, true); offer.assume_same = v.offer && v.offer.assume_same === true;
+    var inc = util.toNum(v.increase_pct);
+    return { current: payBlock(v.current, true), history: hist, offer: offer,
+      leaving_costs: payNum(v.leaving_costs), increase_pct: inc !== null && inc >= 0 && inc <= 100 ? inc : null };
+  };
+  rec.setPay = function (record, pay) {
+    var r = clone(record);
+    r.pay = pay;
+    var v = rec.validate(r);
+    if (!v.ok) return fail(v.error);
+    return { ok: true, record: rec.addActivity(v.record, 'Pay entries updated') };
+  };
+
+  var pay = CM.pay = {};
+  pay.get = function (record) { return CM.sanitizePay(record && record.pay); };
+  pay.hasCurrent = function (p) { return p && p.current && p.current.base !== null; };
+  /* Retirement match from percents people usually know: "employer matches RATE% of what you contribute, up to CAP% of pay", and you contribute CONTRIB% of pay.
+     Estimate = base x min(CONTRIB, CAP)% x RATE%. Used only when all three are typed; otherwise the dollar entry is used. Vesting is not applied. */
+  pay.matchFraction = function (block) {
+    var r = block && block.retirement_pct;
+    if (!r || r.rate === null || r.cap === null || r.contrib === null) return null;
+    return Math.min(r.contrib, r.cap) / 100 * (r.rate / 100);
+  };
+  pay.resolve = function (block) {
+    var b = Object.assign({}, block), f = pay.matchFraction(block);
+    if (f !== null) b.retirement_match = block.base !== null ? Math.round(block.base * f) : null;
+    return b;
+  };
+  pay.unknownComponents = function (block) { return CM.PAY_COMPONENTS.filter(function (k) { return block[k] === null; }); };
+  /* Total = base + supplemental + employer health + retirement + other employer. Paid leave is NOT added (it is already inside base). */
+  pay.total = function (block) {
+    block = block ? pay.resolve(block) : block;
+    if (!block || block.base === null) return { total: null, benefits: null, share: null, unknown: pay.unknownComponents(block || {}), complete: false };
+    var unknown = pay.unknownComponents(block), total = 0, ben = 0;
+    CM.PAY_COMPONENTS.forEach(function (k) { if (block[k] !== null) total += block[k]; });
+    ['health_employer', 'retirement_match', 'other_employer'].forEach(function (k) { if (block[k] !== null) ben += block[k]; });
+    return { total: total, benefits: ben, share: total > 0 ? ben / total : null, unknown: unknown, complete: unknown.length === 0 };
+  };
+  /* Year-on-year change in base pay from the user's own history. */
+  pay.history = function (p) {
+    var h = (p && p.history) || [], out = [];
+    h.forEach(function (row, i) {
+      var prev = i > 0 && h[i - 1].year === row.year - 1 ? h[i - 1] : null;
+      out.push({ year: row.year, base: row.base, supplemental: row.supplemental,
+        baseChangePct: prev && prev.base !== null && prev.base > 0 && row.base !== null ? Math.round((row.base / prev.base - 1) * 1000) / 10 : null });
+    });
+    return out;
+  };
+  pay.stayRaise = function (p) {
+    var ch = pay.history(p).map(function (r) { return r.baseChangePct; }).filter(function (x) { return x !== null; });
+    if (!ch.length) return null;
+    return Math.round(ch.reduce(function (a, b) { return a + b; }, 0) / ch.length * 10) / 10;
+  };
+  /* The offer base at which (offer total - what you pay) = (current total - what you pay) x (1 + pct/100).
+     pct 0 is the break-even floor. Every needed entry must be typed (0 is allowed); a blank offer entry may be filled from the current job only when the user turned on "assume the same". */
+  pay.solve = function (p, pct) {
+    var c = pay.resolve(p.current), o = p.offer, missing = [], assumed = [], offFrac = 0;
+    var need = CM.PAY_COMPONENTS.filter(function (k) { return k !== 'base'; }).concat(['you_pay']);
+    if (c.base === null) missing.push('Current base pay');
+    need.forEach(function (k) { if (c[k] === null) missing.push('Current ' + payLabel(k).toLowerCase()); });
+    var off = {};
+    need.forEach(function (k) {
+      if (k === 'retirement_match' && pay.matchFraction(o) !== null) { off[k] = 0; offFrac = pay.matchFraction(o); }
+      else if (k === 'retirement_match' && o[k] === null && o.assume_same && pay.matchFraction(p.current) !== null) { off[k] = 0; offFrac = pay.matchFraction(p.current); assumed.push(payLabel(k)); }
+      else if (o[k] !== null) off[k] = o[k];
+      else if (o.assume_same && c[k] !== null) { off[k] = c[k]; assumed.push(payLabel(k)); }
+      else missing.push('Next job ' + payLabel(k).toLowerCase());
+    });
+    if (missing.length) return { base: null, missing: missing, assumed: assumed };
+    var curNet = c.base + c.supplemental + c.health_employer + c.retirement_match + c.other_employer - c.you_pay;
+    var targetNet = curNet * (1 + (util.toNum(pct) || 0) / 100);
+    var base = (targetNet + off.you_pay - (off.supplemental + off.health_employer + off.retirement_match + off.other_employer)) / (1 + offFrac);
+    if (base < 0) return { base: null, missing: [], assumed: assumed, negative: true };
+    base = Math.round(base);
+    return { base: base, missing: [], assumed: assumed, currentNet: Math.round(curNet), targetNet: Math.round(targetNet),
+      offerTotal: Math.round(base + off.supplemental + off.health_employer + off.retirement_match + base * offFrac + off.other_employer), offerRetirement: Math.round(off.retirement_match + base * offFrac) };
+  };
+  pay.targetTotal = function (p, pct) {
+    var t = pay.total(p.current);
+    return t.total !== null && t.complete ? Math.round(t.total * (1 + (util.toNum(pct) || 0) / 100)) : null;
+  };
+  /* National median for the chosen path, and the same median divided by price parity (the app's existing adjusted-pay rule). Reference only: not a local wage. */
+  pay.reference = function (record, data) {
+    var chosen = ((record && record.paths) || []).filter(function (x) { return x.chosen; })[0];
+    var o = chosen && data && data.bySoc ? data.bySoc[chosen.soc] : null;
+    return o ? { title: o.title, soc: o.soc, median: o.medianPay, adjusted: o.adjustedPay } : null;
+  };
+  /* Fill-in scripts. Words only; numbers come from the user's own entries. The minimum (floor) is never put in the words a user says. */
+  pay.scripts = function (p, pct) {
+    var m = function (n) { return n === null || n === undefined ? '[your number]' : util.formatMoney(n); };
+    var up = util.toNum(pct) > 0;   // no target chosen (or 0%): never fall back to the floor or the current total
+    var tt = up ? pay.targetTotal(p, pct) : null, sv = up ? pay.solve(p, pct) : { base: null };
+    var tb = sv.base !== null && sv.base !== undefined ? sv.base : null;
+    return [
+      { id: 'raise', title: 'Asking for a raise', when: 'You want to stay and want your pay to move.',
+        text: 'I would like to talk about my pay. Over the past year I have [one or two results you can point to, in your own words]. I am looking for my total compensation to move to about ' + m(tt) + ' a year. What would it take to get there, and when is that decided?' },
+      { id: 'recruiter', title: 'A recruiter asks your number', when: 'Early call, before you know the role\'s range or benefits.',
+        text: 'I am looking at the full package, not just base pay. Could you share the range for this role and how the retirement match and health premiums work? Once I see those I can give you a number that makes sense.' + (tb !== null ? ' If you need a starting point, with the benefits as I understand them I would be looking for a base around ' + m(tb) + '.' : '') },
+      { id: 'counter', title: 'Counteroffer', when: 'You have an offer and want to negotiate before accepting.',
+        text: 'Thank you for the offer. I am excited about the role. To accept, I would need the base to be ' + m(tb) + ', given the benefits as described. Could you also tell me the retirement vesting schedule and what my share of the health premium would be?' },
+      { id: 'decline', title: 'Turning down a low offer', when: 'The package does not clear what you need.',
+        text: 'Thank you for the offer, and for your time. The total package is below what I would need to make a move. If there is room to change it, I am open to talking; if not, I will pass, and I would be glad to stay in touch.' }
+    ];
   };
 
   function defaultBackend() { try { return root.localStorage || null; } catch (e) { return null; } }

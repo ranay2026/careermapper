@@ -531,6 +531,7 @@
       "chosen": false
     }
   ],
+  "pay": {"current": {"base": 58000, "supplemental": 1500, "health_employer": 7200, "retirement_match": null, "other_employer": 0, "you_pay": 2100, "leave_days": 15, "retirement_pct": {"rate": 100, "cap": 5, "contrib": 5}}, "history": [{"year": 2022, "base": 52000, "supplemental": 1000}, {"year": 2023, "base": 53800, "supplemental": 1000}, {"year": 2024, "base": 55400, "supplemental": 1200}, {"year": 2025, "base": 56700, "supplemental": 1500}, {"year": 2026, "base": 58000, "supplemental": 1500}], "offer": {"base": null, "supplemental": 3000, "health_employer": 6000, "retirement_match": null, "other_employer": 500, "you_pay": 3000, "leave_days": 12, "assume_same": false, "retirement_pct": {"rate": 100, "cap": 4, "contrib": 5}}, "leaving_costs": 1400, "increase_pct": 10},
   "linkedin": [
     {"card": "photo", "status": "done"},
     {"card": "headline", "status": "done"},

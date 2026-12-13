@@ -504,6 +504,7 @@
       "chosen": false
     }
   ],
+  "pay": {"current": {"base": 52000, "supplemental": 2600, "health_employer": 6800, "retirement_match": 2080, "other_employer": 0, "you_pay": 1900, "leave_days": 12}, "history": [], "offer": {"assume_same": true}, "leaving_costs": null, "increase_pct": null},
   "linkedin": [
     {"card": "photo", "status": "done"},
     {"card": "headline", "status": "done"},
