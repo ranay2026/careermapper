@@ -450,6 +450,19 @@ const data = built.data;
     assert(Math.max.apply(null, sc.map(x => x.coverage)) <= 0.5 * 100 + 1e-9, 'unconfirmed skills count at most half');
   });
 
+
+  await t('no skills yet: order still uses past-job links and goal words; null only with nothing to go on', () => {
+    const rec = CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'priya-placeholder.json'), 'utf8'))).record;
+    rec.skills = [];
+    const r = CM.calc.relevance(rec, data);
+    assert(r && r.hasSkills === false);
+    Object.values(r.score).forEach(x => assert.strictEqual(x.coverage, 0));
+    assert(r.order.slice(0, 5).some(o => o.title === 'Management Analysts'), 'her stated goal and past job show up');
+    assert(!/Compensation and Benefits Managers/.test(r.order[0].title));
+    const none = CM.record.newRecord('Blank Person');
+    assert.strictEqual(CM.calc.relevance(none, data), null);
+  });
+
   await t('local wages: OEWS May 2025 metro medians join by SOC; blanks stay Not available; reference carries them', () => {
     const f = data.bySoc;
     assert.strictEqual(f['15-1252'].local.median, 132650); assert.strictEqual(f['15-1252'].local.p25, 102710);

@@ -379,11 +379,10 @@
      (a Gap, or not asked, adds nothing and nothing is assumed). Then + 15 x the past-job link strength (pastJobLinks, 0 to 1)
      + 3 for each word (up to 3) the occupation title shares with the person's own job titles, two-year goal or new-path note.
      Ties: more top-3 skill points (2 per Shown + 1 per Partly shown skill in the BLS top 3), fewer Gaps, then the listed order.
-     If the percentile file is missing, coverage falls back to the top-3 points as a share of 6. Returns null when no skills are on the map yet. */
+     If the percentile file is missing, coverage falls back to the top-3 points as a share of 6. With no skills on the map the base score is 0 and the order comes from the past-job links and words alone; returns null only when there is nothing at all to go on. */
   calc.LINK_POINTS = 15; calc.WORD_POINTS = 3; calc.WORD_MAX = 3;
   calc.relevance = function (record, data) {
-    var occs = (data && data.occupations) || [];
-    if (!calc.skillsOnMap(record).length) return null;
+    var occs = (data && data.occupations) || [], hasSkills = calc.skillsOnMap(record).length > 0;
     var match = calc.matchAll(record, data), pct = (data && data.skillPct) || {}, names = (data && data.skillNames) || [];
     /* Words the person wrote themselves (job titles, two-year goal, new-path note). */
     var STOP = { and: 1, the: 1, for: 1, all: 1, other: 1, except: 1, with: 1, of: 1, to: 1, in: 1, a: 1, an: 1, or: 1 };
@@ -408,11 +407,13 @@
       var lk = links[o.soc] || null, wpts = Math.min(words, calc.WORD_MAX) * calc.WORD_POINTS, lpts = lk ? lk.strength * calc.LINK_POINTS : 0;
       score[o.soc] = { points: pts, coverage: cov, link: lk, linkPoints: lpts, words: words, wordPoints: wpts, total: cov + lpts + wpts, gaps: m.counts.gap, idx: i };
     });
+    /* No skills yet: the order still uses what the person did give (past-job links, title and goal words). With none of that either, there is no basis to rank. */
+    if (!hasSkills && !occs.some(function (o) { return score[o.soc].total > 0; })) return null;
     var order = occs.slice().sort(function (a, b) {
       var x = score[a.soc], y = score[b.soc];
       return (y.total - x.total) || (y.points - x.points) || (x.gaps - y.gaps) || (x.idx - y.idx);
     });
-    return { order: order, score: score };
+    return { order: order, score: score, hasSkills: hasSkills };
   };
   /* Occupations related (O*NET 31.0 Related Occupations) to the paths the person answered Yes to or chose.
      Primary links come before Supplemental ones. Returns [{occ, tier, from:[titles]}]. Never a recommendation. */
@@ -1530,7 +1531,7 @@
     out.gaps = (r.skill_checks || []).filter(function (c) { return c.answer === 'does not have'; }).map(function (c) { return c.skill; });
 
     var rel = calc.relevance(r, data), pos = {};
-    if (rel) rel.order.forEach(function (o, i) { pos[o.soc] = i + 1; });
+    if (rel && rel.hasSkills) rel.order.forEach(function (o, i) { pos[o.soc] = i + 1; });
     var resp = { yes: 'Good fit: yes', no: 'Good fit: no', none: 'No answer yet' };
     out.paths = (r.paths || []).filter(function (p) { return p.user_response !== 'none' || p.chosen; }).map(function (p) {
       var o = data && data.bySoc ? data.bySoc[p.soc] : null, ai = labels.aiLabel(data, p.soc), m = o ? calc.matchTop3(r, o.top3) : null;
