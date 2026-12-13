@@ -649,6 +649,10 @@ const data = built.data;
     R.skills.forEach(s => s.evidence.forEach(e => assert(e.quote)));
     assert(R.pay && R.pay.total && R.pay.floor.base);
     assert.strictEqual(R.linkedin.cards.length, CM.LINKEDIN_CARDS.length);
+    assert.deepStrictEqual(CM.report.build(jo, data).linkedin.drafts, []);
+    const withDraft = JSON.parse(JSON.stringify(pr)); withDraft.linkedin_drafts = [{ id: 'd1', job_id: 'li', example_id: 'headline', label: 'Headline', original: 'Teacher', text: 'Teacher and data fan', date: '2026-12-13' }];
+    const D = CM.report.build(CM.record.validate(withDraft).record, data).linkedin.drafts;
+    assert.strictEqual(D.length, 1); assert.strictEqual(D[0].source, 'From your LinkedIn PDF'); assert.strictEqual(D[0].text, 'Teacher and data fan');
     assert.strictEqual(CM.report.build(jo, data).pay, null);          // no pay entries: nothing invented
     const blank = CM.report.build(CM.record.newRecord('Test Person'), data);
     assert.strictEqual(blank.jobs.length, 0); assert.strictEqual(blank.skills.length, 0); assert.strictEqual(blank.paths.length, 0); assert.strictEqual(blank.pay, null);
