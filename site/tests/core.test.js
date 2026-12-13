@@ -67,7 +67,8 @@ const data = built.data;
     assert.strictEqual(CM.labels.exposure(data, '99-9999'), 'Not available');
     assert.strictEqual(CM.labels.exposure(null, '13-1071'), 'Not available');
     assert.strictEqual(data.occupations.filter(o => S15.has(o.soc) && o.exposure === null).length, 0);
-    assert.strictEqual(data.occupations.filter(o => !S15.has(o.soc) && o.exposure === null).length, 735);
+    assert.strictEqual(data.occupations.filter(o => !S15.has(o.soc) && o.exposure === null).length, 0);
+    assert.deepStrictEqual(Object.keys(data.occupations.reduce((a, o) => (a[o.exposure] = 1, a), {})).sort(), ['High', 'Low', 'Moderate', 'Very high']);
     assert.strictEqual(CM.util.exposureCategory(' very HIGH '), 'Very high');
     ['', null, undefined, 'Severe', 'Safe', '7'].forEach(v => assert.strictEqual(CM.util.exposureCategory(v), null));
     const csv = files['ai-exposure-outlook.csv'].split('\n');
@@ -415,6 +416,17 @@ const data = built.data;
     const ch = CM.record.choosePath(rec, '15-1252'); const ref = CM.pay.reference(ch.record || ch, data);
     assert.strictEqual(ref.local.median, 132650);
   });
+  await t('AI labels for all 750: same rules, original 15 unchanged, Not enough data where the Index has no task list', () => {
+    const L = data.labels; assert.strictEqual(Object.keys(L).length, 750);
+    const allowed = ['Augment', 'Replace-leaning', 'Insulated (so far)', 'Not enough data'];
+    data.occupations.forEach(o => { assert(allowed.includes(L[o.soc].label), o.soc); assert(L[o.soc].label_reason, o.soc); });
+    assert.strictEqual(L['13-1071'].label, 'Replace-leaning'); assert.strictEqual(L['11-3111'].label, 'Augment'); assert.strictEqual(L['15-2051'].label, 'Not enough data');
+    const counts = {}; data.occupations.forEach(o => counts[L[o.soc].label] = (counts[L[o.soc].label] || 0) + 1);
+    assert.strictEqual(counts['Augment'] + counts['Replace-leaning'] + counts['Insulated (so far)'] + counts['Not enough data'], 750);
+    data.occupations.filter(o => L[o.soc].label !== 'Not enough data').forEach(o => assert(Number(L[o.soc].tasks_classified) >= 3, o.soc));
+    assert.strictEqual(CM.labels.aiLabel(data, '15-1252').available, true);
+  });
+
   await t('expanded data: every occupation joins Florida + BLS + 3 skills; sources and related links are sane', () => {
     const f = data.bySoc;
     data.occupations.forEach(o => { assert(o.florida && o.florida.pct !== null && o.florida.openings !== null, o.soc); assert.strictEqual(o.top3.length, 3, o.soc); });
@@ -575,6 +587,21 @@ const data = built.data;
     assert.strictEqual(CM.record.validate(low).record.skills[0].level, 1);
   });
 
+  await t('suggestions beyond the first 15: O*NET Core tasks, drawn in the person\'s relevance order, never counted as evidence', () => {
+    const f = data.onetTasks; const socs = Object.keys(f);
+    assert(socs.length > 600);
+    socs.forEach(k => { assert(f[k].length >= 1 && f[k].length <= 8, k); assert(!S15.has(k), k + ' is one of the original 15, which keep their AEI task rows'); f[k].forEach(x => assert(x.task_type === 'Core' && x.task.length > 10)); });
+    const mkS = n => ({ name: n, type: 'skill', level: 2, confirmed: true, evidence: [{ example_id: 'e' + n, job_id: 'j1', source: 'example', quote: 'made-up example', rejected: false }] });
+    let r = CM.record.newRecord('IT Test'); r.jobs = [{ id: 'j1', employer: 'Acme', title: 'Tech', accomplishments: [] }];
+    r.skills = [mkS('Computers and information technology'), mkS('Problem solving and decision making')];
+    const sug = CM.calc.suggestionsFor(r, data, 'Computers and information technology');
+    assert(sug.length === 3);
+    sug.forEach(x => { assert(data.bySoc[x.soc].top3.includes('Computers and information technology')); assert.strictEqual(x.status, 'new'); });
+    assert(sug.some(x => !S15.has(x.soc)), 'at least one suggestion should come from an occupation beyond the first 15');
+    assert(sug.every(x => /^15-|^17-|^11-3021|^43-9/.test(x.soc)), sug.map(x => x.soc).join(','));
+    assert.strictEqual(CM.calc.skillsOnMap(r).length, 2);
+  });
+
   await t('suggestions: from top-3 occupations; saving where confirms as Self-reported and Remove undoes it', () => {
     let r0 = CM.record.newRecord('Test Person');
     r0.jobs = [{ id: 'job1', employer: 'Acme', title: 'Clerk', accomplishments: [] }];
@@ -626,6 +653,40 @@ const data = built.data;
     const blank = CM.report.build(CM.record.newRecord('Test Person'), data);
     assert.strictEqual(blank.jobs.length, 0); assert.strictEqual(blank.skills.length, 0); assert.strictEqual(blank.paths.length, 0); assert.strictEqual(blank.pay, null);
     assert(blank.goals.every(g => g.value === '' || g.value === undefined));
+  });
+
+  await t('LinkedIn redrafts: save, replace per example, delete, survive validate; empty text refused', () => {
+    const r0 = CM.record.newRecord('Test Person');
+    assert(!CM.record.saveLinkedInDraft(r0, { text: '  ' }).ok);
+    const a = CM.record.saveLinkedInDraft(r0, { job_id: 'job1', example_id: 'ex1', label: 'x', original: 'o', text: 'Trained 2 hires.' });
+    assert(a.ok); assert.strictEqual(a.record.linkedin_drafts.length, 1);
+    const b = CM.record.saveLinkedInDraft(a.record, { job_id: 'job1', example_id: 'ex1', text: 'Second version.' });
+    assert.strictEqual(b.record.linkedin_drafts.length, 1); assert.strictEqual(b.record.linkedin_drafts[0].text, 'Second version.');
+    const v = CM.record.validate(JSON.parse(JSON.stringify(b.record)));
+    assert(v.ok); assert.strictEqual(v.record.linkedin_drafts[0].text, 'Second version.');
+    assert.strictEqual(CM.record.deleteLinkedInDraft(b.record, b.record.linkedin_drafts[0].id).record.linkedin_drafts.length, 0);
+    assert.deepStrictEqual(CM.record.validate(r0).record.linkedin_drafts, []);
+  });
+
+  await t('LinkedIn review: dates parse, jobs match by employer, differences flagged, nothing invented', () => {
+    assert.deepStrictEqual(CM.linkedin.parseDates('August 2017 - Present (9 years 5 months)'), { start: '2017-08', end: 'present' });
+    assert.deepStrictEqual(CM.linkedin.parseDates('January 2015 - June 2018 (3 years 6 months)'), { start: '2015-01', end: '2018-06' });
+    assert.deepStrictEqual(CM.linkedin.parseDates('2011 - 2015'), { start: '2011', end: '2015' });
+    const rec = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../data/samples/priya-placeholder.json'), 'utf8'));
+    const prof = { headline: 'Teacher at Sample County Schools', about: 'I teach math.',
+      positions: [{ title: 'High School Teacher', company: 'Sample County Schools', dates: 'August 2017 - Present (9 years)', description: 'I moved 3 teams.' },
+                  { title: 'Tutor', company: 'Example Learning Center', dates: 'January 2015 - June 2018', description: '' },
+                  { title: 'Barista', company: 'Cafe', dates: '2010', description: '' }],
+      skills: ['Teaching', 'Mathematics'] };
+    const r = CM.linkedin.review(prof, rec);
+    assert.strictEqual(r.headline.chars, 32);
+    const t1 = r.jobs.filter(j => j.title === 'High School Teacher')[0], t2 = r.jobs.filter(j => j.title === 'Tutor')[0];
+    assert(t1.found); assert.strictEqual(t1.dates, 'same'); assert(t1.li.hasNumber);
+    assert(t2.found); assert.strictEqual(t2.dates, 'differs'); assert.strictEqual(t2.li.words, 0);
+    assert.strictEqual(r.jobs.filter(j => !j.found).length, 1); // the record job with no employer
+    assert.strictEqual(r.extra.length, 1); assert.strictEqual(r.extra[0].company, 'Cafe');
+    assert(r.skills.matched.indexOf('Mathematics') >= 0);
+    assert.strictEqual(CM.linkedin.review({}, rec).about.present, false);
   });
 
   console.log(failed ? `${failed} FAILED, ${pass} passed` : `All ${pass} checks passed`);

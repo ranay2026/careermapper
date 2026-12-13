@@ -32,7 +32,7 @@
     AI_LABEL: 'Based on how people used Claude on these tasks in early 2025 (Anthropic Economic Index). It shows patterns of use, not a prediction about jobs.',
     AEI_2026: 'Anthropic Economic Index, April to May 2026, Claude.ai, global (not US or South Florida). Time and autonomy are estimates made by Anthropic\'s classifiers. The label above comes from the 2025 task roll-up; the 2026 split needs new cutoffs before it can set a label. BLS exposure categories and the Economic Index are different measures and are never combined into one number.',
     LOCAL_PRICES: '"Same pay at South Florida prices" is the national median divided by (price parity / 100): what that national pay would buy in South Florida. It is not local pay. Local pay is the separate "South Florida median pay" column (BLS OEWS May 2025, Miami-Fort Lauderdale-West Palm Beach metro); where BLS does not publish a figure it shows Not available and is not estimated. Fort Lauderdale alone has no BEA price parity; the figure covers the whole metro.',
-    STATE_OUTLOOK: 'Florida outlook: Florida long-term occupational projections, 2024 to 2034 (floridajobs.org). It covers the whole state, not South Florida alone. Occupations missing from that file show Not available. AI exposure and AI use labels are loaded for the first 15 occupations only; the rest show Not available. Related occupations: O*NET 31.0 Database by USDOL/ETA, used under CC BY 4.0; O*NET is a trademark of USDOL/ETA. The BLS skills, national pay and US growth columns are BLS Employment Projections 2025-35. South Florida median pay is BLS OEWS May 2025 for the Miami-Fort Lauderdale-West Palm Beach metro; it is reference data, not your pay.'
+    STATE_OUTLOOK: 'Florida outlook: Florida long-term occupational projections, 2024 to 2034 (floridajobs.org). It covers the whole state, not South Florida alone. Occupations missing from that file show Not available. AI exposure is the BLS relative category for every occupation. AI use labels come from the Anthropic Economic Index 2025-03-27 task data; where the tasks of an occupation are not in that data or fewer than 3 tasks could be classified, the label is Not enough data. Related occupations: O*NET 31.0 Database by USDOL/ETA, used under CC BY 4.0; O*NET is a trademark of USDOL/ETA. The BLS skills, national pay and US growth columns are BLS Employment Projections 2025-35. South Florida median pay is BLS OEWS May 2025 for the Miami-Fort Lauderdale-West Palm Beach metro; it is reference data, not your pay.'
   };
 
   // ---------------------------------------------------------------- util
@@ -126,7 +126,7 @@
 
   var REQUIRED = ['metros.csv', 'cost-of-living.csv', 'occupations.csv', 'national-occupations.csv',
     'ai-exposure-outlook.csv', 'bls-skill-names.csv', 'bls-skills.csv', 'ai-labels.csv'];
-  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv', 'florida-outlook.csv', 'related-occupations.csv', 'local-wages.csv'];
+  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv', 'florida-outlook.csv', 'related-occupations.csv', 'local-wages.csv', 'onet-tasks.csv'];
   CM.DATA_FILES = { required: REQUIRED.slice(), optional: OPTIONAL.slice() };
 
   CM.buildData = function (files) {
@@ -164,6 +164,8 @@
     });
     data.labels = {}; t['ai-labels.csv'].forEach(function (r) { data.labels[r.soc] = r; });
     data.aei = {}; t['aei-2026-context.csv'].forEach(function (r) { data.aei[r.soc] = r; });
+    /* O*NET Core task statements (top 8 by importance) for occupations without Anthropic Economic Index task data. */
+    data.onetTasks = {}; t['onet-tasks.csv'].forEach(function (r) { (data.onetTasks[r.soc] = data.onetTasks[r.soc] || []).push({ soc: r.soc, task_id: r.task_id, task_type: r.task_type, task: r.task }); });
     data.tasks = {}; t['ai-task-detail.csv'].forEach(function (r) { (data.tasks[r.soc] = data.tasks[r.soc] || []).push(r); });
 
     var local = {};
@@ -381,13 +383,15 @@
       return o.name !== skillName && calc.activeEvidence(o).some(function (e) { return e.example_id && mine[e.example_id]; });
     }).map(function (o) { return o.name; });
   };
-  /* Suggested tasks for one skill on the map. Source: O*NET task statements (via ai-task-detail.csv) of the occupations
+  /* Suggested tasks for one skill on the map. Source: O*NET task statements (onet-tasks.csv: top 8 Core tasks by importance; the first 15 occupations use their ai-task-detail.csv rows) of the occupations
      where this skill is a top-3 BLS skill. Never counted as evidence; only the user's own answer changes status. */
   calc.suggestionsFor = function (record, data, skillName, max) {
     var limit = max || 3, lists = [];
-    ((data && data.occupations) || []).forEach(function (o) {
+    /* Occupations are taken in the person's relevance order (confirmed skills only) so the suggestions come from work near theirs. */
+    var rel = calc.relevance(record, data), pool = rel ? rel.order : ((data && data.occupations) || []);
+    pool.forEach(function (o) {
       if (o.top3.indexOf(skillName) < 0) return;
-      var rows = ((data.tasks && data.tasks[o.soc]) || []).slice().sort(function (a, b) {
+      var rows = ((data.onetTasks && data.onetTasks[o.soc]) || (data.tasks && data.tasks[o.soc]) || []).slice().sort(function (a, b) {
         return (a.task_type === 'Core' ? 0 : 1) - (b.task_type === 'Core' ? 0 : 1) || util.toNum(a.task_id) - util.toNum(b.task_id);
       });
       lists.push({ soc: o.soc, title: o.title, rows: rows });
@@ -589,6 +593,15 @@
   }
 
   var LI_STATUSES = ['todo', 'done', 'skip'];
+  /* Saved LinkedIn redrafts of the user's own examples. Text the user accepted (and may have edited); nothing else is stored. */
+  function sanitizeLinkedInDrafts(v) {
+    return (Array.isArray(v) ? v.slice(0, 60) : []).filter(function (x) {
+      return x && typeof x === 'object' && typeof x.text === 'string' && x.text.trim() !== '';
+    }).map(function (x, i) {
+      return { id: /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : 'lid' + (i + 1), job_id: str(x.job_id, 40), example_id: str(x.example_id, 40),
+        label: str(x.label, 160), original: str(x.original, 1500), text: str(x.text, 1500), date: dateStr(x.date) };
+    });
+  }
   function liIds() { return (CM.LINKEDIN_CARDS || []).map(function (c) { return c.id; }); }
   function sanitizeLinkedIn(v) {
     var ids = liIds(), seen = {};
@@ -633,6 +646,7 @@
             ? { kind: w.kind, job_id: w.kind === 'job' && isStr(w.job_id) ? w.job_id.slice(0, 40) : '', note: str(w.note, 300) } : null };
       }),
       linkedin: sanitizeLinkedIn(obj.linkedin),
+      linkedin_drafts: sanitizeLinkedInDrafts(obj.linkedin_drafts),
       pay: CM.sanitizePay(obj.pay),
       skill_checks: (Array.isArray(obj.skill_checks) ? obj.skill_checks.slice(0, 100) : []).filter(function (c) {
         return c && isStr(c.skill) && ['has', 'does not have', 'skipped'].indexOf(c.answer) >= 0;
@@ -678,7 +692,7 @@
       version: 1, profile: { id: util.newProfileId(), name: cleanName(name).slice(0, 60), created: today, sample: false },
       updated: today, reason_for_visit: '', resume_text: '', jobs: [], skills: [], training: [],
       goals: { two_years: '', priorities: [], limits: [], metros: [CM.METRO.cbsa] }, parking_lot: [], paths: [],
-      skill_checks: [], suggestions: [], linkedin: [], pay: CM.sanitizePay(null), activity: [{ date: today, action: 'Profile created' }]
+      skill_checks: [], suggestions: [], linkedin: [], linkedin_drafts: [], pay: CM.sanitizePay(null), activity: [{ date: today, action: 'Profile created' }]
     };
   };
 
@@ -853,6 +867,23 @@
     if (status === 'done') r = rec.addActivity(r, 'LinkedIn guide: ' + card.title + ' marked done');
     return { ok: true, record: r };
   };
+  /* Save or delete a LinkedIn redraft. Only the user's accepted text; the original stays in the job untouched. */
+  rec.saveLinkedInDraft = function (record, d) {
+    d = d || {};
+    if (typeof d.text !== 'string' || d.text.trim() === '') return fail('There is no text to save.');
+    var r = clone(record);
+    var list = Array.isArray(r.linkedin_drafts) ? r.linkedin_drafts : [];
+    var n = 1; list.forEach(function (x) { var m = /^lid(\d+)$/.exec(x.id); if (m) n = Math.max(n, +m[1] + 1); });
+    list = list.filter(function (x) { return !(x.job_id === str(d.job_id, 40) && x.example_id === str(d.example_id, 40)); });
+    list.push({ id: 'lid' + n, job_id: str(d.job_id, 40), example_id: str(d.example_id, 40), label: str(d.label, 160), original: str(d.original, 1500), text: str(d.text, 1500), date: new Date().toISOString().slice(0, 10) });
+    r.linkedin_drafts = list.slice(-60);
+    return { ok: true, record: rec.addActivity(r, 'LinkedIn: saved a reworded example') };
+  };
+  rec.deleteLinkedInDraft = function (record, id) {
+    var r = clone(record);
+    r.linkedin_drafts = (Array.isArray(r.linkedin_drafts) ? r.linkedin_drafts : []).filter(function (x) { return x.id !== id; });
+    return { ok: true, record: r };
+  };
   rec.progress = function (record) {
     var jobs = (record && record.jobs) || [];
     return { jobs: jobs.length, confirmed: jobs.filter(function (j) { return j.confirmed === true; }).length };
@@ -1003,6 +1034,66 @@
         return parts.join(' | ');
       })()
     };
+  };
+
+
+  /* Checks of an uploaded LinkedIn profile (text copied out of the user's PDF) against the user's own record.
+     Everything here is plain counting and matching on the user's data. No model, no scores. */
+  var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function norm(t) { return str(t).toLowerCase().replace(/^thin:\s*/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function nwords(t) { var n = str(t).trim(); return n ? n.split(/\s+/).length : 0; }
+  function liPoint(t) {
+    t = str(t).trim().toLowerCase();
+    if (/^(present|current|now)$/.test(t)) return 'present';
+    var m = /^([a-z]{3})[a-z]*\.?\s+((?:19|20)\d\d)$/.exec(t);
+    if (m && MONTHS[m[1]]) return m[2] + '-' + (MONTHS[m[1]] < 10 ? '0' : '') + MONTHS[m[1]];
+    m = /^((?:19|20)\d\d)$/.exec(t);
+    return m ? m[1] : null;
+  }
+  CM.linkedin.parseDates = function (text) {
+    var t = str(text).split('(')[0].replace(/[–—]/g, '-'), parts = t.split(/\s+-\s+|\s*-\s*(?=[A-Za-z])/);
+    if (parts.length < 2) return { start: liPoint(parts[0]), end: null };
+    return { start: liPoint(parts[0]), end: liPoint(parts[1]) };
+  };
+  function sameDate(a, b) { // a from LinkedIn (month or year only), b from the record
+    if (!a || !b) return null;
+    return b.slice(0, a.length) === a || a === b;
+  }
+  CM.linkedin.review = function (profile, record) {
+    profile = profile || {};
+    var jobs = ((record && record.jobs) || []).filter(function (j) { return j.confirmed === true; });
+    var positions = (profile.positions || []).slice(), used = {};
+    var latest = latestJob(record);
+    var head = str(profile.headline).trim(), about = str(profile.about).trim();
+    var out = {
+      headline: { text: head, chars: head.length, hasLatestTitle: head && latest ? norm(head).indexOf(norm(latest.title)) >= 0 : null, latestTitle: latest ? str(latest.title).replace(/^thin:\s*/i, '') : '' },
+      about: { text: about, present: about !== '', words: nwords(about) },
+      jobs: [], extra: [], skills: null
+    };
+    jobs.forEach(function (j) {
+      var emp = norm(j.employer), title = norm(j.title), idx = -1;
+      positions.forEach(function (p, i) {
+        if (idx >= 0 || used[i]) return;
+        var pc = norm(p.company), pt = norm(p.title);
+        var byEmp = emp && pc && (pc.indexOf(emp) >= 0 || emp.indexOf(pc) >= 0);
+        var byTitle = title && pt && (pt === title);
+        if (byEmp || (!emp && byTitle)) idx = i;
+      });
+      var li = null, datesNote = '';
+      if (idx >= 0) {
+        used[idx] = true; var p = positions[idx], d = CM.linkedin.parseDates(p.dates);
+        var s1 = sameDate(d.start, j.start), e1 = d.end === 'present' || j.end === 'present' ? (d.end === 'present' && j.end === 'present') : sameDate(d.end, j.end);
+        if (j.start || j.end) datesNote = (s1 === false || e1 === false) ? 'differs' : (s1 === null && e1 === null ? 'cannot tell' : 'same');
+        else datesNote = 'record has no dates';
+        li = { title: p.title, company: p.company, dates: p.dates, description: p.description, words: nwords(p.description), hasNumber: /\d/.test(p.description || ''), titleDiffers: title && norm(p.title) !== title };
+      }
+      out.jobs.push({ title: str(j.title).replace(/^thin:\s*/i, ''), employer: j.employer, start: j.start, end: j.end, found: !!li, li: li, dates: datesNote, id: j.id });
+    });
+    positions.forEach(function (p, i) { if (!used[i]) out.extra.push({ title: p.title, company: p.company, dates: p.dates, description: p.description, words: nwords(p.description), index: i }); });
+    var liSkills = (profile.skills || []), liSet = {}; liSkills.forEach(function (x) { liSet[norm(x)] = true; });
+    var mine = CM.linkedin.confirmedSkills(record).map(function (x) { return x.name; });
+    out.skills = { count: liSkills.length, list: liSkills, matched: mine.filter(function (n) { return liSet[norm(n)]; }), recordOnly: mine.filter(function (n) { return !liSet[norm(n)]; }) };
+    return out;
   };
 
   // ---------------------------------------------------------------- storage
