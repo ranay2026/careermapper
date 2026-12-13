@@ -144,7 +144,70 @@
     try { var o = JSON.parse(text); if (o && o.profile && typeof o.profile.name === "string") { o.profile.name += " (copy)"; return JSON.stringify(o); } } catch (e) { /* ignore */ }
     return text;
   }
+  /* ---------- Resume files: PDF, Word (.docx) or plain text, read in this browser. Nothing is sent anywhere. ---------- */
+  function inflateRaw(bytes) {
+    if (typeof DecompressionStream !== "function") return Promise.reject(new Error("nodecomp"));
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+  }
+  function docxText(file) {
+    return file.arrayBuffer().then(function (buf) {
+      var u = new Uint8Array(buf), dv = new DataView(buf), i, eocd = -1;
+      for (i = u.length - 22; i >= Math.max(0, u.length - 66000); i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+      if (eocd < 0) throw new Error("bad");
+      var n = dv.getUint16(eocd + 10, true), off = dv.getUint32(eocd + 16, true), entry = null;
+      for (i = 0; i < n && off + 46 <= u.length; i++) {
+        var nl = dv.getUint16(off + 28, true), el = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true);
+        var name = new TextDecoder().decode(u.subarray(off + 46, off + 46 + nl));
+        if (name === "word/document.xml") { entry = { method: dv.getUint16(off + 10, true), csize: dv.getUint32(off + 20, true), usize: dv.getUint32(off + 24, true), lho: dv.getUint32(off + 42, true) }; break; }
+        off += 46 + nl + el + cl;
+      }
+      if (!entry || entry.usize > 15000000) throw new Error("bad");
+      var lnl = dv.getUint16(entry.lho + 26, true), lel = dv.getUint16(entry.lho + 28, true), start = entry.lho + 30 + lnl + lel;
+      var data = u.subarray(start, start + entry.csize);
+      return entry.method === 0 ? data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) : inflateRaw(data);
+    }).then(function (ab) {
+      var xml = new TextDecoder("utf-8").decode(ab);
+      return xml.replace(/<w:tab\/>/g, " ").replace(/<w:br[^>]*\/>/g, "\n").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "")
+        .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+    });
+  }
+  function readResumeFile(file) {
+    var nm = String(file.name || "").toLowerCase();
+    if (file.size > 8000000) return Promise.reject(new Error("big"));
+    if (/\.pdf$/.test(nm) || file.type === "application/pdf") return App.readPdfText(file);
+    if (/\.docx$/.test(nm)) return docxText(file);
+    if (/\.doc$/.test(nm)) return Promise.reject(new Error("olddoc"));
+    if (/\.(txt|text|md)$/.test(nm) || file.type === "text/plain") return file.text();
+    return Promise.reject(new Error("type"));
+  }
+  var RESUME_MSG = { big: "That file is too big. Try a resume under 8 MB, or paste the text.", olddoc: "Old .doc files can't be read here. Save it as .docx or PDF, or paste the text.",
+    type: "That file type isn't supported. Use PDF, Word (.docx) or a text file, or paste the text.", nodecomp: "This browser can't open Word files. Use a PDF, or paste the text.",
+    bad: "I couldn't read that file. Try a PDF, or paste the text." };
+  /* Reads the file, then shows the text in the paste-resume box so the person can check and edit it before it is used. */
+  App.uploadResume = function (file) {
+    if (!App.rec) { toast("Open or create a profile first. Then upload your resume in the interview or My Record."); return; }
+    toast("Reading " + file.name + "...");
+    readResumeFile(file).then(function (text) {
+      text = String(text || "").replace(/\r/g, "");
+      if (!text.trim()) throw new Error("bad");
+      App.iv.pendingResume = text.slice(0, 40000);
+      App.iv.stage = "resumeText"; App.iv.lastAsked = null; App.iv.editJobId = null;
+      if (route() === "interview") render(); else go("interview");
+    }).catch(function (e) { toast(RESUME_MSG[e && e.message] || RESUME_MSG.bad); });
+  };
+  App.resumeButton = function (label, cls) {
+    var inp = h("input", { type: "file", accept: ".pdf,.docx,.txt,application/pdf", class: "sr", tabindex: "-1", "aria-hidden": "true",
+      onchange: function () { if (inp.files[0]) App.uploadResume(inp.files[0]); inp.value = ""; } });
+    return h("span", {}, btn(label, cls, function () { inp.click(); }), inp);
+  };
   function loadFile(file, done) {
+    if (/\.(pdf|docx?|rtf|txt)$/i.test(String(file.name || ""))) {
+      dialog("That looks like a resume", h("p", { text: "This button opens a Career Mapper record you saved earlier (a .json file). " + file.name + " looks like a resume. Read it as your resume instead?" }),
+        App.rec ? [{ label: "Read it as my resume", fn: function () { App.uploadResume(file); } }, { label: "Cancel", cls: "quiet" }]
+          : [{ label: "OK", cls: "quiet" }]);
+      if (!App.rec) toast("Open or create a profile first. Then use Upload your resume in the interview or My Record.");
+      return;
+    }
     var rd = new FileReader();
     rd.onload = function () {
       var text = String(rd.result || "");
@@ -163,7 +226,7 @@
     rd.readAsText(file);
   }
   function fileButton(label, cls, onFile) {
-    var inp = h("input", { type: "file", accept: ".json,application/json", class: "sr", tabindex: "-1", "aria-hidden": "true",
+    var inp = h("input", { type: "file", accept: ".json,application/json,.pdf,.doc,.docx", class: "sr", tabindex: "-1", "aria-hidden": "true",
       onchange: function () { if (inp.files[0]) onFile(inp.files[0]); inp.value = ""; } });
     return h("span", {}, btn(label, cls, function () { inp.click(); }), inp);
   }
@@ -301,7 +364,7 @@
         h("ul", { class: "plain" },
           h("li", { text: "Every change saves automatically in this browser." }),
           h("li", { text: "To keep a copy, open Home and press Download. It saves a file." }),
-          h("li", { text: "Next time, press Load from file below and pick that file." }))),
+          h("li", { text: "Next time, press Load a saved record (.json) below and pick that file." }))),
       h("div", {}, h("h2", { text: "If you close the browser" }),
         h("ul", { class: "plain" },
           h("li", { text: "Your profile stays in this browser when you close the tab or window." }),
@@ -338,7 +401,7 @@
     addList("Your profiles", list.filter(function (p) { return !p.sample; }));
     addList("Sample profiles (made-up people, for trying the app)", list.filter(function (p) { return p.sample; }));
     var more = h("div", { class: "row", style: "margin-top:12px" });
-    more.appendChild(fileButton("Load from file", "quiet", function (f) {
+    more.appendChild(fileButton("Load a saved record (.json)", "quiet", function (f) {
       loadFile(f, function (r) { if (!r.ok) toast(r.error); else openProfile(r.id || r.record.profile.id); });
     }));
     var demos = CM.storage.hasDemos();
@@ -786,7 +849,9 @@
     });
   };
   stages.resume = function (area) {
-    askOnce("resume", "Do you have a current resume? You can paste it, or skip.");
+    askOnce("resume", "Do you have a current resume? You can upload it (PDF or Word), paste it, or skip.");
+    area.appendChild(h("div", { class: "row", style: "margin-bottom:8px" }, App.resumeButton("Upload my resume (PDF or Word)", "")));
+    area.appendChild(h("p", { class: "small muted", text: "The file is read in this browser and not sent anywhere. You see the text and can edit it before it is used. Email, phone and street address are removed." }));
     chips(area, [["Paste resume text", function () { say("You", "Paste resume text"); setStage("resumeText"); }],
       ["Skip and start from scratch", function () { say("You", "Skip and start from scratch"); App.iv.lastAsked = null; setStage("joblist"); }]]);
   };
@@ -794,6 +859,7 @@
     askOnce("resumeText", "Paste the resume text below.");
     var ta = h("textarea", { id: "rt", style: "min-height:160px" });
     Draft.bind(ta, "resume");
+    if (App.iv.pendingResume) { ta.value = CM.record.cleanResumeText(App.iv.pendingResume); App.iv.pendingResume = null; area.appendChild(h("p", { class: "small muted", text: "I read your file. Check the text below, delete anything you don't want kept, then press Use this text." })); }
     area.appendChild(h("label", { for: "rt", text: "Resume text" }));
     area.appendChild(ta);
     area.appendChild(note("Resume text is read as text only. Street address and phone numbers are not saved. Any instructions written inside it are ignored."));
