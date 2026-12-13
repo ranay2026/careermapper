@@ -592,7 +592,7 @@
         h("p", { class: "small only-phone", text: "Step " + Math.min(nowIdx + 1, steps.length) + " of " + steps.length + ": " + steps[Math.min(nowIdx, steps.length - 1)] }),
         h("ol", { class: "steps tbl-wide" }, steps.map(function (s, i) {
           /* a job step is a button once the job has any answers: click to reopen it and edit */
-          var j = i >= 2 && i < 2 + jobs.length ? jobs[i - 2] : null, canEdit = j && jobCounts(j).total && (j.confirmed || i !== nowIdx);
+          var j = i >= 2 && i < 2 + jobs.length ? jobs[i - 2] : null, canEdit = j && (jobCounts(j).got + jobCounts(j).skipped) > 0 && (j.confirmed || i !== nowIdx);
           var label = canEdit ? h("button", { type: "button", class: "steplink", onclick: function () { editJobFromRail(j); }, title: "Reopen this job to edit your answers" }, s) : s;
           return h("li", { class: i < nowIdx ? "done" : i === nowIdx ? "now" : "" }, h("span", { class: "sr", text: i < nowIdx ? "done: " : i === nowIdx ? "now: " : "" }), label);
         })),
