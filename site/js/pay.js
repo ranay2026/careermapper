@@ -195,12 +195,14 @@
     else card.appendChild(h("dl", { class: "kv" },
       h("dt", { text: "Your chosen path" }), h("dd", { text: ref.title }),
       h("dt", { text: "BLS national median pay (2025)" }), h("dd", { text: money(ref.median) }),
-      h("dt", { text: "At South Florida prices (median divided by " + (data.rpp / 100) + ")" }), h("dd", { text: money(ref.adjusted) })));
+      h("dt", { text: "At South Florida prices (median divided by " + (data.rpp / 100) + ")" }), h("dd", { text: money(ref.adjusted) }),
+      h("dt", { text: "South Florida pay for this occupation (BLS OEWS May 2025, whole metro)" }),
+      h("dd", { text: ref.local ? money(ref.local.median) + " median; 25th to 75th percentile " + (ref.local.p25 !== null && ref.local.p75 !== null ? money(ref.local.p25) + " to " + money(ref.local.p75) : CM.NA) : CM.NA })));
     var eci = CM.PAY_ECI;
     card.appendChild(h("dl", { class: "kv", style: "margin-top:8px" },
       h("dt", { text: "Pay growth in your metro" }), h("dd", { text: "Wages and salaries +" + eci.wagesPct + "%, total compensation +" + eci.compensationPct + "% (" + eci.period + ", private industry, " + eci.area + " area; U.S. wages +" + eci.usWagesPct + "%)" })));
     card.appendChild(h("p", { class: "small muted", text: "Source: " + eci.source + ". It measures how employers' labor costs changed over the year across the whole metro. It is not a pay level and not a raise guarantee. The year before it was +" + eci.priorYearCompensationPct + "% for compensation, so it moves." }));
-    card.appendChild(note("The pay figures above are national. We do not hold South Florida pay percentiles, so this tool cannot say what people in your role are paid locally. Use the median to sense-check, not as your target."));
+    card.appendChild(note("The South Florida figure is BLS survey data for the whole Miami-Fort Lauderdale-West Palm Beach metro and every employer type, so it is not what your employer would pay you. It also says nothing about your own pay. Use it to sense-check, not as your target."));
     return card;
   }
 

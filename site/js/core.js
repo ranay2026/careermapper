@@ -31,8 +31,8 @@
     BLS_EXPOSURE: 'Exposure shows how much AI could touch this work. BLS says it does not mean job loss or automation. Exposure is relative to other occupations.',
     AI_LABEL: 'Based on how people used Claude on these tasks in early 2025 (Anthropic Economic Index). It shows patterns of use, not a prediction about jobs.',
     AEI_2026: 'Anthropic Economic Index, April to May 2026, Claude.ai, global (not US or South Florida). Time and autonomy are estimates made by Anthropic\'s classifiers. The label above comes from the 2025 task roll-up; the 2026 split needs new cutoffs before it can set a label. BLS exposure categories and the Economic Index are different measures and are never combined into one number.',
-    LOCAL_PRICES: '"Same pay at South Florida prices" is the national median divided by (price parity / 100): what that national pay would buy in South Florida. It is not local pay. Local wages are not loaded and are not estimated. Fort Lauderdale alone has no BEA price parity; the figure covers the whole metro.',
-    STATE_OUTLOOK: 'State outlook: Not available. No state outlook data is loaded.'
+    LOCAL_PRICES: '"Same pay at South Florida prices" is the national median divided by (price parity / 100): what that national pay would buy in South Florida. It is not local pay. Local pay is the separate "South Florida median pay" column (BLS OEWS May 2025, Miami-Fort Lauderdale-West Palm Beach metro); where BLS does not publish a figure it shows Not available and is not estimated. Fort Lauderdale alone has no BEA price parity; the figure covers the whole metro.',
+    STATE_OUTLOOK: 'Florida outlook: Florida long-term occupational projections, 2024 to 2034 (floridajobs.org). It covers the whole state, not South Florida alone. Occupations missing from that file show Not available. AI exposure and AI use labels are loaded for the first 15 occupations only; the rest show Not available. Related occupations: O*NET 31.0 Database by USDOL/ETA, used under CC BY 4.0; O*NET is a trademark of USDOL/ETA. The BLS skills, national pay and US growth columns are BLS Employment Projections 2025-35. South Florida median pay is BLS OEWS May 2025 for the Miami-Fort Lauderdale-West Palm Beach metro; it is reference data, not your pay.'
   };
 
   // ---------------------------------------------------------------- util
@@ -126,7 +126,7 @@
 
   var REQUIRED = ['metros.csv', 'cost-of-living.csv', 'occupations.csv', 'national-occupations.csv',
     'ai-exposure-outlook.csv', 'bls-skill-names.csv', 'bls-skills.csv', 'ai-labels.csv'];
-  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv'];
+  var OPTIONAL = ['ai-task-detail.csv', 'aei-2026-context.csv', 'florida-outlook.csv', 'related-occupations.csv', 'local-wages.csv'];
   CM.DATA_FILES = { required: REQUIRED.slice(), optional: OPTIONAL.slice() };
 
   CM.buildData = function (files) {
@@ -166,19 +166,30 @@
     data.aei = {}; t['aei-2026-context.csv'].forEach(function (r) { data.aei[r.soc] = r; });
     data.tasks = {}; t['ai-task-detail.csv'].forEach(function (r) { (data.tasks[r.soc] = data.tasks[r.soc] || []).push(r); });
 
+    var local = {};
+    t['local-wages.csv'].forEach(function (r) { local[r.soc] = r; });
+    var florida = {};
+    t['florida-outlook.csv'].forEach(function (r) { florida[r.soc] = r; });
+    /* O*NET related occupations: 10 Primary + 10 Supplemental per occupation, Primary first. */
+    data.related = {};
+    t['related-occupations.csv'].forEach(function (r) {
+      (data.related[r.soc] = data.related[r.soc] || []).push({ soc: r.related_soc, tier: r.tier, index: util.toNum(r.index) });
+    });
     data.bySoc = {};
     data.occupations = t['occupations.csv'].map(function (o) {
-      var nat = national[o.soc] || {}, out = outlook[o.soc] || {};
+      var nat = national[o.soc] || {}, out = outlook[o.soc] || {}, fl = florida[o.soc] || null, lw = local[o.soc] || null;
       var median = util.toNum(nat.median_annual_wage_2025);
-      var growth = util.toNum(out.percent_change);
+      var growth = util.toNum(out.percent_change !== undefined && out.percent_change !== '' ? out.percent_change : nat.percent_change_2025_35);
       var t3 = (top[o.soc] || []).sort(function (a, b) { return a.rank - b.rank; }).map(function (x) { return x.skill; });
-      if (t3.length !== 3) warnings.push('Occupation ' + o.soc + ' has ' + t3.length + ' top skills in bls-skills.csv, not 3.');
+      if (t3.length !== 3 && warnings.length < 20) warnings.push('Occupation ' + o.soc + ' has ' + t3.length + ' top skills in bls-skills.csv, not 3.');
       var occ = {
         soc: o.soc, title: o.title, group: o.group || '',
         medianPay: median, adjustedPay: CM.calc.adjustedPay(median, data.rpp),
         growthPct: growth, growing: CM.calc.isGrowing(growth, data.baseline),
         employment2025: util.toNum(nat.employment_2025_thousands), openings: util.toNum(nat.annual_openings_thousands),
-        education: nat.typical_entry_education || '', top3: t3, exposure: CM.util.exposureCategory(out.ai_exposure)
+        education: nat.typical_entry_education || '', top3: t3,
+        local: lw && util.toNum(lw.annual_median) !== null ? { median: util.toNum(lw.annual_median), p10: util.toNum(lw.annual_p10), p25: util.toNum(lw.annual_p25), p75: util.toNum(lw.annual_p75), p90: util.toNum(lw.annual_p90), employment: util.toNum(lw.employment), area: lw.area, release: lw.release } : null,
+        florida: fl ? { base: util.toNum(fl.base_employment), projected: util.toNum(fl.projected_employment), pct: util.toNum(fl.percent_change), openings: util.toNum(fl.annual_openings), period: fl.period } : null, exposure: CM.util.exposureCategory(out.ai_exposure)
       };
       data.bySoc[o.soc] = occ;
       return occ;
@@ -305,7 +316,7 @@
   /* Relevance order for Paths. Uses only the confirmed record (via matchAll) and the BLS top-3 skill data:
      points = 2 per Shown + 1 per Partly shown skill in the occupation's top 3. Ties: skills that are top-3 for fewer of the
      15 occupations count more (a rare skill says more than Adaptability, which is top-3 almost everywhere), then fewer Gaps,
-     then the listed order. Returns null when the person has no skills on the map yet (no basis to rank). */
+     then the listed order (the original 15 first). Returns null when the person has no skills on the map yet (no basis to rank). */
   calc.relevance = function (record, data) {
     var occs = (data && data.occupations) || [];
     if (!calc.skillsOnMap(record).length) return null;
@@ -325,6 +336,25 @@
       return (y.points - x.points) || (y.rare - x.rare) || (x.gaps - y.gaps) || (x.idx - y.idx);
     });
     return { order: order, score: score };
+  };
+  /* Occupations related (O*NET 31.0 Related Occupations) to the paths the person answered Yes to or chose.
+     Primary links come before Supplemental ones. Returns [{occ, tier, from:[titles]}]. Never a recommendation. */
+  calc.relatedToYes = function (record, data) {
+    var seeds = ((record && record.paths) || []).filter(function (p) { return p.user_response === 'yes' || p.chosen; }).map(function (p) { return p.soc; });
+    var rel = (data && data.related) || {}, seen = {}, out = [];
+    seeds.forEach(function (s) { seen[s] = true; });
+    ['Primary', 'Supplemental'].forEach(function (tier) {
+      seeds.forEach(function (s) {
+        (rel[s] || []).forEach(function (r) {
+          var o = data.bySoc[r.soc];
+          if (r.tier !== tier || !o) return;
+          if (seen[r.soc]) { if (!seen[r.soc].from) return; seen[r.soc].from.push(data.bySoc[s] ? data.bySoc[s].title : s); return; }
+          seen[r.soc] = { occ: o, tier: tier, from: [data.bySoc[s] ? data.bySoc[s].title : s] };
+          out.push(seen[r.soc]);
+        });
+      });
+    });
+    return out;
   };
   calc.whereUsed = function (skillName, data) {
     var res = { skill: skillName, socs: [], titles: [], count: 0, growingCount: 0, labelCounts: {}, exposureCounts: {}, exposure: CM.NA };
@@ -1239,7 +1269,7 @@
   pay.reference = function (record, data) {
     var chosen = ((record && record.paths) || []).filter(function (x) { return x.chosen; })[0];
     var o = chosen && data && data.bySoc ? data.bySoc[chosen.soc] : null;
-    return o ? { title: o.title, soc: o.soc, median: o.medianPay, adjusted: o.adjustedPay } : null;
+    return o ? { title: o.title, soc: o.soc, median: o.medianPay, adjusted: o.adjustedPay, local: o.local } : null;
   };
   /* Fill-in scripts. Words only; numbers come from the user's own entries. The minimum (floor) is never put in the words a user says. */
   pay.scripts = function (p, pct) {

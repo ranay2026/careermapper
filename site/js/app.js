@@ -373,6 +373,7 @@
         h("dl", { class: "kv" },
           h("dt", { text: "National median pay (BLS 2025)" }), h("dd", { text: money(o.medianPay) }),
           h("dt", { text: "Same pay at South Florida prices" }), h("dd", { text: money(o.adjustedPay) }),
+          h("dt", { text: "South Florida median pay (BLS OEWS May 2025)" }), h("dd", { text: o.local ? money(o.local.median) : CM.NA }),
           h("dt", { text: "US growth 2025-35" }), h("dd", {}, o.growthPct === null ? na() : [o.growthPct + "% ", o.growing ? tag("Growing", "grow") : null]),
           h("dt", { text: "AI exposure (BLS)" }), h("dd", { text: CM.labels.exposure(data, o.soc) }),
           h("dt", { text: "AI use label" }), h("dd", {}, lab.available ? tag(lab.label) : na())),
