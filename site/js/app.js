@@ -812,6 +812,81 @@
     skillsCheck(area, items, function () { App.iv.stage = null; render(); });
   };
 
+  /* "Ask the interviewer" (AI, optional): explains questions and proposes wording from what the person types.
+     It never writes into an answer box by itself: each proposal has a button, and nothing is saved until Save. */
+  function interviewerPanel(area, key, partTitle, qs, boxes, skipState, painters) {
+    var iv = App.iv; iv.ai = iv.ai || {};
+    var log = iv.ai[key] = iv.ai[key] || [];
+    var textQs = qs.filter(function (q) { return !q.kind; });
+    if (!textQs.length) return;
+    var box = h("details", { class: "card aibox", open: log.length ? "" : null });
+    box.appendChild(h("summary", { text: "Ask the interviewer (AI, optional)" }));
+    box.appendChild(h("p", { class: "small muted", text: "Not sure what a question means, or easier to just tell it? Ask a question or describe this job in your own words, in any order. The interviewer suggests wording for the boxes above. Nothing goes into your answers unless you click it, and nothing is saved until you press Save. What you type here is sent to an AI service." }));
+    var msgs = h("div", { class: "aimsgs", "aria-live": "polite" });
+    box.appendChild(msgs);
+    var ta = h("textarea", { id: "ai_in_" + key, "aria-label": "Message to the interviewer", style: "min-height:56px", placeholder: "For example: What do you mean by this question? Or: I mostly answered phones and trained two new hires." });
+    var status = h("div", { class: "small muted", role: "status" });
+    var send = btn("Send", "", function () { go1(); });
+    box.appendChild(ta);
+    box.appendChild(h("div", { class: "row", style: "margin-top:8px" }, send, status));
+
+    function label(k) { var q = textQs.filter(function (x) { return x.key === k; })[0]; return q ? q.text : k; }
+    function paintMsgs() {
+      msgs.textContent = "";
+      log.forEach(function (m) {
+        msgs.appendChild(h("div", { class: "aimsg " + (m.role === "user" ? "me" : "bot") },
+          h("strong", { text: m.role === "user" ? "You: " : "Interviewer (AI): " }), document.createTextNode(m.text)));
+        (m.proposals || []).forEach(function (pr) {
+          if (pr.done) return;
+          var b = boxes[pr.key]; if (!b) return;
+          var line = h("div", { class: "note aiprop" },
+            h("div", { class: "small muted", text: "Suggested for: " + label(pr.key) }),
+            h("div", { text: pr.text }));
+          line.appendChild(h("div", { class: "row", style: "margin-top:6px" },
+            btn("Put in this answer", "sm", function () {
+              var cur = b.get().trim();
+              b.input.value = cur ? cur + "\n" + pr.text : pr.text;
+              skipState[pr.key] = false; if (painters[pr.key]) painters[pr.key]();
+              pr.done = true; paintMsgs(); status.textContent = "Added to the box above. Edit it as you like, then press Save.";
+            }, { "aria-label": "Put suggestion in the answer box: " + label(pr.key) }),
+            btn("Not this", "quiet sm", function () { pr.done = true; paintMsgs(); })));
+          msgs.appendChild(line);
+        });
+      });
+    }
+    function go1() {
+      var t = ta.value.trim(); if (!t) { ta.focus(); return; }
+      send.disabled = true; status.textContent = "Thinking...";
+      var body = { part: partTitle, message: t,
+        questions: textQs.map(function (q) { return { key: q.key, text: q.text, answer: boxes[q.key].get() }; }),
+        history: log.slice(-6).map(function (m) { return { role: m.role, text: m.text }; }) };
+      var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 15000);
+      fetch("/.netlify/functions/interviewer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal })
+        .then(function (r) {
+          if (r.status === 503) throw new Error("nokey");
+          if (r.status === 429) throw new Error("slow");
+          if (!r.ok) throw new Error("status");
+          return r.json();
+        })
+        .then(function (d) {
+          clearTimeout(timer);
+          if (!d || d.ok !== true || typeof d.reply !== "string") throw new Error("bad");
+          log.push({ role: "user", text: t });
+          log.push({ role: "assistant", text: d.reply, proposals: (d.proposals || []).filter(function (x) { return x && boxes[x.key] && typeof x.text === "string"; }) });
+          ta.value = ""; status.textContent = ""; send.disabled = false; paintMsgs();
+        })
+        .catch(function (e) {
+          clearTimeout(timer); send.disabled = false;
+          status.textContent = e.message === "nokey" ? "The interviewer is not switched on right now (the site owner has not turned it on). The questions above work on their own."
+            : e.message === "slow" ? "Too many messages in a minute. Wait a moment and try again."
+            : "Could not reach the interviewer. Try again, or keep using the questions above.";
+        });
+    }
+    ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) go1(); });
+    paintMsgs();
+    area.appendChild(box);
+  }
+
   /* Questions */
   /* One screen per part: every question visible, each with its own Skip. Nothing is saved until
      "Save and continue" (or "Save and finish later"), and every part can be reopened until the job is confirmed. */
@@ -831,7 +906,7 @@
     });
     area.appendChild(tabs);
 
-    var boxes = {}, skipState = {};
+    var boxes = {}, skipState = {}, painters = {};
     qs.forEach(function (q, i) {
       var id = "q_" + job.id + "_" + q.key, wrap = h("div", { class: "qbox" });
       skipState[q.key] = isSkipped(job, q) && !hasVal(job, q);
@@ -863,12 +938,13 @@
         stateEl.textContent = skipState[q.key] ? "Skipped. Saved as Not provided." : (isThinStored(getVal(job, q)) && typeof val === "string" ? "Saved as a short answer (thin)." : "");
         boxes[q.key].input.disabled = skipState[q.key];
       }
-      paint();
+      paint(); painters[q.key] = paint;
       wrap.appendChild(h("div", { class: "row" }, skipBtn, stateEl));
       if (q.kind === "money" && i === qs.length - 1) { /* hint */ }
       area.appendChild(wrap);
     });
     if (p === "C") area.appendChild(h("p", { class: "small muted", text: "Pay questions are always optional. Nothing is estimated for you." }));
+    interviewerPanel(area, job.id + p, P.title, qs, boxes, skipState, painters);
 
     var thinNote = h("div", { class: "note warn", role: "status", hidden: true });
     area.appendChild(thinNote);
