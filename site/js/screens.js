@@ -225,7 +225,10 @@
       rej.map(function (s) { return h("div", { class: "row" }, s.name, btn("Open", "quiet sm", function () { S.mapSel = s.name; A.render(); })); })));
     var panel = h("aside", { class: "card panel" + (sel ? " has-sel" : ""), "aria-live": "polite" });
     skillPanel(panel, sel);
-    app.appendChild(h("div", { class: "gridmap" }, left, panel));
+    var ideas = h("div", { class: "card", style: "margin-top:16px" }, h("h2", { text: "Skills ideation" }),
+      newPathBody({ intro: "Not sure where your skills could go? Write what you want to explore, then ask the AI where your confirmed skills could transfer. It only suggests ideas; nothing is saved except your note." }),
+      h("div", { class: "row", style: "margin-top:12px" }, btn("See how your skills line up to paths", "", function () { location.hash = "#/paths"; })));
+    app.appendChild(h("div", { class: "gridmap" }, left, h("div", {}, panel, ideas)));
     if (sel) document.addEventListener("keydown", escClose);
   };
   function escClose(e) { if (e.key === "Escape" && S.mapSel) { document.removeEventListener("keydown", escClose); S.mapSel = null; A.render(); } }
@@ -545,13 +548,14 @@
   /* None of these fit yet: a note for the person's own direction, plus an optional AI idea button.
      The AI button sends only confirmed skill names, one short quote each and the note; the result is shown, never saved. */
   /* Body shared by the Paths card and the Home tile; ids are unique because only one screen shows at a time. */
-  function newPathBody() {
+  function newPathBody(opts) {
+    opts = opts || {};
     var rec = A.rec, g = rec.goals || {};
     var ta = h("textarea", { id: "newpath", maxlength: "2000" }); ta.value = g.new_path_note || "";
     var out = h("div", { class: "note", hidden: true, "aria-live": "polite" });
     var confirmed = CM.calc.skillsOnMap(rec).filter(function (s) { return s.confirmed === true; });
     var body = h("div", {},
-      h("p", { class: "muted", text: "For a direction that is not in the occupation list. The app has no pay, growth or AI data for it, so it shows none." }),
+      h("p", { class: "muted", text: opts.intro || "For a direction that is not in the occupation list. The app has no pay, growth or AI data for it, so it shows none." }),
       h("label", { for: "newpath", text: "What do you want to explore?" }), ta,
       h("div", { class: "row" }, btn("Save note", "", function () {
         if (A.apply(CM.record.setNewPathNote(A.rec, ta.value))) A.toast("Saved.");
