@@ -46,9 +46,9 @@
     var rec = A.rec, card = h("div", { class: "card" });
     var tt = thinText(j.title);
     card.appendChild(h("div", { class: "row between" },
-      h("div", {}, h("h2", {}, tt.text || "Untitled", " ", tt.thin ? tag("thin", "thin") : null, " ", j.confirmed ? tag("Confirmed", "shown") : null),
+      h("div", {}, h("h2", {}, tt.text || "Untitled", " ", tt.thin ? tag("thin", "thin") : null, " ", j.confirmed ? tag("Confirmed", "shown") : null, " ", j.deferred ? tag("Skipped for now", "") : null),
         h("div", { class: "muted small", text: (j.employer || "Not provided") + " · " + jobDates(j) + " · " + (j.mode === "quick" ? "Pass 1: the basics" : "All passes") })),
-      h("div", { class: "row" }, j.mode === "quick" ? btn("Come back to add more", "ghost sm", function () { A.comeBack(j.id); }) : null, btn("Add more", "ghost sm", function () { S.openAddMore = S.openAddMore === j.id ? null : j.id; A.render(); }),
+      h("div", { class: "row" }, j.deferred ? btn("Do this job", "", function () { A.doJobNow(j.id); }) : null, j.mode === "quick" && j.confirmed ? btn("Come back to add more", "ghost sm", function () { A.comeBack(j.id); }) : null, btn("Add more", "ghost sm", function () { S.openAddMore = S.openAddMore === j.id ? null : j.id; A.render(); }),
         btn("Suggest skills", "ghost sm", function () { S.openSkills = S.openSkills === j.id ? null : j.id; A.render(); }),
         btn("Edit", "quiet sm", function () { editJob(j); }))));
     var any = false;

@@ -639,7 +639,7 @@
       earnings_start: earn(j.earnings_start), negotiated: (j.negotiated === 'yes' || j.negotiated === 'no') ? j.negotiated : null,
       earnings_end: earn(j.earnings_end),
       reader_view: { points_toward: str(rv.points_toward), provable: str(rv.provable), attention: str(rv.attention), possible_confusion: str(rv.possible_confusion), surprise: str(rv.surprise), resume_hides: str(rv.resume_hides) },
-      mode: j.mode === 'quick' ? 'quick' : 'full', skipped: strList(j.skipped, 100), confirmed: j.confirmed === true
+      mode: j.mode === 'quick' ? 'quick' : 'full', skipped: strList(j.skipped, 100), confirmed: j.confirmed === true, deferred: j.deferred === true && j.confirmed !== true
     };
   }
   // Highest level the evidence allows: resume-only or no active entry 0; self-reported without an example 1; any active example entry 3.
@@ -804,10 +804,26 @@
     r.jobs.push(sanitizeJob({ id: id, title: title, employer: cleanName(f.employer), start: f.start, end: f.end, mode: f.mode }, r.jobs.length));
     return { ok: true, record: r, id: id };
   };
+  /* Put a job aside (true) or pick it back up (false). A confirmed job cannot be set aside. */
+  rec.setJobDeferred = function (record, jobId, on) {
+    var r = clone(record), j = findJob(r, jobId);
+    if (!j) return fail('That job is not in this record.');
+    if (j.confirmed) return fail('A confirmed job cannot be set aside. Use Edit in My Record.');
+    j.deferred = !!on;
+    return { ok: true, record: r };
+  };
+  /* Remove a job that has not been confirmed yet. Confirmed jobs have skills behind them, so they stay. */
+  rec.removeJob = function (record, jobId) {
+    var r = clone(record), j = findJob(r, jobId);
+    if (!j) return fail('That job is not in this record.');
+    if (j.confirmed) return fail('A confirmed job has skills behind it, so it cannot be removed here.');
+    r.jobs = r.jobs.filter(function (x) { return x.id !== jobId; });
+    return { ok: true, record: r };
+  };
   rec.confirmJob = function (record, jobId) {
     var r = clone(record), j = findJob(r, jobId);
     if (!j) return fail('That job is not in this record.');
-    j.confirmed = true;
+    j.confirmed = true; j.deferred = false;
     return { ok: true, record: rec.addActivity(r, 'Confirmed job: ' + (j.title || 'Untitled')) };
   };
   rec.addExample = function (record, jobId, f) {

@@ -305,9 +305,9 @@
 
   /* ---------- 2.2 Home ---------- */
   function interviewState() {
-    var p = CM.record.progress(App.rec);
-    var done = p.jobs > 0 && p.confirmed === p.jobs;
-    return { jobs: p.jobs, confirmed: p.confirmed, started: p.jobs > 0 || !!App.rec.reason_for_visit, complete: done };
+    var p = CM.record.progress(App.rec), later = deferredJobs().length;
+    var jobs = p.jobs - later, done = jobs > 0 && p.confirmed === jobs;
+    return { jobs: jobs, confirmed: p.confirmed, later: later, started: p.jobs > 0 || !!App.rec.reason_for_visit, complete: done };
   }
   function home(app) {
     var rec = App.rec, data = App.data, st = interviewState();
@@ -338,10 +338,10 @@
 
     /* 1 Interview */
     var pct = st.jobs ? Math.round(100 * st.confirmed / st.jobs) : 0;
-    var line = !st.started ? "Not started" : st.complete ? "Complete. You can add to it any time." : st.confirmed + " of " + Math.max(st.jobs, 1) + " jobs confirmed";
+    var line = !st.started ? "Not started" : st.complete ? "Complete. You can add to it any time." : st.confirmed + " of " + Math.max(st.jobs, 1) + " jobs confirmed" + (st.later ? ", " + st.later + " skipped for now" : "");
     grid.appendChild(panel("Interview", "interview", h("div", {},
       h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct), "aria-valuetext": line }, h("div", { style: "width:" + pct + "%" })),
-      h("p", { text: st.jobs ? st.confirmed + " of " + st.jobs + " jobs confirmed. " + (st.complete ? "Complete." : "") : "Not started. Your jobs and answers fill the record." }),
+      h("p", { text: (st.jobs || st.later) ? st.confirmed + " of " + st.jobs + " jobs confirmed. " + (st.complete ? "Complete." : "") + (st.later ? " " + st.later + " skipped for now." : "") : "Not started. Your jobs and answers fill the record." }),
       btn(!st.started ? "Start the interview" : st.complete ? "Review the interview" : "Continue the interview", "", function () { go("interview"); }))));
 
     /* 2 Skills snapshot */
@@ -541,7 +541,8 @@
 
   function say(who, text, thin, redo) { App.iv.chat.push({ who: who, text: text, thin: thin, redo: redo }); }
   function jobById(id) { return App.rec.jobs.filter(function (j) { return j.id === id; })[0]; }
-  function currentJob() { return (App.rec.jobs || []).filter(function (j) { return !j.confirmed; })[0] || null; }
+  function currentJob() { return (App.rec.jobs || []).filter(function (j) { return !j.confirmed && !j.deferred; })[0] || null; }
+  function deferredJobs() { return (App.rec.jobs || []).filter(function (j) { return !j.confirmed && j.deferred; }); }
   function jobIn(r, id) { return r.jobs.filter(function (j) { return j.id === id; })[0]; }
 
   function wordCount(s) { return s.trim().split(/\s+/).filter(Boolean).length; }
@@ -615,7 +616,7 @@
     var q = null;
     var steps = ["Opening", "Job list"];
     var jobs = rec.jobs || [];
-    jobs.forEach(function (j, i) { steps.push("Job " + (i + 1) + ": " + (j.title || "Untitled")); });
+    jobs.forEach(function (j, i) { steps.push("Job " + (i + 1) + ": " + (j.title || "Untitled") + (j.deferred ? " (skipped for now)" : "")); });
     steps.push("Goals");
     var nowIdx = stage === "opening" || stage === "resume" || stage === "resumeText" ? 0 : stage === "joblist" || stage === "morejobs" ? 1
       : job ? 2 + jobs.indexOf(job) : (stage === "goals" || stage === "goals2") ? steps.length - 1 : steps.length;
@@ -797,8 +798,34 @@
     f.title.focus();
   }
   App.jobForm = jobForm;
+  function removeJobAsk(j) {
+    dialog("Remove this job?", h("p", { text: "Remove " + (j.title || "this job") + " from your record? Nothing else is changed. You can add it again later from My Record." }),
+      [{ label: "Remove job", fn: function () { if (App.apply(CM.record.removeJob(App.rec, j.id))) { App.iv.editJobId = null; App.iv.stage = null; App.iv.jobStage = null; App.iv.stageForJob = null; App.iv.lastAsked = null; var left = (App.rec.jobs || []).length; if (!left) App.iv.stage = "joblist"; render(); } } },
+       { label: "Keep it", cls: "quiet" }]);
+  }
+  function deferJob(j) {
+    if (!App.apply(CM.record.setJobDeferred(App.rec, j.id, true))) return;
+    App.iv.stage = null; App.iv.editJobId = null; App.iv.part[j.id] = null; App.iv.stageForJob = null; App.iv.jobStage = null; App.iv.lastAsked = null;
+    toast("Skipped for now. You can do it any time from the end of the interview or My Record.");
+    render();
+  }
+  App.doJobNow = function (id) {
+    if (!App.apply(CM.record.setJobDeferred(App.rec, id, false))) return;
+    App.iv.stage = null; App.iv.editJobId = null; App.iv.stageForJob = null; App.iv.jobStage = null; App.iv.part[id] = null;
+    if (route() === "interview") render(); else go("interview");
+  };
   stages.morejobs = function (area) {
     askOnce("morejobs", "Are there any jobs that are not listed?");
+    var listed = App.rec.jobs || [];
+    if (listed.length) {
+      var perJob = App.iv.mode === "quick" ? "about 7 minutes" : "about 10 minutes";
+      area.appendChild(h("div", { class: "card", style: "margin-bottom:10px" },
+        h("p", { style: "margin-top:0", text: "Each job gets its own short interview, " + perJob + " per job (a rough estimate). You have " + listed.length + " so far. You can skip a job when it comes up and do it later, or remove one now." }),
+        h("ul", { class: "small", style: "margin:0;padding-left:18px" }, listed.map(function (j) {
+          return h("li", {}, (j.title || "Untitled") + (j.employer ? " at " + j.employer : "") + " ",
+            j.confirmed ? null : btn("Remove", "quiet sm", function () { removeJobAsk(j); }));
+        }))));
+    }
     chips(area, [["Add another job", function () { say("You", "Yes, one more."); setStage("addjob"); }],
       ["No, that is all", function () { say("You", "No, that is all."); App.iv.lastAsked = null; App.iv.stage = null; var j = currentJob(); if (j) resumeSkills(); else render(); }]]);
   };
@@ -902,7 +929,8 @@
     var idx = parts.indexOf(p), P = PARTS[p], qs = partQs(job, p);
     var counts = jobCounts(job);
 
-    area.appendChild(h("p", { class: "small muted", text: (job.title || "Job") + (job.employer ? " at " + job.employer : "") }));
+    var allJobs = App.rec.jobs || [], jobNo = allJobs.indexOf(job) + 1;
+    area.appendChild(h("p", { class: "small muted", text: (job.title || "Job") + (job.employer ? " at " + job.employer : "") + (allJobs.length > 1 ? " (job " + jobNo + " of " + allJobs.length + ")" : "") }));
     area.appendChild(h("h2", { text: P.title }));
     area.appendChild(h("p", { class: "small muted", text: "About " + partMins(job, p) + " min (a rough estimate). Your typing is saved as you go, so you can stop and come back." }));
     var tabs = h("div", { class: "row parttabs", role: "group", "aria-label": "Parts of this job" });
@@ -1034,6 +1062,12 @@
       }),
       P.optional ? btn("Skip this part and review", "quiet", function () { iv.part[job.id] = null; iv.lastAsked = null; jobStage(jobById(job.id), "summary"); }) : null,
       btn("Save and finish later", "quiet", function () { if (!collect(false)) return; toast("Saved. Pick up where you left off from Home."); go("home"); })));
+    if (!job.confirmed) {
+      area.appendChild(h("div", { class: "row", style: "margin-top:8px" },
+        btn("Skip this job for now", "quiet sm", function () { collect(true); deferJob(jobById(job.id)); }),
+        btn("Remove this job", "quiet sm", function () { removeJobAsk(jobById(job.id)); })));
+      area.appendChild(h("p", { class: "small muted", text: "Skipping keeps what you typed and lets you do this job later. Removing takes the job out of your record." }));
+    }
     /* Autosave: every edit is written to the record a moment later without marking anything skipped, and
        once more just before the screen changes, so leaving this page never loses typed answers. */
     var pid = App.rec.profile.id, timer = null;
@@ -1257,7 +1291,12 @@
   stages.complete = function (area) {
     area.appendChild(h("h2", { text: "Interview complete" }));
     area.appendChild(h("p", { text: "Nothing changes in your record without your approval." }));
-    var basics = (App.rec.jobs || []).filter(function (j) { return j.mode === "quick"; });
+    var later = deferredJobs();
+    if (later.length) {
+      area.appendChild(h("p", { text: "You skipped " + later.length + " job" + (later.length === 1 ? "" : "s") + " for now. Do " + (later.length === 1 ? "it" : "one") + " whenever you like:" }));
+      area.appendChild(h("div", { class: "row", style: "margin-bottom:12px" }, later.map(function (j) { return btn("Do this job: " + (j.title || "Untitled"), "ghost sm", function () { App.doJobNow(j.id); }); })));
+    }
+    var basics = (App.rec.jobs || []).filter(function (j) { return j.mode === "quick" && j.confirmed; });
     if (basics.length) {
       area.appendChild(h("p", { text: "Pass 1 is enough for your skills map. Come back any time to add the next passes (motivations, a reader's view and pay) to a job:" }));
       area.appendChild(h("div", { class: "row", style: "margin-bottom:12px" }, basics.map(function (j) { return btn("Come back to add more: " + (j.title || "Untitled"), "ghost sm", function () { App.comeBack(j.id); }); })));
