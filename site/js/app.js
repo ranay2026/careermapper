@@ -808,25 +808,48 @@
     ta.focus();
   };
   /* Job list: editable lines "Title | Employer | Start | End". With a resume, lines containing a year are pre-filled. */
+  /* Resume lines like "COMPANY 1 YEAR - PRESENT" followed by a title line are one job, not two. A header is a line that carries a
+     length of time or "present" and whose remaining words are all capitals (a company name). Nothing is guessed beyond that. */
+  var DUR_RE = /\b\d{1,2}\s*(years?|yrs?|months?|mos?)\b|\bpresent\b|\b(19|20)\d\d\b/i;
+  function resumeHeader(line) {
+    if (!DUR_RE.test(line)) return null;
+    var rest = line.replace(/\b\d{1,2}\s*(years?|yrs?|months?|mos?)\b.*$/i, "").replace(/[-\u2013\u2014]\s*present.*$/i, "").replace(/\b(19|20)\d\d\b.*$/, "").replace(/[-\u2013\u2014,\s]+$/, "").trim();
+    if (!rest || !/[A-Z]/.test(rest) || rest !== rest.toUpperCase()) return null;
+    return { employer: rest, present: /present/i.test(line) };
+  }
+  App.resumeJobsFromLines = function (lines) {
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var hd = resumeHeader(lines[i]);
+      if (hd && lines[i + 1] && !resumeHeader(lines[i + 1]) && !/^(19|20)\d\d\b/.test(lines[i + 1])) {
+        out.push({ title: lines[i + 1].slice(0, 120), employer: hd.employer.slice(0, 120), end: hd.present ? "present" : "" }); i++;
+      } else out.push({ title: lines[i].slice(0, 120), employer: "", end: "" });
+    }
+    return out;
+  };
   stages.joblist = function (area) {
     var rec = App.rec, hasResume = !!rec.resume_text;
     var pre = "";
     if (hasResume) {
-      pre = rec.resume_text.split(/\n/).filter(function (l) { return /\b(19|20)\d\d\b/.test(l) && l.length < 160; })
-        .map(function (l) { return l.trim(); }).join("\n");
+      var rl = rec.resume_text.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean), keep = [];
+      rl.forEach(function (l, i) {
+        if (resumeHeader(l) && l.length < 160) { keep.push(l); if (rl[i + 1] && rl[i + 1].length < 160 && !resumeHeader(rl[i + 1])) keep.push(rl[i + 1]); }
+        else if (/\b(19|20)\d\d\b/.test(l) && l.length < 160 && keep.indexOf(l) < 0) keep.push(l);
+      });
+      pre = keep.join("\n");
     }
     askOnce("joblist", hasResume ? "From the resume I see the lines below. Is that right? Edit the list so each line is one job." : "What is the first job you want to tell me about?");
     if (hasResume) {
       var ta = h("textarea", { id: "jl", style: "min-height:120px" }, pre);
       ta.value = pre; Draft.bind(ta, "joblist");
-      area.appendChild(h("label", { for: "jl", text: "Jobs, one per line (title, employer, dates)" }));
+      area.appendChild(h("label", { for: "jl", text: "Jobs, one per line (title, employer, dates). A company line with a length of time, such as COMPANY 1 YEAR - PRESENT, followed by a title line is joined into one job." }));
       area.appendChild(ta);
       area.appendChild(h("div", { class: "row" },
         btn("Yes, that is right", "", function () {
           var lines = ta.value.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
           if (!lines.length) { ta.focus(); return; }
           Draft.clear("joblist");
-          lines.forEach(function (l) { App.apply(CM.record.addJob(App.rec, { title: l.slice(0, 120), employer: "", start: "", end: "", mode: App.iv.mode })); });
+          App.resumeJobsFromLines(lines).forEach(function (jb) { App.apply(CM.record.addJob(App.rec, { title: jb.title, employer: jb.employer, start: "", end: jb.end, mode: App.iv.mode })); });
           say("You", lines.join("; "));
           App.iv.lastAsked = null; setStage("morejobs");
         }),

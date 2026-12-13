@@ -821,6 +821,33 @@
     r.jobs = r.jobs.filter(function (x) { return x.id !== jobId; });
     return { ok: true, record: r };
   };
+  /* What deleting a job would take with it: evidence lines from that job, skills left with no evidence, and saved LinkedIn drafts. */
+  rec.deleteJobImpact = function (record, jobId) {
+    var evidence = 0, gone = [], hit = [];
+    ((record && record.skills) || []).forEach(function (sk) {
+      var mine = (sk.evidence || []).filter(function (e) { return e.job_id === jobId; }).length;
+      if (!mine) return;
+      evidence += mine; hit.push(sk.name);
+      if ((sk.evidence || []).length === mine) gone.push(sk.name);
+    });
+    var drafts = ((record && record.linkedin_drafts) || []).filter(function (d) { return d.job_id === jobId; }).length;
+    return { evidence: evidence, skills: hit, removedSkills: gone, drafts: drafts };
+  };
+  /* Delete any job, confirmed or not. Evidence taken from it goes too; a skill with no evidence left leaves the map;
+     a skill with other evidence stays and its level is capped to what that evidence allows. */
+  rec.deleteJob = function (record, jobId) {
+    var r = clone(record), j = findJob(r, jobId);
+    if (!j) return fail('That job is not in this record.');
+    var title = j.title || 'Untitled';
+    r.jobs = r.jobs.filter(function (x) { return x.id !== jobId; });
+    r.skills = (r.skills || []).map(function (sk) {
+      sk.evidence = (sk.evidence || []).filter(function (e) { return e.job_id !== jobId; });
+      return sk;
+    }).filter(function (sk) { return sk.evidence.length > 0 || !(record.skills || []).some(function (o) { return o.name === sk.name && (o.evidence || []).some(function (e) { return e.job_id === jobId; }); }); });
+    r.skills.forEach(function (sk) { if (sk.evidence.length) sk.level = Math.min(sk.level, maxLevelOf(sk)); });
+    if (Array.isArray(r.linkedin_drafts)) r.linkedin_drafts = r.linkedin_drafts.filter(function (d) { return d.job_id !== jobId; });
+    return { ok: true, record: rec.addActivity(r, 'Deleted job: ' + title) };
+  };
   rec.confirmJob = function (record, jobId) {
     var r = clone(record), j = findJob(r, jobId);
     if (!j) return fail('That job is not in this record.');

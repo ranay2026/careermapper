@@ -392,6 +392,21 @@ const data = built.data;
     assert(!np.some(x => /\\d/.test(x.text)), 'no target chosen: no numbers, floor not spoken');
   });
 
+  await t('Delete job: impact is reported, evidence and orphan skills go, record still validates; set-aside and remove rules', () => {
+    const raw = JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'priya-placeholder.json'), 'utf8'));
+    const rec = CM.record.validate(raw).record;
+    const job = rec.jobs[1];
+    const im = CM.record.deleteJobImpact(rec, job.id);
+    assert(im.evidence > 0 && im.skills.length > 0);
+    const d = CM.record.deleteJob(rec, job.id);
+    assert(d.ok && d.record.jobs.length === rec.jobs.length - 1);
+    d.record.skills.forEach(sk => { assert(sk.evidence.length > 0); sk.evidence.forEach(e => assert.notStrictEqual(e.job_id, job.id)); });
+    im.removedSkills.forEach(n => assert(!d.record.skills.some(sk => sk.name === n)));
+    assert(CM.record.validate(d.record).ok);
+    assert(!CM.record.deleteJob(rec, 'nope').ok);
+    assert(!CM.record.removeJob(rec, job.id).ok);
+    assert(!CM.record.setJobDeferred(rec, job.id, true).ok);
+  });
   await t('Paths relevance: null with no skills; IT-shown skills rank IT paths above HR; uses only confirmed evidence', () => {
     assert.strictEqual(CM.calc.relevance(CM.record.empty ? CM.record.empty() : { skills: [] }, data), null);
     const raw = JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'jordan-sample.json'), 'utf8'));

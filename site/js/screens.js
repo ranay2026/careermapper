@@ -45,6 +45,20 @@
       acts.length ? h("ul", { style: "margin:0;padding-left:18px" }, acts.map(function (a) { return h("li", {}, h("span", { class: "muted small", text: a.date + " " }), a.action); })) : h("p", { text: "Nothing yet." })));
   };
 
+  function deleteJobAsk(j) {
+    var im = CM.record.deleteJobImpact(A.rec, j.id), body = h("div", {});
+    body.appendChild(h("p", { text: "Delete " + (j.title || "this job") + (j.employer ? " at " + j.employer : "") + " from your record? This cannot be undone. Download your record first if you want a copy." }));
+    if (im.evidence || im.drafts) {
+      var parts = [];
+      if (im.evidence) parts.push(im.evidence + " skill example" + (im.evidence === 1 ? "" : "s") + " taken from this job (" + im.skills.join(", ") + ")");
+      if (im.drafts) parts.push(im.drafts + " saved LinkedIn draft" + (im.drafts === 1 ? "" : "s"));
+      body.appendChild(h("p", { style: "font-weight:600", text: "This also removes: " + parts.join(" and ") + "." }));
+      if (im.removedSkills.length) body.appendChild(h("p", { text: "These skills have no other example, so they leave your Skills Map: " + im.removedSkills.join(", ") + "." }));
+      else if (im.evidence) body.appendChild(h("p", { text: "Every one of those skills has another example, so they stay on your map." }));
+    } else body.appendChild(h("p", { class: "muted", text: "No skills are tied to this job." }));
+    A.dialog("Delete this job?", body, [{ label: "Delete job", fn: function () { if (A.apply(CM.record.deleteJob(A.rec, j.id))) { A.toast("Job deleted."); A.render(); } } }, { label: "Keep it", cls: "quiet" }]);
+  }
+
   function jobCard(j) {
     var rec = A.rec, card = h("div", { class: "card" });
     var tt = thinText(j.title);
@@ -53,7 +67,8 @@
         h("div", { class: "muted small", text: (j.employer || "Not provided") + " · " + jobDates(j) + " · " + (j.mode === "quick" ? "Pass 1: the basics" : "All passes") })),
       h("div", { class: "row" }, j.deferred ? btn("Do this job", "", function () { A.doJobNow(j.id); }) : null, j.mode === "quick" && j.confirmed ? btn("Come back to add more", "ghost sm", function () { A.comeBack(j.id); }) : null, btn("Add more", "ghost sm", function () { S.openAddMore = S.openAddMore === j.id ? null : j.id; A.render(); }),
         btn("Suggest skills", "ghost sm", function () { S.openSkills = S.openSkills === j.id ? null : j.id; A.render(); }),
-        btn("Edit", "quiet sm", function () { editJob(j); }))));
+        btn("Edit", "quiet sm", function () { editJob(j); }),
+        btn("Delete", "quiet sm", function () { deleteJobAsk(j); }))));
     var any = false;
     function item(kind, text) {
       var t = thinText(text); if (!t.text) return; any = true;
