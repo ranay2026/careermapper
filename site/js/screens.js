@@ -251,11 +251,11 @@
     });
     /* Suggested satellites: only around the selected bubble, dashed, never counted. Numbers match the panel list. */
     if (sel && byName[sel]) {
-      var sb = byName[sel], sugg = CM.calc.suggestionsFor(A.rec, A.data, sel).filter(function (x) { return x.status !== "dropped"; });
+      var sb = byName[sel], sugg = CM.calc.suggestionsFor(A.rec, A.data, sel).filter(function (x) { return x.status === "new"; });
       sugg.forEach(function (x, i) {
-        var ang = (-Math.PI / 2) + (i - (sugg.length - 1) / 2) * 0.95 + (sb.cy < 120 ? Math.PI : 0);
+        var ang = (sb.cy < 120 ? (sb.cx < W / 2 ? -0.55 : Math.PI + 0.55) : -Math.PI / 2) + (i - (sugg.length - 1) / 2) * 0.8; /* near the top edge, fan sideways so they miss the label under the bubble */
         var d = sb.r + 34, sx = Math.max(16, Math.min(W - 16, sb.cx + d * Math.cos(ang))), sy = Math.max(16, Math.min(H - 16, sb.cy + d * Math.sin(ang)));
-        var tc = x.status === "to confirm";
+        var tc = false;
         svg.appendChild(s("line", { x1: sb.cx, y1: sb.cy, x2: sx, y2: sy, stroke: "#c28a00", "stroke-width": 1.5, "stroke-dasharray": "3 3" }));
         var t = s("text", { x: sx, y: sy + 4, "text-anchor": "middle", "font-size": 12, fill: "#6b4c00", "font-weight": 700 }); t.textContent = String(i + 1);
         var tt = s("title", {}); tt.textContent = "Suggested, not yet yours: " + x.task;
@@ -303,50 +303,42 @@
     return h("div", { class: "scroll" }, t);
   }
 
-  /* Suggested related tasks. Source named on screen. Add = "to confirm" only; nothing reaches the map, evidence or Paths counts. */
+  /* Suggested related tasks. Source named on screen. Saying where you did it confirms it: one Self-reported line is added to the skill. */
+  var sugOpen = {};
   function suggestionSection(p, name) {
     var list = CM.calc.suggestionsFor(A.rec, A.data, name);
     var box = h("div", { class: "card", style: "border-style:dashed;border-color:#c28a00;margin-top:12px" });
     box.appendChild(h("h3", { style: "margin-top:0", text: "Suggested, not yet yours" }));
     if (!list.length) { box.appendChild(h("p", { class: "small muted", text: "No suggestions: this skill is not a top-3 BLS skill for any of the 15 occupations." })); p.appendChild(box); return; }
-    box.appendChild(h("p", { class: "small muted", text: "Tasks from O*NET for occupations where this is a top-3 BLS skill. They may or may not be true for you. Nothing here is on your map or counted until you confirm it." }));
+    box.appendChild(h("p", { class: "small muted", text: "Tasks from O*NET for occupations where this is a top-3 BLS skill. They may or may not be true for you. Nothing here is on your map until you say where you did it. Then it is added as Self-reported, which is the lowest evidence level." }));
     list.forEach(function (x, i) {
-      var row = h("div", { class: "quote" + (x.status === "dropped" ? " rej" : "") });
+      var key = name + "|" + x.task_id, row = h("div", { class: "quote" + (x.status === "dropped" ? " rej" : "") });
       row.appendChild(h("div", {}, tag(String(i + 1)), " Did you ever do this? ", h("span", { class: "qt", text: x.task }),
         h("div", { class: "small muted", text: "Seen in: " + x.occupation })));
       var act = h("div", { class: "row", style: "margin-top:6px" });
-      function setS(status, where) { if (A.apply(CM.record.setSuggestion(A.rec, name, x.task_id, status, where))) A.render(); }
-      if (x.status === "new") {
-        act.appendChild(btn("Yes, add to confirm", "sm", function () { setS("to confirm", null); }));
-        act.appendChild(btn("No, drop it", "quiet sm", function () { setS("dropped", null); }));
-      } else if (x.status === "dropped") {
+      function setS(status, where, okMsg) { if (A.apply(CM.record.setSuggestion(A.rec, name, x.task_id, status, where, x.task))) { delete sugOpen[key]; if (okMsg) A.toast(okMsg); A.render(); } }
+      if (x.status === "dropped") {
         act.appendChild(tag("Dropped")); act.appendChild(btn("Undo", "quiet sm", function () { setS("new", null); }));
+      } else if (x.status === "confirmed") {
+        var jobs = (A.rec.jobs || []), j = jobs.filter(function (q) { return q.id === x.where.job_id; })[0];
+        act.appendChild(tag("Added as Self-reported", "shown"));
+        act.appendChild(h("span", { class: "small", text: "Where: " + x.where.kind + (j ? " (" + (j.title || "job") + (j.employer ? ", " + j.employer : "") + ")" : "") + (x.where.note ? ", " + x.where.note : "") }));
+        act.appendChild(btn("Remove", "quiet sm", function () { setS("new", null, "Removed from your record."); }));
+      } else if (!sugOpen[key]) {
+        act.appendChild(btn("Yes, I did this", "sm", function () { sugOpen[key] = true; A.render(); }));
+        act.appendChild(btn("No, drop it", "quiet sm", function () { setS("dropped", null); }));
       } else {
-        act.appendChild(tag("To confirm", "thin"));
-        if (x.where) {
-          var jobs = (A.rec.jobs || []), j = jobs.filter(function (q) { return q.id === x.where.job_id; })[0];
-          act.appendChild(h("span", { class: "small", text: "Where: " + x.where.kind + (j ? " (" + (j.title || "job") + (j.employer ? ", " + j.employer : "") + ")" : "") + (x.where.note ? ", " + x.where.note : "") }));
-        }
-        act.appendChild(btn("Remove", "quiet sm", function () { setS("new", null); }));
-        if (x.where) {
-          act.appendChild(btn("Change where", "quiet sm", function () { setS("to confirm", null); }));
-          row.appendChild(act);
-          row.appendChild(h("p", { class: "small", style: "margin:6px 0 0", text: "Saved. It stays To confirm: it is not on your map and is not counted." }));
-          box.appendChild(row); return;
-        }
-        var fu = h("div", { style: "margin-top:8px" });
-        fu.appendChild(h("label", { class: "small", text: "Where did you do this?" }));
+        row.appendChild(h("label", { class: "small", style: "display:block;margin-top:8px", text: "Where did you do this?" }));
         var kind = h("select", { "aria-label": "Where did you do this?" }, [h("option", { value: "", text: "Choose one" }), h("option", { value: "job", text: "In a job" }), h("option", { value: "school project", text: "In a school project" }), h("option", { value: "personal project", text: "In a personal project" })]);
         var jobSel = h("select", { "aria-label": "Which job?", hidden: true }, (A.rec.jobs || []).map(function (q) { return h("option", { value: q.id, text: (q.title || "Job") + (q.employer ? ", " + q.employer : "") }); }));
         var noteIn = h("input", { type: "text", placeholder: "Optional: a few words on what it was", "aria-label": "A few words on what it was", maxlength: "300" });
         kind.addEventListener("change", function () { jobSel.hidden = !(kind.value === "job" && jobSel.options.length); });
-        fu.appendChild(h("div", { class: "row" }, kind, jobSel, noteIn, btn("Save", "sm", function () {
+        row.appendChild(h("div", { class: "row" }, kind, jobSel, noteIn));
+        act.appendChild(btn("Save and add", "sm", function () {
           if (!kind.value) { A.toast("Choose where you did it first."); return; }
-          setS("to confirm", { kind: kind.value, job_id: kind.value === "job" && jobSel.value ? jobSel.value : "", note: noteIn.value.trim() });
-          A.toast("Saved. This stays To confirm; it is not on your map yet.");
-        })));
-        row.appendChild(act); row.appendChild(fu);
-        box.appendChild(row); return;
+          setS("confirmed", { kind: kind.value, job_id: kind.value === "job" && jobSel.value ? jobSel.value : "", note: noteIn.value.trim() }, "Added to your map as Self-reported.");
+        }));
+        act.appendChild(btn("Cancel", "quiet sm", function () { delete sugOpen[key]; A.render(); }));
       }
       row.appendChild(act); box.appendChild(row);
     });

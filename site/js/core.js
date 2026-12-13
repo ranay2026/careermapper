@@ -344,7 +344,13 @@
     var saved = (record && record.suggestions) || [];
     out.forEach(function (x) {
       var m = saved.filter(function (y) { return y.skill === x.skill && y.task_id === x.task_id; })[0];
-      if (m) { x.status = m.status; x.where = m.where || null; }
+      if (!m) return;
+      if (m.status === 'confirmed') {
+        var sk = ((record && record.skills) || []).filter(function (q) { return q.name === x.skill; })[0];
+        var live = sk && calc.activeEvidence(sk).some(function (e) { return e.task_id === x.task_id; });
+        if (!live) return; // the user rejected that evidence: back to a plain suggestion
+      }
+      x.status = m.status; x.where = m.where || null;
     });
     return out;
   };
@@ -503,7 +509,7 @@
     var ev = (Array.isArray(s.evidence) ? s.evidence.slice(0, 200) : []).filter(function (e) {
       return e && typeof e === 'object' && SOURCES.indexOf(e.source) >= 0 && str(e.quote).trim() !== '';
     }).map(function (e) {
-      return { example_id: str(e.example_id, 40), job_id: str(e.job_id, 40), source: e.source, quote: str(e.quote, 3000), rejected: e.rejected === true };
+      return { example_id: str(e.example_id, 40), job_id: str(e.job_id, 40), source: e.source, quote: str(e.quote, 3000), rejected: e.rejected === true, task_id: str(e.task_id, 20) };
     });
     if (!ev.length) return null; // a skill with no entry is not saved
     var lvl = util.toNum(s.level);
@@ -555,7 +561,7 @@
           user_response: ['yes', 'no', 'none'].indexOf(x.user_response) >= 0 ? x.user_response : 'none', chosen: chosen };
       }),
       suggestions: (Array.isArray(obj.suggestions) ? obj.suggestions.slice(0, 300) : []).filter(function (x) {
-        return x && isStr(x.skill) && isStr(x.task_id) && ['to confirm', 'dropped'].indexOf(x.status) >= 0;
+        return x && isStr(x.skill) && isStr(x.task_id) && ['confirmed', 'dropped'].indexOf(x.status) >= 0;
       }).map(function (x) {
         var w = x.where && typeof x.where === 'object' ? x.where : null;
         return { skill: x.skill.slice(0, 100), task_id: x.task_id.slice(0, 20), status: x.status,
@@ -575,11 +581,29 @@
     return { ok: true, record: out, error: '' };
   };
 
-  /* status: 'to confirm', 'dropped' or 'new' (removes the entry). where: {kind, job_id, note} or null. Never touches skills or evidence. */
-  rec.setSuggestion = function (record, skill, taskId, status, where) {
-    var r = JSON.parse(JSON.stringify(record));
-    r.suggestions = (r.suggestions || []).filter(function (x) { return !(x.skill === skill && x.task_id === String(taskId)); });
-    if (status !== 'new') r.suggestions.push({ skill: skill, task_id: String(taskId), status: status, where: where || null });
+  /* status: 'confirmed', 'dropped' or 'new' (removes the entry and any evidence it added).
+     'confirmed' needs where {kind, job_id, note}: saving where the user did it IS the confirmation, and adds one Self-reported
+     evidence line (level 1) to that skill, marked with the suggestion's task_id. It never creates a skill and never sets level 2 or 3. */
+  rec.setSuggestion = function (record, skill, taskId, status, where, taskText) {
+    var r = JSON.parse(JSON.stringify(record)), tid = String(taskId);
+    var sk = (r.skills || []).filter(function (x) { return x.name === skill; })[0];
+    r.suggestions = (r.suggestions || []).filter(function (x) { return !(x.skill === skill && x.task_id === tid); });
+    if (sk) sk.evidence = (sk.evidence || []).filter(function (e) { return e.task_id !== tid; });
+    if (status === 'confirmed') {
+      var kinds = { 'job': 'in a job', 'school project': 'in a school project', 'personal project': 'in a personal project' };
+      if (!sk) return fail('That skill is not on your map.');
+      if (!where || !kinds[where.kind]) return fail('Choose where you did it first.');
+      if (!str(taskText).trim()) return fail('That suggestion has no text.');
+      var job = where.kind === 'job' ? (r.jobs || []).filter(function (j) { return j.id === where.job_id; })[0] : null;
+      var label = kinds[where.kind] + (job ? ' (' + (job.title || 'job') + (job.employer ? ', ' + job.employer : '') + ')' : '');
+      var note = str(where.note, 300).trim();
+      sk.evidence.push({ example_id: '', job_id: job ? job.id : '', source: 'self', rejected: false, task_id: tid,
+        quote: 'Confirmed from a suggested task, ' + label + ': ' + str(taskText, 2000) + (note ? ' Note: ' + note : '') });
+      r.suggestions.push({ skill: skill, task_id: tid, status: 'confirmed', where: { kind: where.kind, job_id: job ? job.id : '', note: note } });
+    } else if (status === 'dropped') {
+      r.suggestions.push({ skill: skill, task_id: tid, status: 'dropped', where: null });
+    }
+    if (sk) sk.level = sk.confirmed ? Math.max(sk.level || 0, status === 'confirmed' ? 1 : 0) : calc.suggestLevel(sk, r);
     var v = rec.validate(r);
     return v.ok ? { ok: true, record: v.record, error: '' } : { ok: false, record: null, error: v.error };
   };

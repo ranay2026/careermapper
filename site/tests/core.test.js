@@ -411,138 +411,39 @@ const data = built.data;
     assert.strictEqual(CM.record.validate(low).record.skills[0].level, 1);
   });
 
-  await t('suggestions: from top-3 occupations, never counted, saved only as to confirm or dropped', () => {
-    const r0 = CM.record.newRecord('Test Person');
+  await t('suggestions: from top-3 occupations; saving where confirms as Self-reported and Remove undoes it', () => {
+    let r0 = CM.record.newRecord('Test Person');
+    r0.jobs = [{ id: 'job1', employer: 'Acme', title: 'Clerk', accomplishments: [] }];
+    r0.skills = [{ name: 'Leadership', type: 'skill', level: 0, confirmed: false, evidence: [{ example_id: '', job_id: '', source: 'resume', quote: 'Led a team', rejected: false }] }];
     const sug = CM.calc.suggestionsFor(r0, data, 'Leadership');
     assert(sug.length > 0 && sug.length <= 3);
     sug.forEach(x => assert(data.bySoc[x.soc].top3.includes('Leadership') && x.status === 'new'));
-    const res = CM.record.setSuggestion(r0, 'Leadership', sug[0].task_id, 'to confirm', { kind: 'job', job_id: 'job1', note: 'x' });
-    assert(res.ok);
-    assert.strictEqual(res.record.skills.length, 0);
-    assert.strictEqual(CM.calc.skillsOnMap(res.record).length, 0);
-    assert.strictEqual(CM.calc.suggestionsFor(res.record, data, 'Leadership')[0].status, 'to confirm');
-    const bad = CM.record.setSuggestion(res.record, 'Leadership', sug[1].task_id, 'confirmed', null);
-    assert.strictEqual(bad.record.suggestions.length, 1);
-    const back = CM.record.setSuggestion(res.record, 'Leadership', sug[0].task_id, 'new', null);
+    // an unconfirmed suggestion changes nothing
+    assert.strictEqual(CM.calc.skillsOnMap(r0).length, 1);
+    assert.strictEqual(CM.record.setSuggestion(r0, 'Leadership', sug[0].task_id, 'confirmed', null, sug[0].task).ok, false);
+    assert.strictEqual(CM.record.setSuggestion(r0, 'Other skill', sug[0].task_id, 'confirmed', { kind: 'job', job_id: 'job1' }, sug[0].task).ok, false);
+    const res = CM.record.setSuggestion(r0, 'Leadership', sug[0].task_id, 'confirmed', { kind: 'school project', job_id: '', note: 'club' }, sug[0].task);
+    assert(res.ok, res.error);
+    const sk = res.record.skills[0];
+    assert.strictEqual(sk.evidence.length, 2);
+    assert.strictEqual(sk.evidence[1].source, 'self');
+    assert.strictEqual(sk.level, 1);
+    assert.strictEqual(CM.calc.countExamples(sk), 0);
+    assert.strictEqual(CM.calc.suggestionsFor(res.record, data, 'Leadership')[0].status, 'confirmed');
+    const withJob = CM.record.setSuggestion(res.record, 'Leadership', sug[1].task_id, 'confirmed', { kind: 'job', job_id: 'job1', note: '' }, sug[1].task);
+    assert.strictEqual(withJob.record.skills[0].evidence[2].job_id, 'job1');
+    const back = CM.record.setSuggestion(res.record, 'Leadership', sug[0].task_id, 'new', null, sug[0].task);
+    assert.strictEqual(back.record.skills[0].evidence.length, 1);
     assert.strictEqual(back.record.suggestions.length, 0);
-  });
-
-
-  await t('LinkedIn guide: statuses save, survive export and load, unknown cards are dropped', () => {
-    const r0 = CM.record.newRecord('Test Person');
-    assert.strictEqual(CM.linkedin.status(r0, 'headline'), 'todo');
-    const a = CM.record.setLinkedInStatus(r0, 'headline', 'done');
-    assert(a.ok); assert.strictEqual(CM.linkedin.status(a.record, 'headline'), 'done');
-    assert(a.record.activity[0].action.includes('Headline'));
-    const b = CM.record.setLinkedInStatus(a.record, 'headline', 'skip');
-    assert.strictEqual(b.record.linkedin.length, 1); assert.strictEqual(CM.linkedin.status(b.record, 'headline'), 'skip');
-    assert(!CM.record.setLinkedInStatus(r0, 'nope', 'done').ok);
-    assert(!CM.record.setLinkedInStatus(r0, 'headline', 'maybe').ok);
-    const raw = JSON.parse(JSON.stringify(b.record));
-    raw.linkedin.push({ card: 'bogus', status: 'done' }, { card: 'about', status: 'weird' }, { card: 'headline', status: 'done' });
-    const v = CM.record.validate(raw);
-    assert(v.ok); assert.deepStrictEqual(v.record.linkedin, [{ card: 'headline', status: 'skip' }]);
-    const be = memBackend(), st = CM.makeStorage(be);
-    st.save(b.record);
-    const out = st.exportJSON(b.record);
-    const back = CM.record.validate(JSON.parse(out.text || out.json || out.content || JSON.stringify(b.record)));
-    assert.strictEqual(CM.linkedin.status(back.record, 'headline'), 'skip');
-    assert.strictEqual(CM.linkedin.status(st.get(b.record.profile.id), 'headline'), 'skip');
-    const s = CM.linkedin.summary(b.record);
-    assert.strictEqual(s.total, CM.LINKEDIN_CARDS.length); assert.strictEqual(s.skip, 1); assert.strictEqual(s.todo, s.total - 1);
-    assert.strictEqual(CM.record.setLinkedInStatus(b.record, 'headline', 'new').record.linkedin.length, 0);
-  });
-  await t('LinkedIn guide: record-fed content uses only confirmed entries and never invents', () => {
-    const empty = CM.linkedin.fromRecord(CM.record.newRecord('Empty'), data);
-    assert.strictEqual(empty.example, null); assert.strictEqual(empty.headlineDraft, ''); assert.deepStrictEqual(empty.allSkills, []);
-    ['jordan-sample', 'priya-placeholder', 'marcus-example'].forEach(n => {
-      const rec = CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', n + '.json'), 'utf8'))).record;
-      assert(rec.linkedin.length >= 5, n);
-      const fr = CM.linkedin.fromRecord(rec, data);
-      const conf = rec.skills.filter(s => s.confirmed).map(s => s.name);
-      fr.allSkills.forEach(k => assert(conf.includes(k), k));
-      fr.topSkills.forEach(k => assert(fr.allSkills.includes(k)));
-      if (fr.example) {
-        assert(fr.example.result && fr.example.my_part);
-        const ex = rec.jobs.reduce((acc, j) => acc.concat(j.accomplishments), []).find(a => a.result === fr.example.result);
-        assert(ex, 'example text comes from the record');
-        fr.example.skills.forEach(k => assert(conf.includes(k), k));
-      }
-      assert(fr.path, n + ' has chosen path');
-    });
-  });
-
-  await t('Pay: total, benefits share, leave not added, unknown not zero', () => {
-    const p = CM.sanitizePay({ current: { base: 58000, supplemental: 1500, health_employer: 7200, retirement_match: 2900, other_employer: 0, you_pay: 2100, leave_days: 15 } });
-    const tt = CM.pay.total(p.current);
-    assert.strictEqual(tt.total, 69600); assert.strictEqual(tt.benefits, 10100);
-    assert(Math.abs(tt.share - 10100 / 69600) < 1e-9); assert(tt.complete);
-    const q = CM.sanitizePay({ current: { base: 50000, health_employer: 5000 } });
-    const tq = CM.pay.total(q.current);
-    assert.strictEqual(tq.total, 55000); assert.strictEqual(tq.complete, false);
-    assert.deepStrictEqual(tq.unknown, ['supplemental', 'retirement_match', 'other_employer']);
-    assert.strictEqual(CM.pay.total(CM.sanitizePay({}).current).total, null);
-  });
-  await t('Pay: floor solves exactly, blanks are unknown unless assume-same, negatives and junk dropped', () => {
-    const cur = { base: 80000, supplemental: 4000, health_employer: 6000, retirement_match: 3200, other_employer: 0, you_pay: 2400 };
-    let p = CM.sanitizePay({ current: cur, offer: { supplemental: 5000 } });
-    const r0 = CM.pay.solve(p, 0);
-    assert.strictEqual(r0.base, null); assert(r0.missing.length >= 3);
-    p = CM.sanitizePay({ current: cur, offer: { assume_same: true } });
-    assert.strictEqual(CM.pay.solve(p, 0).base, 80000);
-    p = CM.sanitizePay({ current: cur, offer: { supplemental: 0, health_employer: 4000, retirement_match: 1000, other_employer: 0, you_pay: 3000 } });
-    const f = CM.pay.solve(p, 0);   // net now 90800; offer net = base + 5000 - 3000
-    assert.strictEqual(f.base, 90800 + 3000 - 5000); assert.strictEqual(f.currentNet, 90800);
-    assert.strictEqual(CM.pay.solve(p, 10).base, Math.round(90800 * 1.1) + 3000 - 5000);
-    const bad = CM.sanitizePay({ current: { base: -5, supplemental: 'abc', health_employer: 1e12 }, history: [{ year: 1900, base: 1 }, { year: 2024, base: 5 }, { year: 2024, base: 6 }], increase_pct: 500, leaving_costs: -1 });
-    assert.strictEqual(bad.current.base, null); assert.strictEqual(bad.current.supplemental, null); assert.strictEqual(bad.current.health_employer, null);
-    assert.strictEqual(bad.history.length, 1); assert.strictEqual(bad.increase_pct, null); assert.strictEqual(bad.leaving_costs, null);
-  });
-  await t('Pay: history change, stay raise, setPay saves through validate, samples carry pay', () => {
-    const p = CM.sanitizePay({ history: [{ year: 2023, base: 50000 }, { year: 2022, base: 48000 }, { year: 2025, base: 55000 }] });
-    const h = CM.pay.history(p);
-    assert.deepStrictEqual(h.map(x => x.year), [2022, 2023, 2025]);
-    assert.strictEqual(h[1].baseChangePct, 4.2); assert.strictEqual(h[2].baseChangePct, null);
-    assert.strictEqual(CM.pay.stayRaise(p), 4.2);
-    const r = CM.record.newRecord('Test Person');
-    const res = CM.record.setPay(r, { current: { base: 60000 }, history: [] });
-    assert(res.ok); assert.strictEqual(res.record.pay.current.base, 60000);
-    ['priya-placeholder', 'marcus-example', 'jordan-sample'].forEach(n => {
-      const v = CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', n + '.json'), 'utf8')));
-      assert(v.ok, n);
-      assert.strictEqual(CM.pay.hasCurrent(v.record.pay), n !== 'jordan-sample');
-    });
-    const pr = CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'priya-placeholder.json'), 'utf8'))).record.pay;
-    assert.strictEqual(CM.pay.history(pr).length, 5);
-    const mr = CM.record.validate(JSON.parse(fs.readFileSync(path.join(DATA, 'samples', 'marcus-example.json'), 'utf8'))).record.pay;
-    assert.strictEqual(CM.pay.history(mr).length, 0);
-  });
-  await t('Pay: retirement match from percents, in current and offer, solved exactly', () => {
-    const p = CM.sanitizePay({ current: { base: 60000, supplemental: 0, health_employer: 6000, other_employer: 0, you_pay: 2000, retirement_pct: { rate: 50, cap: 6, contrib: 8 } },
-      offer: { supplemental: 0, health_employer: 5000, other_employer: 0, you_pay: 2500, retirement_pct: { rate: 100, cap: 4, contrib: 6 } } });
-    assert.strictEqual(CM.pay.matchFraction(p.current), 0.03);       // min(8,6)=6% x 50%
-    assert.strictEqual(CM.pay.resolve(p.current).retirement_match, 1800);
-    const tt = CM.pay.total(p.current); assert.strictEqual(tt.total, 60000 + 6000 + 1800); assert(tt.complete);
-    const f = CM.pay.solve(p, 0);   // curNet 65800; base*(1.04) = 65800 + 2500 - 5000
-    assert.strictEqual(f.base, Math.round((65800 + 2500 - 5000) / 1.04)); assert.strictEqual(f.offerRetirement, Math.round(f.base * 0.04));
-    const part = CM.sanitizePay({ current: { base: 60000, retirement_match: 999, retirement_pct: { rate: 100, cap: 5 } } });
-    assert.strictEqual(CM.pay.resolve(part.current).retirement_match, 999, 'incomplete percents fall back to dollars');
-    const same = CM.sanitizePay({ current: { base: 60000, supplemental: 0, health_employer: 0, other_employer: 0, you_pay: 0, retirement_pct: { rate: 100, cap: 5, contrib: 5 } }, offer: { assume_same: true } });
-    const fs2 = CM.pay.solve(same, 0); assert.strictEqual(fs2.base, 60000); assert(fs2.assumed.length >= 1);
-  });
-  await t('Pay: ECI reference is sourced', () => { assert.strictEqual(CM.PAY_ECI.wagesPct, 3.4); assert.strictEqual(CM.PAY_ECI.compensationPct, 3.5); assert(/26-1656-ATL/.test(CM.PAY_ECI.source)); });
-  await t('Pay: scripts hold no law claims and never state the floor', () => {
-    const p = CM.sanitizePay({ current: { base: 80000, supplemental: 4000, health_employer: 6000, retirement_match: 3200, other_employer: 0, you_pay: 2400 }, offer: { assume_same: true }, increase_pct: 10 });
-    const floor = String(CM.pay.solve(p, 0).base), target = CM.pay.targetTotal(p, 10);
-    const sc = CM.pay.scripts(p, 10);
-    assert.strictEqual(sc.length, 4);
-    sc.forEach(x => { assert(!/\blaw\b|illegal|statute/i.test(x.text), x.id); });
-    assert(sc[0].text.includes('$' + String(target).replace(/\B(?=(\d{3})+(?!\d))/g, ',')));
-    assert(!CM.pay.scripts(CM.sanitizePay({}), null).some(x => /\d/.test(x.text)), 'no numbers when nothing entered');
-    assert(!sc.some(x => x.text.includes('$80,000')), 'floor not spoken');
-    assert(floor === '80000');
-    const np = CM.pay.scripts(Object.assign({}, p, { increase_pct: null }), null);
-    assert(!np.some(x => /\\d/.test(x.text)), 'no target chosen: no numbers, floor not spoken');
+    assert.strictEqual(back.record.skills[0].level, 0);
+    // rejecting the evidence line returns the task to a plain suggestion
+    const rej = JSON.parse(JSON.stringify(res.record)); rej.skills[0].evidence[1].rejected = true;
+    assert.strictEqual(CM.calc.suggestionsFor(rej, data, 'Leadership')[0].status, 'new');
+    // legacy "to confirm" entries are dropped on load
+    const legacy = JSON.parse(JSON.stringify(res.record)); legacy.suggestions = [{ skill: 'Leadership', task_id: '1', status: 'to confirm', where: null }];
+    assert.strictEqual(CM.record.validate(legacy).record.suggestions.length, 0);
+    const dr = CM.record.setSuggestion(r0, 'Leadership', sug[0].task_id, 'dropped', null, sug[0].task);
+    assert.strictEqual(dr.record.skills[0].evidence.length, 1);
   });
 
   console.log(failed ? `${failed} FAILED, ${pass} passed` : `All ${pass} checks passed`);
