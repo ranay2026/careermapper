@@ -619,7 +619,7 @@
       h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(100 * sum.done / sum.total)), "aria-valuetext": sum.done + " of " + sum.total + " done" }, h("div", { style: "width:" + Math.round(100 * sum.done / sum.total) + "%" })),
       h("p", { style: "margin:4px 0 0" }, h("strong", { text: sum.done + " of " + sum.total + " done" }), ", " + sum.todo + " to do, " + sum.skip + " skipped. Your marks save with your record, so they come back when you download and load the file."),
       h("p", { class: "small muted", style: "margin:6px 0 0", text: fr.path ? "Your chosen path: " + fr.path + "." : "You have not chosen a path yet. Cards use the words 'your path' until you do (see Paths)." })));
-    app.appendChild(note("This guide does not connect to LinkedIn, read your profile or send anything out. Cards only draw on what you confirmed in your own record, and never add skills or experience you did not give. LinkedIn changes its menus often, so names here may differ a little from what you see."));
+    app.appendChild(note("This guide does not connect to LinkedIn or read your profile. Nothing leaves your browser unless you press an AI button (the PDF check or Reword). Cards only draw on what you confirmed in your own record, and never add skills or experience you did not give. LinkedIn changes its menus often, so names here may differ a little from what you see."));
     CM.LINKEDIN_LEVELS.forEach(function (lv) {
       app.appendChild(h("h2", { style: "margin-top:20px", text: lv.title + " (" + sum.levels[lv.id].done + " of " + sum.levels[lv.id].total + " done)" }));
       app.appendChild(h("p", { class: "sub", style: "margin-bottom:10px", text: lv.blurb }));

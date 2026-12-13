@@ -288,12 +288,12 @@
       loadFile(f, function (r) { if (!r.ok) toast(r.error); else openProfile(r.id || r.record.profile.id); });
     }));
     var demos = CM.storage.hasDemos();
-    more.appendChild(btn(demos ? "Reset demo profiles" : "Load demo profiles", "quiet", function () {
+    more.appendChild(btn(demos ? "Reset sample profiles" : "Load sample profiles", "quiet", function () {
       var run = function () {
         CM.storage.installDemos().then(function (r) { if (!r.ok) toast(r.error); render(); });
       };
       if (!demos) return run();
-      dialog("Reset demo profiles", h("p", { text: "Reset the demo profiles to how they started? Your own profiles are not touched." }),
+      dialog("Reset sample profiles", h("p", { text: "Reset the sample profiles to how they started? Your own profiles are not touched." }),
         [{ label: "Reset", fn: run }, { label: "Cancel", cls: "quiet" }]);
     }));
     card.appendChild(more);
@@ -711,7 +711,7 @@
     var full = btn("Full", App.iv.mode === "full" ? "" : "ghost", function () { App.iv.mode = "full"; render(); }, { "aria-pressed": String(App.iv.mode === "full") });
     var quick = btn("Quick", App.iv.mode === "quick" ? "" : "ghost", function () { App.iv.mode = "quick"; render(); }, { "aria-pressed": String(App.iv.mode === "quick") });
     area.appendChild(h("div", { class: "row" }, full, quick));
-    area.appendChild(h("p", { class: "small muted", text: "Full: four parts per job, about 10 minutes each (rough estimate), plus an optional \"go deeper\" part (about 5 more). Quick: the core questions only, about 7 minutes each, with no optional parts." }));
+    area.appendChild(h("p", { class: "small muted", text: "Full: four parts per job, about 10 minutes per job (rough estimate), plus an optional \"go deeper\" part (about 5 more). Quick: the core questions only, about 7 minutes per job, with no optional parts." }));
     var next = function () { App.iv.openingDone = true; App.iv.stage = "resume"; App.iv.lastAsked = null; render(); };
     answerBox(area, {
       draftKey: "opening",
@@ -946,6 +946,8 @@
 
     /* Gather the boxes, flag short answers once, then write to the record. Returns false if the user should look again. */
     function collect(silent) {
+      /* A real save replaces any pending autosave; a stale autosave after it would wipe the skipped marks. */
+      if (!silent) { clearTimeout(timer); timer = null; }
       var thinKeys = [], payBad = null;
       qs.forEach(function (q) {
         if (skipState[q.key] || q.kind) return;
@@ -1114,7 +1116,7 @@
       area.appendChild(btn("Continue", "", done));
       return;
     }
-    var t = h("table", {}, h("caption", { class: "sr", text: "Suggested skills from your words" }),
+    var t = h("table", { class: "sugtable" }, h("caption", { class: "sr", text: "Suggested skills from your words" }),
       h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Tick" }), h("th", { scope: "col", text: "Skill (BLS list)" }), h("th", { scope: "col", text: "Where it came from" }), h("th", { scope: "col", text: "Suggested level" }))));
     var body = h("tbody");
     rows.forEach(function (r, i) {
@@ -1246,7 +1248,11 @@
         ["BLS Employment Projections 2025-35 (Tables 1.2, 6.2, 6.5)", "Pay, growth, openings, top 3 skills, all-occupations " + (d.baseline === null ? CM.NA : d.baseline + "%"), "2025-35, released Aug 27, 2026", "Public domain, cite BLS."],
         ["BEA Regional Price Parities, all items, metro", "Price parity " + (rpp === null ? CM.NA : rpp) + " (" + (d.rppYear || "2025") + ", whole metro)", "Read through FRED series RPPALL33100 on Dec 12, 2026; to be confirmed against BEA's table.", "Public data, cite BEA."],
         ["Anthropic Economic Index", "AI use labels and task lists. Index data uses 2010 O*NET codes, linked to current codes with the O*NET 2010-to-2019 crosswalk.", "Release 2025-03-27 (tasks 2025-02-10)", "CC-BY. O*NET crosswalk: CC BY 4.0."],
-        ["Anthropic Economic Index", "Context only, global (Claude.ai)", "Release 2026-06-26 (April and May 2026)", "CC-BY."]
+        ["Anthropic Economic Index", "Context only, global (Claude.ai)", "Release 2026-06-26 (April and May 2026)", "CC-BY."],
+        ["BLS Occupational Employment and Wage Statistics (OEWS), metro areas", "South Florida median pay and the middle half (Miami-Fort Lauderdale-West Palm Beach)", "May 2025", "Public domain, cite BLS."],
+        ["Florida long-term occupational projections (floridajobs.org)", "Florida growth and openings. Statewide, not South Florida alone.", "2024-2034", "Public data, cite floridajobs.org."],
+        ["BLS AI exposure categories", "Relative AI exposure for each occupation (Very high to Low). Not a prediction.", "Matched to the 2025-35 projections", "Public domain, cite BLS."],
+        ["O*NET 31.0 Database (USDOL/ETA)", "Related occupations and core tasks, used for Paths and Skills Map suggestions", "Release 31.0", "CC BY 4.0."]
       ].map(function (r) { return h("tr", {}, r.map(function (c, i) { return h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null, text: c }); })); })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Data sources" }), h("div", { class: "scroll" }, tbl)));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "How the AI use labels were built" }),
@@ -1254,11 +1260,11 @@
       h("p", { text: "The labels use the same rules as before: fewer than 3 classified tasks is Not enough data; AI use seen on under 15% of tasks is Insulated (so far); an average automation share of 40% or more is Replace-leaning; everything else is Augment. They show how people used Claude, not a prediction about jobs." }),
       h("p", { text: "An asterisk (*) on a label in the Paths table means the crosswalk match had too little data for that occupation, so it keeps the label from our earlier match, which grouped tasks by code prefix. That earlier match can include tasks from closely related occupations." })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Not loaded in version 1" }),
-      h("ul", {}, ["Local South Florida wages", "State outlook", "Live job postings"].map(function (x) { return h("li", { text: x }); }))));
+      h("ul", {}, ["Live job postings"].map(function (x) { return h("li", { text: x }); }))));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Area" }),
       h("p", { text: "One area: South Florida (Miami-Fort Lauderdale-West Palm Beach, CBSA " + CM.METRO.cbsa + "). Fort Lauderdale alone has no BEA price parity, so the price parity covers the whole metro." })));
     app.appendChild(h("div", { class: "card" }, h("h2", { text: "Tools used" }),
-      h("p", { text: "Static HTML, CSS and JavaScript; browser storage. No account, no server." }),
+      h("p", { text: "Static HTML, CSS and JavaScript, with browser storage and no account. The AI buttons are the only part that uses a server: they send the text you chose to an AI service through a small function, and the app does not save it there." }),
       h("p", {}, h("a", { href: "https://github.com/ranay2026/careermapper", text: "Build team README" })),
       h("p", { class: "muted", text: "Sample profiles and the sample resume are made up." })));
     app.appendChild(note(CM.NOTES.BLS_EXPOSURE));
