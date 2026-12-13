@@ -139,7 +139,7 @@
     card.appendChild(matchBox("off-", o, "The next job's"));
     var chk = h("input", { type: "checkbox", id: "off-assume", checked: o.assume_same ? "checked" : null });
     if (!o.assume_same) chk.removeAttribute("checked");
-    card.appendChild(h("p", {}, h("label", { class: "inline", for: "off-assume" }, chk, "For any offer box I leave blank, assume it is the same as my current job (an assumption, labeled below).")));
+    card.appendChild(h("p", {}, h("label", { class: "inline", for: "off-assume" }, chk, "For any box above I leave blank, assume it is the same as my current job (an assumption, labeled below).")));
     card.appendChild(h("div", { class: "row" }, btn("Save and calculate", "", function () {
       var np = JSON.parse(JSON.stringify(p));
       np.offer = read("off-", CM.PAY_FIELDS.filter(function (f) { return f.key !== "base"; }).map(function (f) { return f.key; }).concat(["leave_days"]));
