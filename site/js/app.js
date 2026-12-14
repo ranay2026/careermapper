@@ -1457,7 +1457,9 @@
       ["Create a good LinkedIn profile", "LinkedIn's own checklist: photo, headline, summary and work details.", "https://www.linkedin.com/help/linkedin/answer/a554351"],
       ["Your LinkedIn profile", "How to edit and manage what your profile shows. Pairs with the LinkedIn tab here.", "https://www.linkedin.com/help/linkedin/answer/a564064"]]],
     ["Understand your total pay", [
-      ["Employer Costs for Employee Compensation (BLS)", "Shows how an average employer's cost splits between wages, paid leave, insurance, retirement and required benefits. A way to see why pay is more than salary.", "https://www.bls.gov/ecec/home.htm"]]]
+      ["Employer Costs for Employee Compensation (BLS)", "Shows how an average employer's cost splits between wages, paid leave, insurance, retirement and required benefits. A way to see why pay is more than salary.", "https://www.bls.gov/ecec/home.htm"],
+      ["Types of compensation (Payscale)", "Explains direct pay (wages, bonuses), indirect pay (benefits like health insurance) and non-financial rewards, and what sets each one. Written for HR, readable for anyone.", "https://www.payscale.com/compensation-trends/what-are-the-different-types-of-compensation"],
+      ["Salary research (Salary.com)", "Salary estimates by job, company pay and benefits comparisons, a cost-of-living calculator and career advice. A company site, so treat its numbers as one more point of comparison.", "https://www.salary.com/research"]]]
   ];
   function learn(app) {
     app.appendChild(h("h1", { text: "Resources" }));
