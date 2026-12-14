@@ -1452,7 +1452,8 @@
       ["My Next Move (O*NET)", "Search careers by keyword or browse by industry. Each career page lists tasks, skills and outlook. Free, from the U.S. Department of Labor.", "https://www.mynextmove.org/"],
       ["O*NET Interest Profiler", "Answer questions about the work you enjoy and get a list of careers that match your interests.", "https://onetinterestprofiler.org/"],
       ["CareerOneStop", "Career exploration, training, wage comparison by area, resume and interview help. Sponsored by the U.S. Department of Labor.", "https://www.careeronestop.org/"],
-      ["Occupational Outlook Handbook (BLS)", "What workers do, pay, education needed and job outlook for hundreds of occupations.", "https://www.bls.gov/ooh/"]]],
+      ["Occupational Outlook Handbook (BLS)", "What workers do, pay, education needed and job outlook for hundreds of occupations.", "https://www.bls.gov/ooh/"],
+      ["Career advice (Career.com)", "Articles on career development, getting started, resumes, interviews and job search. A job site, so read it as general tips.", "https://www.career.com/career-advice"]]],
     ["Your LinkedIn profile", [
       ["Create a good LinkedIn profile", "LinkedIn's own checklist: photo, headline, summary and work details.", "https://www.linkedin.com/help/linkedin/answer/a554351"],
       ["Your LinkedIn profile", "How to edit and manage what your profile shows. Pairs with the LinkedIn tab here.", "https://www.linkedin.com/help/linkedin/answer/a564064"]]],
