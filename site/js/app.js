@@ -1455,7 +1455,7 @@
       ["Occupational Outlook Handbook (BLS)", "What workers do, pay, education needed and job outlook for hundreds of occupations.", "https://www.bls.gov/ooh/"],
       ["Career advice (Career.com)", "Articles on career development, getting started, resumes, interviews and job search. A job site, so read it as general tips.", "https://www.career.com/career-advice"]]],
     ["AI and work", [
-      ["Anthropic Economic Index", "Research and data on how people use AI at work, across hundreds of occupations and every U.S. state, including which tasks people hand to AI and which they do together with it. The AI use labels in Paths draw on this data.", "https://www.anthropic.com/economic-index"]]],
+      ["Anthropic Economic Index", "Anthropic's data on how people use AI across the world, every U.S. state and hundreds of occupations, including whether people collaborate with Claude (augment) or delegate work to it (automate). The AI use labels in Paths draw on this data.", "https://www.anthropic.com/economic-index"]]],
     ["Your LinkedIn profile", [
       ["Create a good LinkedIn profile", "LinkedIn's own checklist: photo, headline, summary and work details.", "https://www.linkedin.com/help/linkedin/answer/a554351"],
       ["Your LinkedIn profile", "How to edit and manage what your profile shows. Pairs with the LinkedIn tab here.", "https://www.linkedin.com/help/linkedin/answer/a564064"]]],
