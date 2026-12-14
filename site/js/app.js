@@ -233,7 +233,7 @@
   App.loadFile = loadFile; App.fileButton = fileButton;
 
   /* ---------- shell and router ---------- */
-  var TABS = [["home", "Home"], ["record", "My Record"], ["map", "Skills Map"], ["paths", "Paths"], ["pay", "Pay"], ["linkedin", "LinkedIn"], ["resources", "Resources"]];
+  var TABS = [["home", "Home"], ["record", "My Record"], ["map", "Skills Map"], ["paths", "Paths"], ["pay", "Pay"], ["linkedin", "LinkedIn"], ["resources", "Project details"]];
   function route() { var m = (location.hash || "").match(/^#\/([a-z]+)/); return m ? m[1] : ""; }
   function go(r) { if (route() === r) render(); else location.hash = "#/" + r; }
   App.go = go;
@@ -1449,7 +1449,7 @@
   /* ---------- 2.7 Resources ---------- */
   function resources(app) {
     var d = App.data, rpp = d.rpp;
-    app.appendChild(h("h1", { text: "Resources" }));
+    app.appendChild(h("h1", { text: "Project details" }));
     app.appendChild(h("p", { class: "sub", text: "Where every number comes from." }));
     var tbl = h("table", {}, h("caption", { class: "sr", text: "Data sources" }),
       h("thead", {}, h("tr", {}, ["Source", "What it supplies", "Year or release", "Licence or terms"].map(function (x) { return h("th", { scope: "col", text: x }); }))),
