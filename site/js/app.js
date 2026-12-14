@@ -233,7 +233,7 @@
   App.loadFile = loadFile; App.fileButton = fileButton;
 
   /* ---------- shell and router ---------- */
-  var TABS = [["home", "Home"], ["record", "My Record"], ["map", "Skills Map"], ["paths", "Paths"], ["pay", "Pay"], ["linkedin", "LinkedIn"], ["resources", "Project details"]];
+  var TABS = [["home", "Home"], ["record", "My Record"], ["map", "Skills Map"], ["paths", "Paths"], ["pay", "Pay"], ["linkedin", "LinkedIn"], ["learn", "Resources"], ["resources", "Project details"]];
   function route() { var m = (location.hash || "").match(/^#\/([a-z]+)/); return m ? m[1] : ""; }
   function go(r) { if (route() === r) render(); else location.hash = "#/" + r; }
   App.go = go;
@@ -280,7 +280,7 @@
     var y = window.scrollY;
     stopDictating();
     app.textContent = "";
-    var fn = { picker: picker, home: home, interview: interview, resources: resources }[r] || App.screens[r];
+    var fn = { picker: picker, home: home, interview: interview, resources: resources, learn: learn }[r] || App.screens[r];
     if (!fn) { r = App.rec ? "home" : "picker"; fn = r === "home" ? home : picker; }
     document.title = "Career Mapper";
     fn(app);
@@ -1445,6 +1445,37 @@
     area.appendChild(h("div", { class: "row" }, btn("View My Record", "", function () { go("record"); }), btn("See the Skills Map", "ghost", function () { go("map"); }),
       btn("Add a job or project", "quiet", function () { go("record"); App.screens.openAddJob = true; render(); })));
   };
+
+  /* ---------- Learn more: outside guides (opened and checked Dec 14) ---------- */
+  var LEARN = [
+    ["Plan a career", [
+      ["My Next Move (O*NET)", "Search careers by keyword or browse by industry. Each career page lists tasks, skills and outlook. Free, from the U.S. Department of Labor.", "https://www.mynextmove.org/"],
+      ["O*NET Interest Profiler", "Answer questions about the work you enjoy and get a list of careers that match your interests.", "https://onetinterestprofiler.org/"],
+      ["CareerOneStop", "Career exploration, training, wage comparison by area, resume and interview help. Sponsored by the U.S. Department of Labor.", "https://www.careeronestop.org/"],
+      ["Occupational Outlook Handbook (BLS)", "What workers do, pay, education needed and job outlook for hundreds of occupations.", "https://www.bls.gov/ooh/"]]],
+    ["Your LinkedIn profile", [
+      ["Create a good LinkedIn profile", "LinkedIn's own checklist: photo, headline, summary and work details.", "https://www.linkedin.com/help/linkedin/answer/a554351"],
+      ["Your LinkedIn profile", "How to edit and manage what your profile shows. Pairs with the LinkedIn tab here.", "https://www.linkedin.com/help/linkedin/answer/a564064"]]],
+    ["Understand your total pay", [
+      ["Employer Costs for Employee Compensation (BLS)", "Shows how an average employer's cost splits between wages, paid leave, insurance, retirement and required benefits. A way to see why pay is more than salary.", "https://www.bls.gov/ecec/home.htm"]]]
+  ];
+  function learn(app) {
+    app.appendChild(h("h1", { text: "Resources" }));
+    app.appendChild(h("p", { class: "sub", text: "Free guides from other sites to go with what you do here. Each link opens in a new tab. Career Mapper does not run these sites and sends them nothing." }));
+    LEARN.forEach(function (g) {
+      app.appendChild(h("h2", { style: "margin-top:20px", text: g[0] }));
+      var grid = h("div", { class: "li-grid" });
+      g[1].forEach(function (c) {
+        var host = c[2].replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
+        grid.appendChild(h("section", { class: "card", "aria-label": c[0] },
+          h("h3", { style: "margin-top:0", text: c[0] }),
+          h("p", { text: c[1] }),
+          h("p", { class: "small muted", style: "margin:0 0 10px", text: host }),
+          h("a", { class: "btn ghost sm", href: c[2], target: "_blank", rel: "noopener noreferrer", text: "Open " + host })));
+      });
+      app.appendChild(grid);
+    });
+  }
 
   /* ---------- 2.7 Resources ---------- */
   function resources(app) {
